@@ -1,0 +1,71 @@
+# Disher domain glossary
+
+Disher is a place to share and find cooking recipes.
+
+## Recipes
+
+**Recipe**
+
+A preparation for a dish, described by its **Ingredients** and ordered **Steps**.
+
+**Ingredient**
+
+A food item used in a **Recipe**, such as salt or veal stock.
+
+**Ingredient quantity**
+
+The amount of an **Ingredient** a **Recipe** calls for. It can be a measurement, a count, or a qualitative amount such as “to taste.”
+
+**Measurement unit**
+
+The unit used to express a measured **Ingredient quantity**, such as grams, deciliters, or teaspoons.
+
+**Shared ingredient list**
+
+A collection of **Ingredient** names that recipe authors can reuse.
+
+**Step**
+
+An instruction at a specific point in a **Recipe**’s preparation sequence.
+
+**Draft**
+
+A private **Recipe** that can be edited before publication.
+
+**Published recipe**
+
+A **Recipe** that anyone can view, including a **Visitor**.
+
+**Unpublish**
+
+Return a **Published recipe** to **Draft**.
+
+**Category**
+
+A classification for **Recipes**, such as Starter, Main course, or Dessert. A category can contain subcategories.
+
+**Yield**
+
+How much a **Recipe** makes, such as 4 servings or 12 muffins.
+
+## People
+
+**Recipe owner**
+
+The account responsible for a **Recipe**, including its publication status.
+
+**Visitor**
+
+Someone viewing Disher without signing in.
+
+**User**
+
+The signed-in recipe contributor role.
+
+**Editor**
+
+The contributor role that can also edit other people’s **Published recipes**.
+
+**Admin**
+
+A role with full access to Disher’s features.
