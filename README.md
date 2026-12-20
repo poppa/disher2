@@ -60,7 +60,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Open [Disher](http://127.0.0.1:5173), request a sign-in link, and open the email in the [Mailpit inbox](http://127.0.0.1:8025). The first sign-in creates a User account. PostgreSQL uses port `55432` on the host. Hosting decisions can wait until a public release is planned.
+Open [Disher](http://127.0.0.1:5177), request a sign-in link, and open the email in the [Mailpit inbox](http://127.0.0.1:8025). The first sign-in creates a User account. PostgreSQL uses port `55432` on the host. Hosting decisions can wait until a public release is planned.
 
 To run the Node adapter build, stop the dev server and run `npm run build` followed by `npm start`.
 

@@ -56,9 +56,9 @@ test('a Visitor signs up by email and returns to the same User account', async (
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to Disher' })).toBeVisible();
 
-  const returningSession = await browser.newContext();
+  const returningContext = await browser.newContext();
   try {
-    const returningPage = await returningSession.newPage();
+    const returningPage = await returningContext.newPage();
     await returningPage.goto('/');
     await requestSignInLink(returningPage, email);
     const secondLink = await readSignInLink(request, email, firstLink.id);
@@ -66,6 +66,6 @@ test('a Visitor signs up by email and returns to the same User account', async (
     await expect(returningPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
     expect(await signedInAccount(returningPage)).toEqual(firstAccount);
   } finally {
-    await returningSession.close();
+    await returningContext.close();
   }
 });
