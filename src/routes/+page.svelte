@@ -24,8 +24,16 @@
       </form>
     {:else if form?.sent}
       <h1 id="account-heading">Check your inbox</h1>
-      <p>We sent a sign-in link to <strong>{form.email}</strong>.</p>
-      <a href="/">Use a different email address</a>
+      <p>
+        {data.mailpitInbox ? 'The local Mailpit inbox has a sign-in link for' : 'We sent a sign-in link to'}
+        <strong>{form.email}</strong>.
+      </p>
+      <div class="confirmation-links">
+        {#if data.mailpitInbox}
+          <a href={data.mailpitInbox}>Open Mailpit inbox</a>
+        {/if}
+        <a href="/">Use a different email address</a>
+      </div>
     {:else}
       <h1 id="account-heading">Sign in to Disher</h1>
       <p>We’ll email you a link to create an account or sign in.</p>
@@ -99,6 +107,12 @@
   form {
     display: grid;
     gap: var(--space-small);
+  }
+
+  .confirmation-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-medium);
   }
 
   label {

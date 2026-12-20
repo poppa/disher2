@@ -10,5 +10,8 @@ export const variables = defineEnvVars({
     }
   },
   SMTP_URL: {},
-  MAIL_FROM: {}
+  MAIL_FROM: {},
+  MAILPIT_URL: {
+    schema: (value) => value ? new URL(value).origin : undefined
+  }
 });

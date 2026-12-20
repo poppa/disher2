@@ -8,6 +8,10 @@ async function requestSignInLink(page: Page, email: string) {
   await page.getByRole('textbox', { name: 'Email address' }).fill(email);
   await page.getByRole('button', { name: 'Send sign-in link' }).click();
   await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Mailpit inbox' })).toHaveAttribute(
+    'href',
+    new URL(mailpitOrigin).origin
+  );
 }
 
 async function readSignInLink(request: APIRequestContext, email: string, previousId?: string) {
