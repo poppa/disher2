@@ -11,6 +11,11 @@
 - Define shared CSS custom properties in a common stylesheet and component-specific properties in the component. Reference them in declarations, for example `padding: var(--pad-block) var(--pad-inline)` and `border-color: var(--border-color)`.
 - Use npm for dependency changes and commit the updated lockfile. Keep Drizzle SQL migrations in Git alongside schema changes.
 
+## Testing
+
+- Use Playwright for browser flows such as email-link sign-in, publishing, and public recipe discovery. Assert user-visible outcomes.
+- Use Vitest for focused application logic such as ingredient quantity validation and publication rules. Exercise behavior through the module’s public interface.
+
 ## Agent skills
 
 ### Issue tracker

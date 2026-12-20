@@ -47,6 +47,7 @@ The long-term goal is to let authors select an ingredient from a shared list, en
 | Data | PostgreSQL with Drizzle and versioned SQL migrations checked into Git. |
 | Authentication | Better Auth handles email-link signup, sign-in, and sessions. Accounts and sessions live in the app’s database. |
 | Email | Mailpit captures sign-in emails locally. Resend is the delivery provider for future real email, using a verified sending domain. |
+| Testing | Playwright for browser flows and Vitest for focused application logic, both included in the initial app scaffold. |
 
 ## Local development
 
