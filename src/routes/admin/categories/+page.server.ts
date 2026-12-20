@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/admin/access.ts';
-import { listCategories, manageCategory, type CategoryChange } from '#lib/server/categories/manage.ts';
+import { listCategories, manageCategory, type CategoryChange, type CategoryDetails } from '#lib/server/categories/manage.ts';
 import { categoryTree, parentChoices } from '#lib/server/categories/tree.ts';
 import { db } from '#lib/server/db/index.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -36,6 +36,17 @@ function categoryDetails(form: FormData) {
   return { name: name.trim(), parentId: parentId || null };
 }
 
+function expectedDetails(form: FormData) {
+  const name = form.get('expectedName');
+  const parentId = form.get('expectedParentId');
+  if (typeof name !== 'string' || typeof parentId !== 'string') return;
+  return { name, parentId: parentId || null };
+}
+
+function categoryFailure(status: number, message: string, details?: CategoryDetails) {
+  return fail(status, { message, details });
+}
+
 async function applyChange(adminId: string, change: CategoryChange) {
   const result = await manageCategory(db, adminId, change);
   const details = change.kind === 'delete' ? undefined : change.details;
@@ -44,13 +55,15 @@ async function applyChange(adminId: string, change: CategoryChange) {
     case 'forbidden':
       error(403, accessDenied);
     case 'not-found':
-      return fail(404, { message: 'Category not found.', details });
-    case 'has-children':
-      return fail(409, { message: 'Move or remove the subcategories before deleting this category.', details });
+      return categoryFailure(404, 'Category not found.', details);
+    case 'stale':
+      return categoryFailure(409, 'This category changed. Review the current values before trying again.');
+    case 'has-subcategories':
+      return categoryFailure(409, 'Move or remove the subcategories before deleting this category.', details);
     case 'parent-not-found':
-      return fail(400, { message: 'The selected parent category could not be found.', details });
+      return categoryFailure(400, 'The selected parent category could not be found.', details);
     case 'invalid-parent':
-      return fail(400, { message: 'Choose a parent outside this category and its subcategories.', details });
+      return categoryFailure(400, 'Choose a parent outside this category and its subcategories.', details);
     case 'created':
     case 'updated':
       redirect(303, `/admin/categories?${new URLSearchParams({ category: result.id, notice: result.status })}`);
@@ -63,7 +76,7 @@ export const actions: Actions = {
   create: async ({ locals, request }) => {
     const admin = requireAdmin(locals.user, accessDenied);
     const details = categoryDetails(await request.formData());
-    if (!details?.name) return fail(400, { message: 'Enter a category name.', details });
+    if (!details?.name) return categoryFailure(400, 'Enter a category name.', details);
     return applyChange(admin.id, { kind: 'create', details });
   },
   update: async ({ locals, request }) => {
@@ -71,14 +84,19 @@ export const actions: Actions = {
     const form = await request.formData();
     const id = form.get('id');
     const details = categoryDetails(form);
-    if (typeof id !== 'string' || !id) return fail(400, { message: 'Choose a category to edit.', details });
-    if (!details?.name) return fail(400, { message: 'Enter a category name.', details });
-    return applyChange(admin.id, { kind: 'update', id, details });
+    const expected = expectedDetails(form);
+    if (typeof id !== 'string' || !id || !expected) {
+      return categoryFailure(400, 'Open the category before editing it.', details);
+    }
+    if (!details?.name) return categoryFailure(400, 'Enter a category name.', details);
+    return applyChange(admin.id, { kind: 'update', id, expected, details });
   },
   delete: async ({ locals, request }) => {
     const admin = requireAdmin(locals.user, accessDenied);
-    const id = (await request.formData()).get('id');
-    if (typeof id !== 'string' || !id) return fail(400, { message: 'Choose a category to delete.' });
-    return applyChange(admin.id, { kind: 'delete', id });
+    const form = await request.formData();
+    const id = form.get('id');
+    const expected = expectedDetails(form);
+    if (typeof id !== 'string' || !id || !expected) return categoryFailure(400, 'Open the category before deleting it.');
+    return applyChange(admin.id, { kind: 'delete', id, expected });
   }
 };

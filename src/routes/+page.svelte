@@ -9,7 +9,7 @@
   <title>Disher</title>
 </svelte:head>
 
-<section class="account-card" aria-labelledby="account-heading">
+<section class="form-panel" aria-labelledby="account-heading">
   {#if data.signedInEmail}
     <h1 id="account-heading">Your account</h1>
     <p class="account-email">{data.signedInEmail}</p>

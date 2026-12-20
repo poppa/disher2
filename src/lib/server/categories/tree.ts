@@ -3,6 +3,18 @@ import type { category } from '../db/schema.ts';
 export type Category = typeof category.$inferSelect;
 export type CategoryNode = Category & { children: CategoryNode[] };
 
+export function isCategoryOrSubcategory(categories: readonly Category[], categoryId: string, candidateId: string) {
+  const parents = new Map(categories.map(({ id, parentId }) => [id, parentId]));
+  const visited = new Set<string>();
+  let id: string | null = candidateId;
+  while (id !== null && !visited.has(id)) {
+    if (id === categoryId) return true;
+    visited.add(id);
+    id = parents.get(id) ?? null;
+  }
+  return false;
+}
+
 export function categoryTree(categories: readonly Category[]) {
   const nodes = new Map<string, CategoryNode>();
   for (const category of categories) nodes.set(category.id, { ...category, children: [] });

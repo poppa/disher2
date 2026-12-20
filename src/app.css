@@ -42,7 +42,7 @@ body {
   outline-offset: var(--focus-offset);
 }
 
-.account-card {
+.form-panel {
   --card-padding: clamp(1.25rem, 5vw, 2.5rem);
   --card-radius: 0.75rem;
   --card-border: #d7d9d0;
@@ -52,31 +52,31 @@ body {
   background: var(--color-surface);
 }
 
-.account-card h1 {
+.form-panel h1 {
   margin: 0;
   font: var(--font-size-heading) / var(--line-height-heading) var(--font-heading);
 }
 
-.account-card p {
+.form-panel p {
   margin-block: var(--space-medium) var(--space-large);
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 
-.account-card .error {
+.form-panel .error {
   color: var(--color-error);
 }
 
-.account-card form {
+.form-panel form {
   display: grid;
   gap: var(--space-small);
 }
 
-.account-card label {
+.form-panel label {
   font-weight: var(--weight-emphasis);
 }
 
-.account-card :is(input, select, button) {
+.form-panel :is(input, select, button) {
   --pad-block: 0.7rem;
   --pad-inline: 0.85rem;
   inline-size: 100%;
@@ -86,12 +86,12 @@ body {
   font: inherit;
 }
 
-.account-card :is(input, select) {
+.form-panel :is(input, select) {
   background: var(--color-surface);
   color: var(--color-text);
 }
 
-.account-card button {
+.form-panel button {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -99,10 +99,10 @@ body {
   cursor: pointer;
 }
 
-.account-card button:hover {
+.form-panel button:hover {
   background: var(--color-accent-hover);
 }
 
-.account-card a {
+.form-panel a {
   color: var(--color-accent);
 }

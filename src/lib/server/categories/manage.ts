@@ -2,13 +2,13 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { roles } from '#lib/roles.ts';
 import type { Database } from '../db/connect.ts';
 import { category, user } from '../db/schema.ts';
-import { categoryTree, parentChoices, type Category } from './tree.ts';
+import { isCategoryOrSubcategory, type Category } from './tree.ts';
 
 export type CategoryDetails = Pick<Category, 'name' | 'parentId'>;
 export type CategoryChange =
   | { kind: 'create'; details: CategoryDetails }
-  | { kind: 'update'; id: string; details: CategoryDetails }
-  | { kind: 'delete'; id: string };
+  | { kind: 'update'; id: string; expected: CategoryDetails; details: CategoryDetails }
+  | { kind: 'delete'; id: string; expected: CategoryDetails };
 
 // Serialize tree edits so concurrent moves cannot each validate against an old hierarchy.
 const lockCategoryChanges = sql`lock table ${category} in share row exclusive mode`;
@@ -24,13 +24,17 @@ export function manageCategory(db: Database, adminId: string, change: CategoryCh
 
     await tx.execute(lockCategoryChanges);
     const categories = await listCategories(tx);
-    if (change.kind !== 'create' && !categories.some(({ id }) => id === change.id)) {
-      return { status: 'not-found' } as const;
+    if (change.kind !== 'create') {
+      const current = categories.find(({ id }) => id === change.id);
+      if (!current) return { status: 'not-found' } as const;
+      if (current.name !== change.expected.name || current.parentId !== change.expected.parentId) {
+        return { status: 'stale' } as const;
+      }
     }
 
     if (change.kind === 'delete') {
       if (categories.some(({ parentId }) => parentId === change.id)) {
-        return { status: 'has-children' } as const;
+        return { status: 'has-subcategories' } as const;
       }
       await tx.delete(category).where(eq(category.id, change.id));
       return { status: 'deleted' } as const;
@@ -39,7 +43,7 @@ export function manageCategory(db: Database, adminId: string, change: CategoryCh
     const { parentId } = change.details;
     if (parentId !== null) {
       if (!categories.some(({ id }) => id === parentId)) return { status: 'parent-not-found' } as const;
-      if (change.kind === 'update' && !parentChoices(categoryTree(categories), change.id).some(({ id }) => id === parentId)) {
+      if (change.kind === 'update' && isCategoryOrSubcategory(categories, change.id, parentId)) {
         return { status: 'invalid-parent' } as const;
       }
     }

@@ -10,7 +10,7 @@
   <title>Manage account roles · Disher</title>
 </svelte:head>
 
-<section class="account-card" aria-labelledby="account-heading">
+<section class="form-panel" aria-labelledby="account-heading">
   <h1 id="account-heading">Manage account roles</h1>
   <p>Find an existing account to assign the Editor or Admin role.</p>
 

@@ -27,7 +27,13 @@
   </ul>
 {/snippet}
 
-<section class="account-card" aria-labelledby="category-heading">
+{#snippet categorySnapshot(category: NonNullable<typeof selected>)}
+  <input type="hidden" name="id" value={category.id} />
+  <input type="hidden" name="expectedName" value={category.name} />
+  <input type="hidden" name="expectedParentId" value={category.parentId ?? ''} />
+{/snippet}
+
+<section class="form-panel" aria-labelledby="category-heading">
   <h1 id="category-heading">Manage categories</h1>
 
   {#if data.notice && !form?.message}
@@ -56,15 +62,15 @@
 
     <form method="POST" action={selected ? `?/update&category=${selected.id}` : '?/create'}>
       {#if selected}
-        <input type="hidden" name="id" value={selected.id} />
+        {@render categorySnapshot(selected)}
       {/if}
       <label for="category-name">Category name</label>
       <input id="category-name" name="name" required value={name} />
       <label for="category-parent">Parent category</label>
-      <select id="category-parent" name="parentId" value={parentId}>
-        <option value="">Top level</option>
+      <select id="category-parent" name="parentId">
+        <option value="" selected={parentId === ''}>Top level</option>
         {#each data.parents as parent (parent.id)}
-          <option value={parent.id}>{parent.label}</option>
+          <option value={parent.id} selected={parentId === parent.id}>{parent.label}</option>
         {/each}
       </select>
       <button>{selected ? 'Save category' : 'Add category'}</button>
@@ -72,7 +78,7 @@
 
     {#if selected}
       <form class="delete-category" method="POST" action={`?/delete&category=${selected.id}`}>
-        <input type="hidden" name="id" value={selected.id} />
+        {@render categorySnapshot(selected)}
         <button>Delete category</button>
       </form>
     {/if}
