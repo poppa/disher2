@@ -17,8 +17,9 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "admin:bootstrap": "node --env-file-if-exists=.env src/lib/server/admin/bootstrap.ts",
     "test": "vitest run --passWithNoTests",
-    "test:e2e": "playwright test"
+    "test:e2e": "node --env-file-if-exists=.env tests/run-e2e.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",

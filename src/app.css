@@ -41,3 +41,68 @@ body {
   outline: var(--focus-width) solid var(--color-accent);
   outline-offset: var(--focus-offset);
 }
+
+.account-card {
+  --card-padding: clamp(1.25rem, 5vw, 2.5rem);
+  --card-radius: 0.75rem;
+  --card-border: #d7d9d0;
+  padding: var(--card-padding);
+  border: var(--border-width) solid var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+}
+
+.account-card h1 {
+  margin: 0;
+  font: var(--font-size-heading) / var(--line-height-heading) var(--font-heading);
+}
+
+.account-card p {
+  margin-block: var(--space-medium) var(--space-large);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.account-card .error {
+  color: var(--color-error);
+}
+
+.account-card form {
+  display: grid;
+  gap: var(--space-small);
+}
+
+.account-card label {
+  font-weight: var(--weight-emphasis);
+}
+
+.account-card :is(input, select, button) {
+  --pad-block: 0.7rem;
+  --pad-inline: 0.85rem;
+  inline-size: 100%;
+  padding: var(--pad-block) var(--pad-inline);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.account-card :is(input, select) {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.account-card button {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-emphasis);
+  cursor: pointer;
+}
+
+.account-card button:hover {
+  background: var(--color-accent-hover);
+}
+
+.account-card a {
+  color: var(--color-accent);
+}

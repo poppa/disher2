@@ -66,7 +66,7 @@ To run the Node adapter build, stop the dev server and run `npm run build` follo
 
 ### Checks
 
-Run the browser tests with the migrated PostgreSQL instance and Mailpit running. The tests create uniquely addressed accounts in the configured local database.
+Run the browser tests with PostgreSQL and Mailpit running. The test runner creates, migrates, and removes a disposable database on the configured PostgreSQL instance. Sign-in emails for uniquely addressed test accounts appear in Mailpit.
 
 ```sh
 npm run check
@@ -75,6 +75,14 @@ PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-To bootstrap the first local Admin, the planned workflow is to sign up and sign in through Mailpit, then use a local setup command to promote that existing account.
+### First local Admin
+
+Sign in through Mailpit, then promote that account using its email address:
+
+```sh
+npm run admin:bootstrap -- you@example.test
+```
+
+Reload Disher and open **Manage account roles**. Find another account by its email address and assign Editor or Admin. The bootstrap command applies while the database has zero Admins. Use the role management page for subsequent assignments.
 
 See the [glossary](GLOSSARY.md) for shared terminology and [AGENTS.md](AGENTS.md) for styling and coding conventions.

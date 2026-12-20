@@ -1,7 +1,7 @@
+import { assignableRoles, roles } from '#lib/roles.ts';
 import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-export const defaultUserRole = 'user';
-export const userRole = pgEnum('user_role', [defaultUserRole, 'editor', 'admin']);
+export const userRole = pgEnum('user_role', [roles.user, ...assignableRoles]);
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -11,7 +11,7 @@ export const user = pgTable('user', {
   image: text('image'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  role: userRole('role').notNull().default(defaultUserRole)
+  role: userRole('role').notNull().default(roles.user)
 });
 
 export const session = pgTable('session', {

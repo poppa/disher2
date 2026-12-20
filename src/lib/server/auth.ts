@@ -5,6 +5,7 @@ import { betterAuth } from 'better-auth';
 import { magicLink } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import nodemailer from 'nodemailer';
+import { roles } from '#lib/roles.ts';
 import { db } from './db/index.ts';
 import * as schema from './db/schema.ts';
 
@@ -19,7 +20,7 @@ export const auth = betterAuth({
     additionalFields: {
       role: {
         type: schema.userRole.enumValues,
-        defaultValue: schema.defaultUserRole,
+        defaultValue: roles.user,
         input: false
       }
     }

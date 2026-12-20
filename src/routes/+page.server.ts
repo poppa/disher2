@@ -1,11 +1,13 @@
 import { MAILPIT_URL } from '$app/env/private';
 import { fail, redirect } from '@sveltejs/kit';
+import { roles } from '#lib/roles.ts';
 import { auth } from '#lib/server/auth.ts';
 import { isAPIError } from 'better-auth/api';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => ({
   signedInEmail: locals.user?.email ?? null,
+  canManageRoles: locals.user?.role === roles.admin,
   linkFailed: url.searchParams.has('error'),
   mailpitInbox: MAILPIT_URL
 });
