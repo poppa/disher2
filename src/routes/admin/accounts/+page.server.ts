@@ -1,21 +1,19 @@
 import { error, fail } from '@sveltejs/kit';
-import { isAssignableRole, roles } from '#lib/roles.ts';
+import { isAssignableRole } from '#lib/roles.ts';
+import { requireAdmin } from '#lib/server/admin/access.ts';
 import { assignAccountRole, findAccountByEmail } from '#lib/server/admin/accounts.ts';
 import { db } from '#lib/server/db/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-function requireAdmin(user: App.Locals['user']) {
-  if (user?.role !== roles.admin) error(403, 'Only Admins can manage account roles.');
-  return user;
-}
+const accessDenied = 'Only Admins can manage account roles.';
 
 export const load: PageServerLoad = ({ locals }) => {
-  requireAdmin(locals.user);
+  requireAdmin(locals.user, accessDenied);
 };
 
 export const actions: Actions = {
   findAccount: async ({ locals, request }) => {
-    const admin = requireAdmin(locals.user);
+    const admin = requireAdmin(locals.user, accessDenied);
     const entry = (await request.formData()).get('email');
     const email = typeof entry === 'string' ? entry.trim() : '';
     if (!email) return fail(400, { message: 'Enter the account’s email address.' });
@@ -26,7 +24,7 @@ export const actions: Actions = {
     return { email: account.email, account, canAssign: account.id !== admin.id };
   },
   assignRole: async ({ locals, request }) => {
-    const admin = requireAdmin(locals.user);
+    const admin = requireAdmin(locals.user, accessDenied);
     const form = await request.formData();
     const accountId = form.get('accountId');
     const role = form.get('role');
@@ -36,7 +34,7 @@ export const actions: Actions = {
 
     const result = await assignAccountRole(db, admin.id, accountId, role);
     if (result.status === 'own-account') return fail(400, { message: 'Choose another account.' });
-    if (result.status === 'forbidden') error(403, 'Only Admins can manage account roles.');
+    if (result.status === 'forbidden') error(403, accessDenied);
     if (result.status === 'account-not-found') return fail(404, { message: 'That account could not be found.' });
 
     return { email: result.account.email, account: result.account, canAssign: true, saved: true };

@@ -6,19 +6,15 @@ import { signIn, signedInAccount } from './support/sign-in.ts';
 
 const runCommand = promisify(execFile);
 
-test('the first Admin can assign roles that persist across sign-ins', async ({ page, browser, request }) => {
-  const firstEmail = `admin-${randomUUID()}@example.test`;
+test('an Admin can assign roles that persist across sign-ins', async ({ page, browser, request }) => {
   const memberEmail = `member-${randomUUID()}@example.test`;
-  await signIn(page, request, firstEmail);
-  await runCommand('npm', ['run', 'admin:bootstrap', '--', firstEmail]);
-
-  await page.reload();
+  await page.goto('/');
   const firstAdmin = await signedInAccount(page);
   await expect(page.getByText('Role Admin', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Manage account roles' }).click();
   await expect(page.getByRole('heading', { name: 'Manage account roles' })).toBeVisible();
 
-  const memberContext = await browser.newContext();
+  const memberContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   try {
     const memberPage = await memberContext.newPage();
     const firstMessage = await signIn(memberPage, request, memberEmail);

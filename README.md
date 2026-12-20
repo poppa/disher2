@@ -85,4 +85,6 @@ npm run admin:bootstrap -- you@example.test
 
 Reload Disher and open **Manage account roles**. Find another account by its email address and assign Editor or Admin. The bootstrap command applies while the database has zero Admins. Use the role management page for subsequent assignments.
 
+Open **Manage categories** to create a top-level category or choose a parent for a subcategory. Select a category in the tree to rename it, move it, or delete it when it has no subcategories.
+
 See the [glossary](GLOSSARY.md) for shared terminology and [AGENTS.md](AGENTS.md) for styling and coding conventions.

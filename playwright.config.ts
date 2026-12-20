@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { defineConfig, devices } from '@playwright/test';
+import { adminStorageState } from './tests/support/admin-state.ts';
 
 const testDatabaseUrl = process.env.DISHER_E2E_DATABASE_URL;
 if (!testDatabaseUrl || process.env.DATABASE_URL !== testDatabaseUrl) {
@@ -13,7 +14,16 @@ const testOrigin = `http://${testHost}:${testPort}`;
 export default defineConfig({
   testDir: './tests',
   use: { baseURL: testOrigin },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: '**/admin-*.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'admin setup', testMatch: '**/admin.setup.ts', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'admin',
+      testMatch: '**/admin-*.spec.ts',
+      dependencies: ['admin setup'],
+      use: { ...devices['Desktop Chrome'], storageState: adminStorageState }
+    }
+  ],
   webServer: {
     command: 'npm run build && npm start',
     url: testOrigin,

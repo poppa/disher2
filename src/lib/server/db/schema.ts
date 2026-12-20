@@ -1,5 +1,6 @@
 import { roles, roleValues } from '#lib/roles.ts';
-import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, check, foreignKey, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', roleValues);
 
@@ -49,3 +50,18 @@ export const verification = pgTable('verification', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, (table) => [index('verification_identifier_idx').on(table.identifier)]);
+
+export const category = pgTable('category', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  parentId: uuid('parent_id')
+}, (table) => [
+  foreignKey({
+    columns: [table.parentId],
+    foreignColumns: [table.id],
+    name: 'category_parent_id_fk'
+  }).onDelete('restrict'),
+  index('category_parent_id_idx').on(table.parentId),
+  check('category_name_not_blank', sql`btrim(${table.name}) <> ''`),
+  check('category_parent_differs_from_self', sql`${table.parentId} <> ${table.id}`)
+]);

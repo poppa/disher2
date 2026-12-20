@@ -8,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals, url }) => ({
   signedInEmail: locals.user?.email ?? null,
   signedInRole: locals.user?.role ?? null,
-  canManageRoles: locals.user?.role === roles.admin,
+  isAdmin: locals.user?.role === roles.admin,
   linkFailed: url.searchParams.has('error'),
   mailpitInbox: MAILPIT_URL
 });

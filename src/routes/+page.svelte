@@ -17,8 +17,9 @@
       <p>Role <strong>{roleLabels[data.signedInRole]}</strong></p>
     {/if}
     <div class="account-actions">
-      {#if data.canManageRoles}
+      {#if data.isAdmin}
         <a href="/admin/accounts">Manage account roles</a>
+        <a href="/admin/categories">Manage categories</a>
       {/if}
       <form method="POST" action="?/signOut">
         <button>Sign out</button>
