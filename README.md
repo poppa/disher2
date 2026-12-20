@@ -25,7 +25,7 @@ Visitors can open published recipes, browse the recipe list and categories, and 
 
 ## Access
 
-Anyone can sign up as a User. Admins assign Editor and Admin roles to existing accounts.
+Anyone can sign up as a User. Signup and sign-in use a link sent by email. Admins assign Editor and Admin roles to existing accounts.
 
 | Who | Capabilities |
 | --- | --- |
@@ -38,8 +38,20 @@ Anyone can sign up as a User. Admins assign Editor and Admin roles to existing a
 
 The long-term goal is to let authors select an ingredient from a shared list, enter a custom ingredient name, or save a custom ingredient to the shared list for reuse.
 
-## Project status
+## Technical stack
 
-The initial product scope is agreed. The programming language, database, and other implementation choices are open.
+| Area | Choice |
+| --- | --- |
+| Application | One full-stack SvelteKit app in TypeScript, using SvelteKit’s Node adapter. |
+| Runtime and dependencies | Node.js LTS and npm with a checked-in lockfile. |
+| Data | PostgreSQL with Drizzle and versioned SQL migrations checked into Git. |
+| Authentication | Better Auth handles email-link signup, sign-in, and sessions. Accounts and sessions live in the app’s database. |
+| Email | Mailpit captures sign-in emails locally. Resend is the delivery provider for future real email, using a verified sending domain. |
 
-See the [glossary](GLOSSARY.md) for shared terminology and [AGENTS.md](AGENTS.md) for agent guidance.
+## Local development
+
+Local development is the current target. Run the app on Node.js and use Docker Compose for PostgreSQL and Mailpit. Apply migrations to the local database and test signup and sign-in through the Mailpit inbox. Hosting decisions can wait until a public release is planned.
+
+To bootstrap the first local Admin, the planned workflow is to sign up and sign in through Mailpit, then use a local setup command to promote that existing account.
+
+See the [glossary](GLOSSARY.md) for shared terminology and [AGENTS.md](AGENTS.md) for styling and coding conventions.
