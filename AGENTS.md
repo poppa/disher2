@@ -10,3 +10,17 @@
 - Give values with design or domain meaning names that describe their purpose. Use named constants for code values such as limits and timeouts. Keep self-explanatory literals inline, such as `0` in an empty-list check or `100%` for full width.
 - Define shared CSS custom properties in a common stylesheet and component-specific properties in the component. Reference them in declarations, for example `padding: var(--pad-block) var(--pad-inline)` and `border-color: var(--border-color)`.
 - Use npm for dependency changes and commit the updated lockfile. Keep Drizzle SQL migrations in Git alongside schema changes.
+
+## Agent skills
+
+### Issue tracker
+
+Track Disher’s issues and specs in `poppa/disher2` on GitHub. See [Issue tracker](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Use the canonical Matt Pocock triage labels. See [Triage labels](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Disher has a single domain glossary at the repo root. See [Domain docs](docs/agents/domain.md).
