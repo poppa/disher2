@@ -51,7 +51,29 @@ The long-term goal is to let authors select an ingredient from a shared list, en
 
 ## Local development
 
-Local development is the current target. Run the app on Node.js and use Docker Compose for PostgreSQL and Mailpit. Apply migrations to the local database and test signup and sign-in through the Mailpit inbox. Hosting decisions can wait until a public release is planned.
+Use Node.js 24 LTS and Docker Compose. On a fresh checkout, copy `.env.example` to `.env` and set `BETTER_AUTH_SECRET` to the output of `openssl rand -hex 32`.
+
+```sh
+npm ci
+docker compose up -d --wait
+npm run db:migrate
+npm run dev
+```
+
+Open [Disher](http://127.0.0.1:5173), request a sign-in link, and open the email in the [Mailpit inbox](http://127.0.0.1:8025). The first sign-in creates a User account. PostgreSQL uses port `55432` on the host. Hosting decisions can wait until a public release is planned.
+
+To run the Node adapter build, stop the dev server and run `npm run build` followed by `npm start`.
+
+### Checks
+
+Run the browser tests with the migrated PostgreSQL instance and Mailpit running. The tests create uniquely addressed accounts in the configured local database.
+
+```sh
+npm run check
+npm test
+PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium --only-shell
+npm run test:e2e
+```
 
 To bootstrap the first local Admin, the planned workflow is to sign up and sign in through Mailpit, then use a local setup command to promote that existing account.
 
