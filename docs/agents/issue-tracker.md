@@ -1,6 +1,6 @@
 # GitHub issue tracker
 
-Track Disher’s issues and specs in `poppa/disher2` with the `gh` CLI. Use `--repo poppa/disher2` on issue and pull request commands. Confirm the target with `gh repo view --repo poppa/disher2 --json nameWithOwner` before publishing a ticket. [Disher issues](https://github.com/poppa/disher2/issues)
+Track Disher’s issues and specs in `poppa/disher2` with the `gh` CLI. Use `--repo poppa/disher2` on issue and pull request commands. Confirm the target with `gh repo view poppa/disher2 --json nameWithOwner` before publishing a ticket. [Disher issues](https://github.com/poppa/disher2/issues)
 
 ## Issue operations
 
