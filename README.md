@@ -66,7 +66,7 @@ To run the Node adapter build, stop the dev server and run `npm run build` follo
 
 ### Checks
 
-Run the browser tests with PostgreSQL and Mailpit running. The test runner creates, migrates, and removes a disposable database on the configured PostgreSQL instance. Sign-in emails for uniquely addressed test accounts appear in Mailpit.
+Run the browser tests with PostgreSQL and Mailpit running. Use `npm run test:e2e` to create, migrate, and remove a disposable database on the configured PostgreSQL instance. Sign-in emails for uniquely addressed test accounts appear in Mailpit.
 
 ```sh
 npm run check

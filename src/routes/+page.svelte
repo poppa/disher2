@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { roleLabels } from '#lib/roles.ts';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -12,6 +13,9 @@
   {#if data.signedInEmail}
     <h1 id="account-heading">Your account</h1>
     <p class="account-email">{data.signedInEmail}</p>
+    {#if data.signedInRole}
+      <p>Role <strong>{roleLabels[data.signedInRole]}</strong></p>
+    {/if}
     <div class="account-actions">
       {#if data.canManageRoles}
         <a href="/admin/accounts">Manage account roles</a>

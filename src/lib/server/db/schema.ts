@@ -1,7 +1,7 @@
-import { assignableRoles, roles } from '#lib/roles.ts';
+import { roles, roleValues } from '#lib/roles.ts';
 import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-export const userRole = pgEnum('user_role', [roles.user, ...assignableRoles]);
+export const userRole = pgEnum('user_role', roleValues);
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),

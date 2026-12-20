@@ -1,4 +1,5 @@
 export const roles = { user: 'user', editor: 'editor', admin: 'admin' } as const;
+export const roleValues = [roles.user, roles.editor, roles.admin] as const;
 export const assignableRoles = [roles.editor, roles.admin] as const;
 
 export type Role = (typeof roles)[keyof typeof roles];
