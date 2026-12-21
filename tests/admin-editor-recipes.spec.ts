@@ -32,6 +32,13 @@ const test = base.extend<{ accounts: { owner: Page; editor: Page } }>({
   }
 });
 
+async function readRecipeSubmission(page: Page) {
+  const fields = await page.locator('form').evaluate((form) =>
+    [...new FormData(form as HTMLFormElement)].map(([name, value]) => [name, String(value)])
+  );
+  return new URLSearchParams(fields);
+}
+
 test('an Editor’s valid correction goes live at the original recipe link', async ({ page, accounts }) => {
   const { owner, editor } = accounts;
   await addCategory(page, 'Editor corrections');
@@ -93,16 +100,16 @@ test('publication actions and private drafts remain restricted to the recipe own
   await owner.getByRole('button', { name: 'Unpublish recipe' }).click();
   await expect(owner.getByRole('status')).toHaveText('Recipe unpublished.');
   const draftUrl = owner.url();
-  const fields = await owner.locator('form').evaluate((form) =>
-    [...new FormData(form as HTMLFormElement)].map(([name, value]) => [name, String(value)])
-  );
-  const draftSubmission = new URLSearchParams(fields);
+  const draftSubmission = await readRecipeSubmission(owner);
+  draftSubmission.set('title', 'Changes from another account');
   expect((await editor.goto(draftUrl))?.status()).toBe(404);
   expect((await editor.goto(editUrl))?.status()).toBe(404);
 
   const headers = { origin, 'content-type': 'application/x-www-form-urlencoded' };
   const deniedEdit = await editor.request.post(editUrl, { headers, data: draftSubmission.toString() });
   expect(deniedEdit.status()).toBe(404);
+  const deniedDraftSave = await editor.request.post(draftUrl, { headers, data: draftSubmission.toString() });
+  expect(deniedDraftSave.status()).toBe(404);
 
   draftSubmission.set('intent', 'publish');
   const deniedPublication = await editor.request.post(draftUrl, { headers, data: draftSubmission.toString() });
@@ -120,11 +127,22 @@ test('publication actions and private drafts remain restricted to the recipe own
 });
 
 test('an Editor can manage their own recipe through publication and deletion', async ({ page, accounts }) => {
-  const { editor } = accounts;
+  const { owner: otherUser, editor } = accounts;
   await addCategory(page, 'Editor contributions');
   const publicUrl = await publishRecipe(editor, 'Editor’s orchard salad', 'Editor contributions');
 
+  await otherUser.goto(publicUrl);
+  await expect(otherUser.getByRole('link', { name: 'Edit recipe' })).toHaveCount(0);
   await editor.getByRole('link', { name: 'Edit recipe' }).click();
+  await expect(editor.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Editor’s orchard salad');
+  const submitted = await readRecipeSubmission(editor);
+  submitted.set('title', 'Changes from another account');
+  const deniedSave = await otherUser.request.post(editor.url(), {
+    headers: { origin: new URL(publicUrl).origin, 'content-type': 'application/x-www-form-urlencoded' },
+    data: submitted.toString()
+  });
+  expect(deniedSave.status()).toBe(404);
+
   await editor.getByRole('button', { name: 'Unpublish recipe' }).click();
   await expect(editor.getByRole('status')).toHaveText('Recipe unpublished.');
   await editor.getByText('Delete draft', { exact: true }).click();
