@@ -1,0 +1,35 @@
+import { expect, test } from 'vitest';
+import { emptyDraft, type DraftForm } from './draft.ts';
+import { validatePublication } from './publication.ts';
+
+const ready: DraftForm = {
+  ...emptyDraft,
+  title: 'Tomato soup',
+  categoryId: 'aa4a6ea2-acb4-4988-afd3-55a544d68575',
+  ingredients: [{ name: 'Stock', kind: 'measured', amount: '1½', unit: 'dl' }],
+  steps: ['Heat the stock.']
+};
+
+test('a complete recipe can be published without optional details', () => {
+  expect(validatePublication(ready)).toMatchObject({
+    ok: true, draft: { title: ready.title, categoryId: ready.categoryId, ingredients: ready.ingredients }
+  });
+});
+
+test.each([
+  ['a title', { title: '  ' }, 'Enter a recipe title.'],
+  ['an ingredient', { ingredients: [] }, 'Add at least one ingredient.'],
+  ['a preparation step', { steps: [] }, 'Add at least one preparation step.'],
+  ['a category', { categoryId: '' }, 'Choose a category before publishing.']
+] satisfies [string, Partial<DraftForm>, string][])('publication requires %s', (_requirement, details, message) => {
+  expect(validatePublication({ ...ready, ...details })).toEqual({ ok: false, message });
+});
+
+test('publication rejects an incomplete ingredient row or preparation step', () => {
+  expect(validatePublication({
+    ...ready, ingredients: [{ ...ready.ingredients[0], unit: '' }]
+  })).toMatchObject({ ok: false, message: expect.stringContaining('Measured quantities need a unit.') });
+  expect(validatePublication({ ...ready, steps: [...ready.steps, '  '] })).toEqual({
+    ok: false, message: 'Complete each preparation step.'
+  });
+});

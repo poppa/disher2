@@ -1,6 +1,7 @@
 import { asc, eq, sql } from 'drizzle-orm';
 import { roles } from '#lib/roles.ts';
 import type { Database } from '../db/connect.ts';
+import { isRecipeCategoryConflict } from '../db/errors.ts';
 import { category, user } from '../db/schema.ts';
 import { isCategoryOrSubcategory, type Category } from './tree.ts';
 
@@ -55,5 +56,8 @@ export function manageCategory(db: Database, adminId: string, change: CategoryCh
 
     await tx.update(category).set(change.details).where(eq(category.id, change.id));
     return { status: 'updated', id: change.id } as const;
+  }).catch((error: unknown) => {
+    if (change.kind === 'delete' && isRecipeCategoryConflict(error)) return { status: 'has-recipes' } as const;
+    throw error;
   });
 }

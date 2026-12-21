@@ -69,10 +69,12 @@ export const category = pgTable('category', {
 
 export const recipeState = pgEnum('recipe_state', [recipeStates.draft, recipeStates.published]);
 export const ingredientQuantityKind = pgEnum('ingredient_quantity_kind', quantityKinds);
+export const recipeCategoryForeignKey = 'recipe_category_id_fk';
 
 export const recipe = pgTable('recipe', {
   id: uuid('id').defaultRandom().primaryKey(),
   ownerId: text('owner_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  categoryId: uuid('category_id'),
   state: recipeState('state').notNull().default(recipeStates.draft),
   title: text('title').notNull(),
   description: text('description').notNull(),
@@ -82,7 +84,15 @@ export const recipe = pgTable('recipe', {
   revision: integer('revision').notNull().default(initialDraftRevision),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, (table) => [
+  foreignKey({
+    columns: [table.categoryId],
+    foreignColumns: [category.id],
+    name: recipeCategoryForeignKey
+  }).onDelete('restrict'),
+  index('recipe_category_id_idx').on(table.categoryId),
   index('recipe_owner_state_idx').on(table.ownerId, table.state),
+  check('published_recipe_needs_category',
+    sql`${table.state} <> ${sql.raw(`'${recipeStates.published}'`)} or ${table.categoryId} is not null`),
   check('recipe_prep_minutes_nonnegative', sql`${table.prepMinutes} >= 0`),
   check('recipe_cook_minutes_nonnegative', sql`${table.cookMinutes} >= 0`)
 ]);

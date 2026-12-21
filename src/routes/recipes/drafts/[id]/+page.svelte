@@ -23,7 +23,12 @@
   {/if}
 
   {#key data.id}
-    <DraftEditor values={form?.values ?? data.values} revision={form ? form.revision : data.revision} stale={form?.stale ?? false} />
+    <DraftEditor
+      values={form?.values ?? data.values}
+      revision={form ? form.revision : data.revision}
+      stale={form?.stale ?? false}
+      categories={data.categories}
+    />
   {/key}
 </section>
 

@@ -28,7 +28,7 @@ export function categoryTree(categories: readonly Category[]) {
   return roots;
 }
 
-export function parentChoices(tree: readonly CategoryNode[], excludedId?: string) {
+export function categoryChoices(tree: readonly CategoryNode[], excludedId?: string) {
   const choices: { id: string; label: string }[] = [];
 
   function visit(nodes: readonly CategoryNode[], parentLabel: string) {

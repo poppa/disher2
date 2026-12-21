@@ -2,7 +2,12 @@
   import { untrack } from 'svelte';
   import { measurementUnits, quantityKinds, quantityLabels, type DraftForm } from './draft.ts';
 
-  let { values, revision, stale }: { values: DraftForm; revision: number | null; stale: boolean } = $props();
+  let { values, revision, stale, categories }: {
+    values: DraftForm;
+    revision: number | null;
+    stale: boolean;
+    categories: { id: string; label: string }[];
+  } = $props();
   let nextKey = 0;
   let ingredients = $state(untrack(() => values.ingredients.map((ingredient) => ({ ...ingredient, key: nextKey++ }))));
   let steps = $state(untrack(() => values.steps.map((instruction) => ({ instruction, key: nextKey++ }))));
@@ -26,6 +31,14 @@
   <div class="draft-details">
     <label for="recipe-title">Recipe title</label>
     <input id="recipe-title" name="title" value={values.title} />
+
+    <label for="recipe-category">Category</label>
+    <select id="recipe-category" name="categoryId">
+      <option value="" selected={!values.categoryId}>Choose a category</option>
+      {#each categories as category (category.id)}
+        <option value={category.id} selected={category.id === values.categoryId}>{category.label}</option>
+      {/each}
+    </select>
 
     <label for="recipe-description">Description</label>
     <textarea id="recipe-description" name="description">{values.description}</textarea>
@@ -97,7 +110,10 @@
     <button type="button" class="secondary" onclick={() => steps.push({ key: nextKey++, instruction: '' })}>Add step</button>
   </section>
 
-  <button disabled={stale}>Save draft</button>
+  <div class="draft-actions">
+    <button class="secondary" disabled={stale}>Save draft</button>
+    <button name="intent" value="publish" disabled={stale}>Publish recipe</button>
+  </div>
 </form>
 
 <style>
@@ -155,10 +171,16 @@
     resize: vertical;
   }
 
-  .step-actions {
+  .step-actions,
+  .draft-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-small);
+  }
+
+  .draft-actions button {
+    flex: 1;
+    inline-size: auto;
   }
 
   button.secondary {

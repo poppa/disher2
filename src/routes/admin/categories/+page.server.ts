@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/admin/access.ts';
 import { listCategories, manageCategory, type CategoryChange, type CategoryDetails } from '#lib/server/categories/manage.ts';
-import { categoryTree, parentChoices } from '#lib/server/categories/tree.ts';
+import { categoryChoices, categoryTree } from '#lib/server/categories/tree.ts';
 import { db } from '#lib/server/db/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     tree,
     selected,
-    parents: parentChoices(tree, selected?.id),
+    parents: categoryChoices(tree, selected?.id),
     notice: notices.get(url.searchParams.get('notice') ?? '')
   };
 };
@@ -60,6 +60,8 @@ async function applyChange(adminId: string, change: CategoryChange) {
       return categoryFailure(409, 'This category changed. Review the current values before trying again.');
     case 'has-subcategories':
       return categoryFailure(409, 'Move or remove the subcategories before deleting this category.', details);
+    case 'has-recipes':
+      return categoryFailure(409, 'Move the assigned recipes before deleting this category.', details);
     case 'parent-not-found':
       return categoryFailure(400, 'The selected parent category could not be found.', details);
     case 'invalid-parent':

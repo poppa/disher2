@@ -64,6 +64,8 @@ Open [Disher](http://127.0.0.1:5177), request a sign-in link, and open the email
 
 After signing in, open **Recipe drafts** to start a draft or resume one you own. You can save the draft as you go, including partly entered ingredients and steps. Enter prep and cook times in whole minutes when you have them.
 
+Choose a category and select **Publish recipe** when the recipe is ready. The published page opens at a stable link that visitors can use without signing in.
+
 To run the Node adapter build, stop the dev server and run `npm run build` followed by `npm start`.
 
 ### Checks

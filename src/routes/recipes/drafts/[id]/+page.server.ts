@@ -1,27 +1,29 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { emptyDraft, initialDraftRevision, readDraftForm, validateDraft, type DraftForm } from '#lib/recipes/draft.ts';
+import { emptyDraft, initialDraftRevision, invalidCategoryMessage, readDraftForm, validateDraft, type DraftForm } from '#lib/recipes/draft.ts';
+import { validatePublication } from '#lib/recipes/publication.ts';
+import { listCategories } from '#lib/server/categories/manage.ts';
+import { categoryChoices, categoryTree } from '#lib/server/categories/tree.ts';
 import { db } from '#lib/server/db/index.ts';
 import { requireSignedInUserId } from '#lib/server/recipes/access.ts';
-import { readDraft, saveDraft } from '#lib/server/recipes/drafts.ts';
+import { readDraft, saveOwnedDraft } from '#lib/server/recipes/drafts.ts';
+import { isUuid } from '#lib/uuid.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const maxRevision = 2_147_483_647;
 
 function existingDraftId(id: string) {
   if (id === 'new') return null;
-  if (!uuid.test(id)) error(404, 'Draft not found.');
+  if (!isUuid(id)) error(404, 'Draft not found.');
   return id;
 }
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const ownerId = requireSignedInUserId(locals.user);
   const id = existingDraftId(params.id);
-  if (!id) return { id, values: emptyDraft, revision: null, saved: false };
-
-  const draft = await readDraft(db, ownerId, id);
+  const draft = id ? await readDraft(db, ownerId, id) : { values: emptyDraft, revision: null };
   if (!draft) error(404, 'Draft not found.');
-  return { id, ...draft, saved: url.searchParams.has('saved') };
+  const categories = categoryChoices(categoryTree(await listCategories(db)));
+  return { id, ...draft, categories, saved: Boolean(id) && url.searchParams.has('saved') };
 };
 
 function draftFailure(status: number, message: string, values: DraftForm, revision: number | null) {
@@ -39,14 +41,20 @@ export const actions: Actions = {
       return draftFailure(409, 'Open the draft again before saving.', values, null);
     }
 
-    const result = validateDraft(values);
+    const publish = form.get('intent') === 'publish';
+    const result = publish ? validatePublication(values) : validateDraft(values);
     if (!result.ok) return draftFailure(400, result.message, values, revision);
 
-    const saved = await saveDraft(db, ownerId, result.draft, id && revision !== null ? { id, revision } : undefined);
+    const existing = id && revision !== null ? { id, revision } : undefined;
+    const saved = await saveOwnedDraft(db, ownerId, result.draft, { publish, existing });
     if (saved.status === 'missing') error(404, 'Draft not found.');
     if (saved.status === 'stale') {
       return draftFailure(409, 'This draft has changed. Load the latest draft to continue editing.', values, revision);
     }
+    if (saved.status === 'category-not-found') {
+      return draftFailure(400, invalidCategoryMessage, { ...values, categoryId: '' }, revision);
+    }
+    if (publish) redirect(303, `/recipes/${saved.id}`);
     redirect(303, `/recipes/drafts/${saved.id}?saved`);
   }
 };

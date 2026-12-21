@@ -1,5 +1,8 @@
+import { isUuid } from '#lib/uuid.ts';
+
 export const recipeStates = { draft: 'draft', published: 'published' } as const;
 export const initialDraftRevision = 1;
+export const invalidCategoryMessage = 'Choose an existing category from the list.';
 export const quantityKinds = ['measured', 'count', 'qualitative'] as const;
 export const measurementUnits = ['g', 'kg', 'ml', 'dl', 'l', 'tsp', 'tbsp'] as const;
 
@@ -16,6 +19,7 @@ export type IngredientForm = { name: string; kind: string; amount: string; unit:
 
 export type DraftForm = {
   title: string;
+  categoryId: string;
   description: string;
   yield: string;
   prepMinutes: string;
@@ -24,14 +28,15 @@ export type DraftForm = {
   steps: string[];
 };
 
-export type Draft = Omit<DraftForm, 'prepMinutes' | 'cookMinutes' | 'ingredients'> & {
+export type Draft = Omit<DraftForm, 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients'> & {
+  categoryId: string | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
   ingredients: { name: string; kind: QuantityKind; amount: string; unit: MeasurementUnit | null }[];
 };
 
 export const emptyDraft: DraftForm = {
-  title: '', description: '', yield: '', prepMinutes: '', cookMinutes: '', ingredients: [], steps: []
+  title: '', categoryId: '', description: '', yield: '', prepMinutes: '', cookMinutes: '', ingredients: [], steps: []
 };
 
 function text(value: FormDataEntryValue | null | undefined) {
@@ -45,6 +50,7 @@ export function readDraftForm(form: FormData): DraftForm {
 
   return {
     title: text(form.get('title')),
+    categoryId: text(form.get('categoryId')),
     description: text(form.get('description')),
     yield: text(form.get('yield')),
     prepMinutes: text(form.get('prepMinutes')),
@@ -89,9 +95,12 @@ function isMeasurementUnit(unit: string): unit is MeasurementUnit {
   return measurementUnits.some((option) => option === unit);
 }
 
-type DraftValidation = { ok: true; draft: Draft } | { ok: false; message: string };
+export type DraftValidation = { ok: true; draft: Draft } | { ok: false; message: string };
 
 export function validateDraft(values: DraftForm): DraftValidation {
+  const categoryId = values.categoryId || null;
+  if (categoryId && !isUuid(categoryId)) return { ok: false, message: invalidCategoryMessage };
+
   const prepMinutes = minutes(values.prepMinutes);
   const cookMinutes = minutes(values.cookMinutes);
   if (Number.isNaN(prepMinutes) || Number.isNaN(cookMinutes)) {
@@ -119,6 +128,7 @@ export function validateDraft(values: DraftForm): DraftValidation {
     ok: true,
     draft: {
       title: values.title.trim(),
+      categoryId,
       description: values.description.trim(),
       yield: values.yield.trim(),
       prepMinutes,
