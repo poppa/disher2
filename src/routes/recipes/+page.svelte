@@ -1,5 +1,6 @@
 <script lang="ts">
   import CategoryTree from '#lib/categories/CategoryTree.svelte';
+  import { imageVariants, recipeImageHref } from '#lib/recipes/images.ts';
   import { browseRecipesHref, publicRecipeHref, publicRecipesPath, recipeBrowseParams } from '#lib/recipes/links.ts';
   import type { PageProps } from './$types';
 
@@ -47,7 +48,11 @@
       <ul>
         {#each data.recipes as recipe (recipe.id)}
           <li>
-            <a href={publicRecipeHref(recipe.id)}>{recipe.title}</a>
+            {#if recipe.coverImageId}
+              <img class="recipe-thumbnail" src={recipeImageHref(recipe.id, recipe.coverImageId, imageVariants.thumbnail)}
+                alt={recipe.coverAltText ?? ''} loading="lazy" />
+            {/if}
+            <a href={publicRecipeHref(recipe.slug ?? recipe.id)}>{recipe.title}</a>
             <span class="category">{recipe.categoryName}</span>
           </li>
         {/each}
@@ -98,6 +103,17 @@
     padding-block: var(--space-small);
     border-block-start: var(--border-width) solid var(--color-border);
     overflow-wrap: anywhere;
+    display: flow-root;
+  }
+
+  .recipe-thumbnail {
+    --listing-thumbnail-width: 5rem;
+    float: inline-start;
+    inline-size: var(--listing-thumbnail-width);
+    block-size: var(--listing-thumbnail-width);
+    object-fit: cover;
+    margin-inline-end: var(--space-medium);
+    border-radius: var(--radius-control);
   }
 
   li a {

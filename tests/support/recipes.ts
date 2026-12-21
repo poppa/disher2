@@ -1,4 +1,13 @@
 import { expect, type Page } from '@playwright/test';
+import sharp from 'sharp';
+
+export async function uploadRecipeImage(page: Page, description: string, background: string) {
+  const buffer = await sharp({ create: { width: 40, height: 30, channels: 3, background } }).png().toBuffer();
+  await page.getByLabel('Upload image').setInputFiles({ name: 'recipe.png', mimeType: 'image/png', buffer });
+  await page.getByLabel('Alt text (optional)').fill(description);
+  await page.getByRole('button', { name: 'Add image', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Image added.');
+}
 
 export async function saveRecipeDraft(page: Page, title: string, category: string) {
   await page.goto('/recipes/drafts');

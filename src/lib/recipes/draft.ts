@@ -17,24 +17,29 @@ export const quantityLabels: Record<QuantityKind, string> = {
   qualitative: 'Qualitative'
 };
 
-export type IngredientForm = { name: string; kind: string; amount: string; unit: string };
+export type IngredientForm = { name: string; kind: string; amount: string; unit: string; group?: string };
 
 export type RecipeForm = {
   title: string;
+  customSlug?: string;
   categoryId: string;
   description: string;
   yield: string;
   prepMinutes: string;
   cookMinutes: string;
+  ingredientGroups?: string[];
   ingredients: IngredientForm[];
   steps: string[];
 };
 
-export type RecipeDetails = Omit<RecipeForm, 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients'> & {
+export type RecipeDetails = Omit<RecipeForm, 'customSlug' | 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients' | 'ingredientGroups'> & {
   categoryId: string | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
-  ingredients: { name: string; kind: QuantityKind; amount: string; unit: MeasurementUnit | null }[];
+  ingredientGroups: string[];
+  ingredients: {
+    name: string; kind: QuantityKind; amount: string; unit: MeasurementUnit | null; groupPosition: number | null;
+  }[];
 };
 
 export const emptyRecipeForm: RecipeForm = {
@@ -49,16 +54,20 @@ export function readRecipeForm(form: FormData): RecipeForm {
   const kinds = form.getAll('ingredientKind');
   const amounts = form.getAll('ingredientAmount');
   const units = form.getAll('ingredientUnit');
+  const groups = form.getAll('ingredientGroup');
 
   return {
     title: text(form.get('title')),
+    customSlug: form.has('customSlug') ? text(form.get('customSlug')) : undefined,
     categoryId: text(form.get('categoryId')),
     description: text(form.get('description')),
     yield: text(form.get('yield')),
     prepMinutes: text(form.get('prepMinutes')),
     cookMinutes: text(form.get('cookMinutes')),
+    ingredientGroups: form.getAll('ingredientGroupName').map(text),
     ingredients: form.getAll('ingredientName').map((name, index) => ({
-      name: text(name), kind: text(kinds[index]), amount: text(amounts[index]), unit: text(units[index])
+      name: text(name), kind: text(kinds[index]), amount: text(amounts[index]), unit: text(units[index]),
+      group: text(groups[index])
     })),
     steps: form.getAll('step').map(text)
   };
@@ -110,20 +119,25 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
   }
 
   const ingredients: RecipeDetails['ingredients'] = [];
+  const ingredientGroups = (values.ingredientGroups ?? []).map((name) => name.trim());
   for (const [index, entry] of values.ingredients.entries()) {
     const label = `Ingredient ${index + 1}`;
     const { kind } = entry;
     const amount = entry.amount.trim();
     const enteredUnit = kind === 'measured' ? entry.unit : '';
     const unit = isMeasurementUnit(enteredUnit) ? enteredUnit : null;
+    const groupPosition = entry.group ? Number(entry.group) : null;
 
     if (!isQuantityKind(kind)) return { ok: false, message: `${label} needs a quantity type.` };
     if (kind !== 'qualitative' && amount && !positiveAmount(amount)) {
       return { ok: false, message: `${label} needs a positive amount, such as 2, 1.5, or 1/2.` };
     }
     if (enteredUnit && !unit) return { ok: false, message: `${label} needs a unit from the list.` };
+    if (groupPosition !== null && (!/^\d+$/.test(entry.group ?? '') || groupPosition >= ingredientGroups.length)) {
+      return { ok: false, message: `${label} needs an existing ingredient group.` };
+    }
 
-    ingredients.push({ name: entry.name.trim(), kind, amount, unit });
+    ingredients.push({ name: entry.name.trim(), kind, amount, unit, groupPosition });
   }
 
   return {
@@ -135,6 +149,7 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
       yield: values.yield.trim(),
       prepMinutes,
       cookMinutes,
+      ingredientGroups,
       ingredients,
       steps: values.steps.map((step) => step.trim())
     }

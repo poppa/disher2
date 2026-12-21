@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { publishRecipe } from './support/recipes.ts';
+import { publishRecipe, uploadRecipeImage } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
 
 const test = base.extend<{ accounts: { owner: Page; editor: Page } }>({
@@ -149,4 +149,29 @@ test('an Editor can manage their own recipe through publication and deletion', a
   await editor.getByRole('button', { name: 'Delete draft permanently' }).click();
   await expect(editor.getByRole('status')).toHaveText('Draft deleted.');
   expect((await editor.goto(publicUrl))?.status()).toBe(404);
+});
+
+test('Editors can manage a published gallery and lose access when the owner unpublishes', async ({ page, accounts }) => {
+  const { owner, editor } = accounts;
+  const category = 'Editor galleries';
+  await addCategory(page, category);
+  const publicUrl = await publishRecipe(owner, 'Edited gallery pears', category);
+  await editor.goto(publicUrl);
+  await editor.getByRole('link', { name: 'Edit recipe' }).click();
+  await expect(editor.getByRole('textbox', { name: 'Recipe slug' })).toHaveCount(0);
+  await editor.getByRole('link', { name: 'Manage images' }).click();
+  await uploadRecipeImage(editor, 'Pears from the Editor', 'orange');
+  const galleryUrl = editor.url();
+  const thumbnail = await editor.getByRole('img', { name: 'Pears from the Editor' }).getAttribute('src');
+  if (!thumbnail) throw new Error('Missing Editor gallery thumbnail.');
+
+  await owner.reload();
+  await expect(owner.getByRole('img', { name: 'Pears from the Editor' })).toBeVisible();
+  await owner.getByRole('link', { name: 'Edit recipe' }).click();
+  await owner.getByRole('button', { name: 'Unpublish recipe' }).click();
+  await expect(owner.getByRole('status')).toHaveText('Recipe unpublished.');
+  expect((await editor.goto(galleryUrl))?.status()).toBe(404);
+  expect((await editor.request.get(thumbnail)).status()).toBe(404);
+  expect((await owner.request.get(thumbnail)).status()).toBe(200);
+  expect((await page.goto(galleryUrl))?.status()).toBe(200);
 });

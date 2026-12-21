@@ -50,7 +50,7 @@ test('a User can categorize a draft and publish it for a Visitor', async ({ page
     await editor.getByRole('textbox', { name: 'Step 2 instructions' }).fill('Add salt to taste.');
 
     await editor.getByRole('button', { name: 'Publish recipe' }).click();
-    await expect(editor).toHaveURL(publicUrl.href);
+    await expect(editor).toHaveURL(new URL('/recipes/tomato-soup', draftUrl).href);
     expect((await publicPage.goto(publicUrl.href))?.status()).toBe(200);
     await expect(publicPage.getByRole('heading', { name: 'Tomato soup' })).toBeVisible();
     await expect(publicPage.getByText('Soups', { exact: true })).toBeVisible();

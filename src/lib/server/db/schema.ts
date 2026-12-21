@@ -1,7 +1,7 @@
 import { roles, roleValues } from '#lib/roles.ts';
 import { initialRecipeRevision, measurementUnits, quantityKinds, recipeStates } from '#lib/recipes/draft.ts';
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', roleValues);
 
@@ -75,6 +75,8 @@ export const recipe = pgTable('recipe', {
   id: uuid('id').defaultRandom().primaryKey(),
   ownerId: text('owner_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
   categoryId: uuid('category_id'),
+  slug: text('slug').unique(),
+  pendingSlug: text('pending_slug'),
   state: recipeState('state').notNull().default(recipeStates.draft),
   title: text('title').notNull(),
   description: text('description').notNull(),
@@ -93,18 +95,50 @@ export const recipe = pgTable('recipe', {
   index('recipe_owner_state_idx').on(table.ownerId, table.state),
   check('published_recipe_needs_category',
     sql`${table.state} <> ${sql.raw(`'${recipeStates.published}'`)} or ${table.categoryId} is not null`),
+  check('published_recipe_needs_slug',
+    sql`${table.state} <> ${sql.raw(`'${recipeStates.published}'`)} or ${table.slug} is not null`),
   check('recipe_prep_minutes_nonnegative', sql`${table.prepMinutes} >= 0`),
   check('recipe_cook_minutes_nonnegative', sql`${table.cookMinutes} >= 0`)
 ]);
 
+export const recipeSlug = pgTable('recipe_slug', {
+  slug: text('slug').primaryKey(),
+  recipeId: uuid('recipe_id').references(() => recipe.id, { onDelete: 'set null' })
+}, (table) => [index('recipe_slug_recipe_id_idx').on(table.recipeId)]);
+
+export const recipeImage = pgTable('recipe_image', {
+  id: uuid('id').primaryKey(),
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  altText: text('alt_text').notNull().default(''),
+  isCover: boolean('is_cover').notNull().default(false)
+}, (table) => [
+  index('recipe_image_order_idx').on(table.recipeId, table.position),
+  uniqueIndex('recipe_image_cover_idx').on(table.recipeId).where(sql`${table.isCover}`)
+]);
+
+export const recipeIngredientGroup = pgTable('recipe_ingredient_group', {
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  name: text('name').notNull()
+}, (table) => [primaryKey({ columns: [table.recipeId, table.position] })]);
+
 export const recipeIngredient = pgTable('recipe_ingredient', {
   recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),
+  groupPosition: integer('group_position'),
   name: text('name').notNull(),
   kind: ingredientQuantityKind('quantity_kind').notNull(),
   amount: text('amount').notNull(),
   unit: text('unit', { enum: measurementUnits })
-}, (table) => [primaryKey({ columns: [table.recipeId, table.position] })]);
+}, (table) => [
+  primaryKey({ columns: [table.recipeId, table.position] }),
+  foreignKey({
+    columns: [table.recipeId, table.groupPosition],
+    foreignColumns: [recipeIngredientGroup.recipeId, recipeIngredientGroup.position],
+    name: 'recipe_ingredient_group_fk'
+  }).onDelete('cascade')
+]);
 
 export const recipeStep = pgTable('recipe_step', {
   recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),

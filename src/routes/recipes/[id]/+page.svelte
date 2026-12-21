@@ -1,14 +1,28 @@
 <script lang="ts">
+  import { imageVariants, recipeImageHref, selectCoverImage } from '#lib/recipes/images.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
   const recipe = $derived(data.recipe);
+  const cover = $derived(selectCoverImage(recipe.images));
+  const ungrouped = $derived(recipe.ingredients.filter(({ groupPosition }) => groupPosition === null));
+  const groups = $derived(recipe.ingredientGroups.map((name, position) => ({
+    name, position, ingredients: recipe.ingredients.filter(({ groupPosition }) => groupPosition === position)
+  })).filter(({ name, ingredients }) => name && ingredients.length));
 
   function ingredientText({ name, kind, amount, unit }: typeof recipe.ingredients[number]) {
     if (kind === 'qualitative') return `${name} ${amount}`;
     return [amount, unit, name].filter(Boolean).join(' ');
   }
 </script>
+
+{#snippet ingredientList(ingredients: typeof recipe.ingredients)}
+  <ul>
+    {#each ingredients as ingredient}
+      <li class="recipe-text">{ingredientText(ingredient)}</li>
+    {/each}
+  </ul>
+{/snippet}
 
 <svelte:head>
   <title>{recipe.title} · Disher</title>
@@ -20,6 +34,9 @@
     <h1>{recipe.title}</h1>
     {#if data.editHref}
       <a href={data.editHref} data-sveltekit-preload-data="false">Edit recipe</a>
+    {/if}
+    {#if cover}
+      <img class="recipe-hero" src={recipeImageHref(data.recipeId, cover.id, imageVariants.display)} alt={cover.altText} />
     {/if}
     {#if recipe.description}
       <p class="recipe-text">{recipe.description}</p>
@@ -39,13 +56,29 @@
     {/if}
   </header>
 
+  {#if recipe.images.length}
+    <section aria-labelledby="gallery-heading">
+      <h2 id="gallery-heading">Recipe gallery</h2>
+      <ul class="gallery">
+        {#each recipe.images as image, index (image.id)}
+          <li>
+            <a href={recipeImageHref(data.recipeId, image.id, imageVariants.display)}
+              aria-label={image.altText ? `View ${image.altText}` : `View image ${index + 1}`}>
+              <img src={recipeImageHref(data.recipeId, image.id, imageVariants.thumbnail)} alt="" loading="lazy" />
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   <section aria-labelledby="ingredients-heading">
     <h2 id="ingredients-heading">Ingredients</h2>
-    <ul>
-      {#each recipe.ingredients as ingredient}
-        <li class="recipe-text">{ingredientText(ingredient)}</li>
-      {/each}
-    </ul>
+    {#if ungrouped.length}{@render ingredientList(ungrouped)}{/if}
+    {#each groups as group (group.position)}
+      <h3>{group.name}</h3>
+      {@render ingredientList(group.ingredients)}
+    {/each}
   </section>
 
   <section aria-labelledby="steps-heading">
@@ -68,6 +101,35 @@
     overflow-wrap: anywhere;
   }
 
+  .recipe-hero {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-block-start: var(--space-medium);
+    border-radius: var(--radius-control);
+  }
+
+  .gallery {
+    --gallery-thumbnail-width: 6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-small);
+    padding: 0;
+    list-style: none;
+  }
+
+  .gallery li {
+    margin: 0;
+  }
+
+  .gallery img {
+    display: block;
+    max-inline-size: var(--gallery-thumbnail-width);
+    block-size: auto;
+    border-radius: var(--radius-control);
+  }
+
   section {
     margin-block-start: var(--space-large);
     padding-block-start: var(--space-medium);
@@ -77,6 +139,10 @@
   h2 {
     margin: 0;
     font-size: var(--font-size-recipe-section);
+  }
+
+  h3 {
+    margin-block: var(--space-medium) 0;
   }
 
   ul, ol {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { recipeStates, type RecipeForm } from './draft.ts';
+  import { recipeGalleryHref } from './images.ts';
   import { publicRecipeHref, recipeEditorHref } from './links.ts';
   import RecipeEditor from './RecipeEditor.svelte';
   import type { loadRecipeEditor } from '#lib/server/recipes/editor.ts';
@@ -24,7 +25,10 @@
       <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>
     {/if}
     {#if !isDraft && data.id}
-      <a href={publicRecipeHref(data.id)} data-sveltekit-preload-data="false">View published recipe</a>
+      <a href={publicRecipeHref(data.slug ?? data.id)} data-sveltekit-preload-data="false">View published recipe</a>
+    {/if}
+    {#if data.id}
+      <a href={recipeGalleryHref(data.id)} data-sveltekit-preload-data="false">Manage images</a>
     {/if}
   </nav>
   <h1 id="editor-heading">{heading}</h1>
@@ -48,6 +52,7 @@
       categories={data.categories}
       recipeState={data.state}
       canManageRecipe={data.canManageRecipe}
+      slug={data.slug}
     />
   {/key}
 </section>

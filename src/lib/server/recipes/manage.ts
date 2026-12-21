@@ -2,9 +2,11 @@ import { asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { recipeStates, type RecipeDetails, type RecipeForm, type RecipeState } from '#lib/recipes/draft.ts';
 import type { Database } from '../db/connect.ts';
 import { isRecipeCategoryConflict } from '../db/errors.ts';
-import { recipe, recipeIngredient, recipeStep, user } from '../db/schema.ts';
+import { recipe, recipeIngredient, recipeIngredientGroup, recipeStep, user } from '../db/schema.ts';
 import { canEditOtherRecipes, canManageRecipe, managesAllRecipes, type RecipeActor } from './access.ts';
 import { readRecipeContent } from './content.ts';
+import { removeRecipeImageFiles } from './image-files.ts';
+import { reserveRecipeSlug } from './slugs.ts';
 
 type RecipeTarget = { id: string; state: RecipeState };
 type RecipeVersion = RecipeTarget & { revision: number };
@@ -53,20 +55,27 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
     const [stored] = await tx.select().from(recipe).where(editableRecipe(actor, { id, state }));
     if (!stored) return;
 
-    const { ingredients, steps } = await readRecipeContent(tx, id);
+    const { ingredients, ingredientGroups, steps } = await readRecipeContent(tx, id);
 
     const values: RecipeForm = {
       title: stored.title,
+      customSlug: stored.pendingSlug ?? '',
       categoryId: stored.categoryId ?? '',
       description: stored.description,
       yield: stored.yield,
       prepMinutes: stored.prepMinutes?.toString() ?? '',
       cookMinutes: stored.cookMinutes?.toString() ?? '',
-      ingredients: ingredients.map(({ unit, ...ingredient }) => ({ ...ingredient, unit: unit ?? '' })),
+      ingredientGroups,
+      ingredients: ingredients.map(({ unit, groupPosition, ...ingredient }) => ({
+        ...ingredient, unit: unit ?? '', group: groupPosition?.toString() ?? ''
+      })),
       steps
     };
 
-    return { values, revision: stored.revision, canManageRecipe: canManageRecipe(actor, stored.ownerId) };
+    return {
+      values, revision: stored.revision, canManageRecipe: canManageRecipe(actor, stored.ownerId),
+      slug: stored.slug
+    };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
@@ -74,9 +83,10 @@ export function saveRecipe(
   db: Database,
   actor: RecipeActor,
   content: RecipeDetails,
-  edit?: { version: RecipeVersion; nextState: RecipeState }
+  edit?: { version: RecipeVersion; nextState: RecipeState },
+  customSlug?: string
 ) {
-  const { ingredients, steps, ...details } = content;
+  const { ingredients, ingredientGroups, steps, ...details } = content;
 
   return db.transaction(async (tx) => {
     const update = edit && {
@@ -84,32 +94,53 @@ export function saveRecipe(
       scope: edit.version.state === edit.nextState
         ? editableRecipe(actor, edit.version) : managedRecipe(actor, edit.version)
     };
-    const [stored] = update
-      ? await tx.update(recipe).set({ ...details, ...recipeChanged(), state: update.nextState })
-        .where(atRevision(update.scope, update.version.revision)).returning({ id: recipe.id })
-      : await tx.insert(recipe).values({ ...details, ownerId: actor.id }).returning({ id: recipe.id });
-
-    if (!stored) {
-      if (!update) throw new Error('Creating a draft returned no recipe.');
-      return missingOrStale(tx, update.scope);
-    }
-
+    let id: string;
+    let slug: string | null = null;
     if (update) {
-      await tx.delete(recipeIngredient).where(eq(recipeIngredient.recipeId, stored.id));
-      await tx.delete(recipeStep).where(eq(recipeStep.recipeId, stored.id));
+      const [current] = await tx.select().from(recipe)
+        .where(atRevision(update.scope, update.version.revision)).for('update');
+      if (!current) return missingOrStale(tx, update.scope);
+      if (customSlug !== undefined && !canManageRecipe(actor, current.ownerId)) {
+        return { status: 'slug-forbidden' } as const;
+      }
+
+      id = current.id;
+      slug = current.slug;
+      let pendingSlug = customSlug === undefined ? current.pendingSlug : (customSlug || null);
+      if (update.nextState === recipeStates.published) {
+        if (!slug || (pendingSlug && pendingSlug !== slug)) {
+          slug = await reserveRecipeSlug(tx, id, details.title, pendingSlug);
+          if (!slug) return { status: 'slug-taken' } as const;
+        }
+        pendingSlug = null;
+      }
+      await tx.update(recipe).set({ ...details, ...recipeChanged(), state: update.nextState, slug, pendingSlug })
+        .where(eq(recipe.id, id));
+      await tx.delete(recipeIngredient).where(eq(recipeIngredient.recipeId, id));
+      await tx.delete(recipeIngredientGroup).where(eq(recipeIngredientGroup.recipeId, id));
+      await tx.delete(recipeStep).where(eq(recipeStep.recipeId, id));
+    } else {
+      const [created] = await tx.insert(recipe).values({
+        ...details, ownerId: actor.id, pendingSlug: customSlug || null
+      }).returning({ id: recipe.id });
+      if (!created) throw new Error('Creating a draft returned no recipe.');
+      id = created.id;
+    }
+    if (ingredientGroups.length) {
+      await tx.insert(recipeIngredientGroup).values(ingredientGroups.map((name, position) => ({ recipeId: id, name, position })));
     }
     if (ingredients.length) {
       await tx.insert(recipeIngredient).values(ingredients.map((ingredient, position) => ({
-        ...ingredient, position, recipeId: stored.id
+        ...ingredient, position, recipeId: id
       })));
     }
     if (steps.length) {
       await tx.insert(recipeStep).values(steps.map((instruction, position) => ({
-        instruction, position, recipeId: stored.id
+        instruction, position, recipeId: id
       })));
     }
 
-    return { status: 'saved', id: stored.id } as const;
+    return { status: 'saved', id, slug } as const;
   }).catch((error: unknown) => {
     if (isRecipeCategoryConflict(error)) return { status: 'category-not-found' } as const;
     throw error;
@@ -126,5 +157,9 @@ export async function unpublishRecipe(db: Database, actor: RecipeActor, target: 
 export async function deleteDraft(db: Database, actor: RecipeActor, target: RecipeRevision) {
   const scope = managedRecipe(actor, { id: target.id, state: recipeStates.draft });
   const [deleted] = await db.delete(recipe).where(atRevision(scope, target.revision)).returning({ id: recipe.id });
-  return deleted ? { status: 'changed' } as const : missingOrStale(db, scope);
+  if (!deleted) return missingOrStale(db, scope);
+  await removeRecipeImageFiles(deleted.id).catch((error: unknown) =>
+    console.error('Could not remove image files for the deleted recipe.', error)
+  );
+  return { status: 'changed' } as const;
 }

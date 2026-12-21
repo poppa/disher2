@@ -5,6 +5,7 @@ import {
 } from '#lib/recipes/draft.ts';
 import { publicRecipeHref, recipeEditorHref } from '#lib/recipes/links.ts';
 import { validateRecipeSave } from '#lib/recipes/publication.ts';
+import { invalidRecipeSlugMessage, isRecipeSlug } from '#lib/recipes/slugs.ts';
 import { listCategories } from '../categories/manage.ts';
 import { categoryChoices, categoryTree } from '../categories/tree.ts';
 import { db } from '../db/index.ts';
@@ -19,7 +20,7 @@ function notFound(state: RecipeState): never {
 
 export async function loadRecipeEditor(actor: RecipeActor, state: RecipeState, id: string | null) {
   const recipe = id ? await readRecipeForEditing(db, actor, id, state)
-    : { values: emptyRecipeForm, revision: null, canManageRecipe: true };
+    : { values: emptyRecipeForm, revision: null, canManageRecipe: true, slug: null };
   if (!recipe) notFound(state);
   const categories = categoryChoices(categoryTree(await listCategories(db)));
   return { id, state, ...recipe, categories };
@@ -73,8 +74,14 @@ export async function submitRecipeEditor(actor: RecipeActor, state: RecipeState,
   const result = validateRecipeSave(values, nextState);
   if (!result.ok) return editorFailure(400, result.message, values, revision);
 
-  const saved = await saveRecipe(db, actor, result.recipe, version ? { version, nextState } : undefined);
+  const customSlug = values.customSlug?.trim();
+  if (customSlug && !isRecipeSlug(customSlug)) return editorFailure(400, invalidRecipeSlugMessage, values, revision);
+  const saved = await saveRecipe(db, actor, result.recipe, version ? { version, nextState } : undefined, customSlug);
+  if (saved.status === 'slug-forbidden') error(403, 'Only the recipe owner and Admins can change its slug.');
+  if (saved.status === 'slug-taken') {
+    return editorFailure(400, 'This recipe slug is already reserved. Choose another slug.', values, revision);
+  }
   if (saved.status !== 'saved') return recipeWriteFailure(saved.status, state, values, revision);
-  if (nextState === recipeStates.published) redirect(303, publicRecipeHref(saved.id));
+  if (saved.slug && nextState === recipeStates.published) redirect(303, publicRecipeHref(saved.slug));
   redirect(303, `${recipeEditorHref(saved.id, nextState)}?saved`);
 }
