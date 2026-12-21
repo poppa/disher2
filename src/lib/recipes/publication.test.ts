@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { emptyDraft, type DraftForm } from './draft.ts';
-import { validatePublication } from './publication.ts';
+import { emptyDraft, recipeStates, type DraftForm } from './draft.ts';
+import { validatePublication, validateRecipeSave } from './publication.ts';
 
 const ready: DraftForm = {
   ...emptyDraft,
@@ -31,5 +31,16 @@ test('publication rejects an incomplete ingredient row or preparation step', () 
   })).toMatchObject({ ok: false, message: expect.stringContaining('Measured quantities need a unit.') });
   expect(validatePublication({ ...ready, steps: [...ready.steps, '  '] })).toEqual({
     ok: false, message: 'Complete each preparation step.'
+  });
+});
+
+test('a saved edit must keep a published recipe complete', () => {
+  const removedCategory = { ...ready, categoryId: '' };
+  expect(validateRecipeSave(removedCategory, recipeStates.draft).ok).toBe(true);
+  expect(validateRecipeSave(removedCategory, recipeStates.published)).toEqual({
+    ok: false, message: 'Choose a category before publishing.'
+  });
+  expect(validateRecipeSave({ ...ready, title: 'Pear soup' }, recipeStates.published)).toMatchObject({
+    ok: true, draft: { title: 'Pear soup' }
   });
 });

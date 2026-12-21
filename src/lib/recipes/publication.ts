@@ -1,4 +1,8 @@
-import { validateDraft, type DraftForm, type DraftValidation } from './draft.ts';
+import { recipeStates, validateDraft, type DraftForm, type DraftValidation, type RecipeState } from './draft.ts';
+
+export function validateRecipeSave(values: DraftForm, state: RecipeState): DraftValidation {
+  return state === recipeStates.published ? validatePublication(values) : validateDraft(values);
+}
 
 export function validatePublication(values: DraftForm): DraftValidation {
   const result = validateDraft(values);

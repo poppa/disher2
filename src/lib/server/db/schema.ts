@@ -1,5 +1,5 @@
 import { roles, roleValues } from '#lib/roles.ts';
-import { initialDraftRevision, measurementUnits, quantityKinds, recipeStates } from '#lib/recipes/draft.ts';
+import { initialRecipeRevision, measurementUnits, quantityKinds, recipeStates } from '#lib/recipes/draft.ts';
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
@@ -81,7 +81,7 @@ export const recipe = pgTable('recipe', {
   yield: text('yield_text').notNull(),
   prepMinutes: integer('prep_minutes'),
   cookMinutes: integer('cook_minutes'),
-  revision: integer('revision').notNull().default(initialDraftRevision),
+  revision: integer('revision').notNull().default(initialRecipeRevision),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, (table) => [
   foreignKey({

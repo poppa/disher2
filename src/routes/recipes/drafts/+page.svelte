@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { recipeStates } from '#lib/recipes/draft.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -8,21 +9,46 @@
   <title>Recipe drafts · Disher</title>
 </svelte:head>
 
-<section class="form-panel" aria-labelledby="draft-heading">
-  <header>
-    <h1 id="draft-heading">Recipe drafts</h1>
-    <a href="/recipes/drafts/new">New draft</a>
-  </header>
-  {#if data.drafts.length}
-    <ul>
-      {#each data.drafts as draft (draft.id)}
-        <li><a href={`/recipes/drafts/${draft.id}`}>{draft.title || 'Untitled draft'}</a></li>
-      {/each}
-    </ul>
-  {:else}
-    <p>Start a draft to save a recipe in progress.</p>
-  {/if}
-</section>
+{#snippet recipeList(recipes: typeof data.drafts)}
+  <ul>
+    {#each recipes as recipe (recipe.id)}
+      <li>
+        <a href={recipe.state === recipeStates.draft ? `/recipes/drafts/${recipe.id}` : `/recipes/${recipe.id}/edit`}>
+          {recipe.title || 'Untitled draft'}
+        </a>
+        {#if data.showOwner}
+          <span class="owner">{recipe.ownerEmail}</span>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+<div class="form-panel recipe-management">
+  <section aria-labelledby="draft-heading">
+    <header>
+      <h1 id="draft-heading">Recipe drafts</h1>
+      <a href="/recipes/drafts/new">New draft</a>
+    </header>
+    {#if data.draftDeleted}
+      <p role="status">Draft deleted.</p>
+    {/if}
+    {#if data.drafts.length}
+      {@render recipeList(data.drafts)}
+    {:else}
+      <p>Start a draft to save a recipe in progress.</p>
+    {/if}
+  </section>
+
+  <section class="published" aria-labelledby="published-heading">
+    <h2 id="published-heading">Published recipes</h2>
+    {#if data.published.length}
+      {@render recipeList(data.published)}
+    {:else}
+      <p>No published recipes yet.</p>
+    {/if}
+  </section>
+</div>
 
 <style>
   header {
@@ -41,5 +67,21 @@
 
   li + li {
     margin-block-start: var(--space-small);
+  }
+
+  .published {
+    margin-block-start: var(--space-large);
+    padding-block-start: var(--space-medium);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--font-size-recipe-section);
+  }
+
+  .owner {
+    display: block;
+    color: var(--color-muted);
   }
 </style>

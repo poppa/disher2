@@ -7,6 +7,7 @@ import { readRecipeContent } from './content.ts';
 export function readPublishedRecipe(db: Database, id: string) {
   return db.transaction(async (tx) => {
     const [details] = await tx.select({
+      ownerId: recipe.ownerId,
       title: recipe.title,
       description: recipe.description,
       yield: recipe.yield,

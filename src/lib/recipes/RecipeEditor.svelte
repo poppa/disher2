@@ -1,13 +1,15 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { measurementUnits, quantityKinds, quantityLabels, type DraftForm } from './draft.ts';
+  import { measurementUnits, quantityKinds, quantityLabels, recipeEditorIntents, recipeStates, type DraftForm, type RecipeState } from './draft.ts';
 
-  let { values, revision, stale, categories }: {
+  let { values, revision, stale, categories, recipeState }: {
     values: DraftForm;
     revision: number | null;
     stale: boolean;
     categories: { id: string; label: string }[];
+    recipeState: RecipeState;
   } = $props();
+  const isDraft = $derived(recipeState === recipeStates.draft);
   let nextKey = 0;
   let ingredients = $state(untrack(() => values.ingredients.map((ingredient) => ({ ...ingredient, key: nextKey++ }))));
   let steps = $state(untrack(() => values.steps.map((instruction) => ({ instruction, key: nextKey++ }))));
@@ -111,11 +113,31 @@
   </section>
 
   <div class="draft-actions">
-    <button class={{ secondary: revision !== null }} disabled={stale}>Save draft</button>
-    {#if revision !== null}
-      <button name="intent" value="publish" disabled={stale}>Publish recipe</button>
+    <button class={{ secondary: isDraft && revision !== null }} disabled={stale}>
+      {isDraft ? 'Save draft' : 'Save changes'}
+    </button>
+    {#if isDraft && revision !== null}
+      <button name="intent" value={recipeEditorIntents.publish} disabled={stale}>Publish recipe</button>
     {/if}
   </div>
+
+  {#if revision !== null}
+    <div class="publication-actions">
+      {#if isDraft}
+        <details>
+          <summary>Delete draft</summary>
+          <p>Deleting this draft is permanent.</p>
+          <button class="secondary" name="intent" value={recipeEditorIntents.deleteDraft} formnovalidate disabled={stale}>
+            Delete draft permanently
+          </button>
+        </details>
+      {:else}
+        <button class="secondary" name="intent" value={recipeEditorIntents.unpublish} formnovalidate disabled={stale}>
+          Unpublish recipe
+        </button>
+      {/if}
+    </div>
+  {/if}
 </form>
 
 <style>
@@ -128,8 +150,19 @@
   }
 
   .recipe-editor,
-  .recipe-part {
+  .recipe-part,
+  .publication-actions {
     gap: var(--space-large);
+  }
+
+  .publication-actions summary {
+    cursor: pointer;
+    width: fit-content;
+    color: var(--color-error);
+  }
+
+  .publication-actions p {
+    margin-block: var(--space-small);
   }
 
   .recipe-part {

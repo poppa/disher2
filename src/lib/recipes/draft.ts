@@ -1,7 +1,9 @@
 import { isUuid } from '#lib/uuid.ts';
 
 export const recipeStates = { draft: 'draft', published: 'published' } as const;
-export const initialDraftRevision = 1;
+export type RecipeState = (typeof recipeStates)[keyof typeof recipeStates];
+export const recipeEditorIntents = { publish: 'publish', unpublish: 'unpublish', deleteDraft: 'delete-draft' } as const;
+export const initialRecipeRevision = 1;
 export const invalidCategoryMessage = 'Choose an existing category from the list.';
 export const quantityKinds = ['measured', 'count', 'qualitative'] as const;
 export const measurementUnits = ['g', 'kg', 'ml', 'dl', 'l', 'tsp', 'tbsp'] as const;

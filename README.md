@@ -66,6 +66,8 @@ After signing in, open **Recipe drafts** to start a draft or resume one you own.
 
 Save the draft, choose a category, and select **Publish recipe** when the recipe is ready. The published page opens at a stable link that visitors can use without signing in.
 
+Open **Published recipes** under **Recipe drafts** or select **Edit recipe** on the published page to make corrections. Valid changes go live at the existing link. Select **Unpublish recipe** to return the last saved version to draft. You can republish it at the same link or delete the draft permanently. Admins can manage every recipe and see its owner in the recipe lists.
+
 To run the Node adapter build, stop the dev server and run `npm run build` followed by `npm start`.
 
 ### Checks

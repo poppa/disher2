@@ -60,7 +60,8 @@ test('a User can categorize a draft and publish it for a Visitor', async ({ page
       .toHaveText(['Heat the stock.', 'Add salt to taste.']);
 
     await editor.goto('/recipes/drafts');
-    await expect(editor.getByRole('link', { name: 'Tomato soup' })).toHaveCount(0);
+    await expect(editor.getByRole('region', { name: 'Recipe drafts' }).getByRole('link', { name: 'Tomato soup' }))
+      .toHaveCount(0);
   } finally {
     await visitor.close();
     await author.close();

@@ -1,0 +1,61 @@
+<script lang="ts">
+  import { recipeStates, type DraftForm } from './draft.ts';
+  import RecipeEditor from './RecipeEditor.svelte';
+  import type { loadRecipeEditor } from '#lib/server/recipes/editor.ts';
+
+  let { data, form, notice }: {
+    data: Awaited<ReturnType<typeof loadRecipeEditor>>;
+    form?: { message: string; values: DraftForm; revision: number | null; stale: boolean } | null;
+    notice?: string;
+  } = $props();
+
+  const isDraft = $derived(data.state === recipeStates.draft);
+  const heading = $derived(isDraft ? (data.id ? 'Edit draft' : 'New draft') : 'Edit recipe');
+  const reloadUrl = $derived(isDraft ? `/recipes/drafts/${data.id}` : `/recipes/${data.id}/edit`);
+</script>
+
+<svelte:head>
+  <title>{heading} · Disher</title>
+</svelte:head>
+
+<section class="form-panel" aria-labelledby="editor-heading">
+  <nav aria-label="Recipe navigation">
+    <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>
+    {#if !isDraft}
+      <a href={`/recipes/${data.id}`}>View published recipe</a>
+    {/if}
+  </nav>
+  <h1 id="editor-heading">{heading}</h1>
+
+  {#if form?.message}
+    <p class="error" role="alert">{form.message}</p>
+    {#if form.stale && data.id}
+      <a href={reloadUrl} data-sveltekit-reload>{isDraft ? 'Load latest draft' : 'Load latest recipe'}</a>
+    {/if}
+  {:else if notice}
+    <p role="status">{notice}</p>
+  {/if}
+
+  {#key data.id}
+    <RecipeEditor
+      values={form?.values ?? data.values}
+      revision={form ? form.revision : data.revision}
+      stale={form?.stale ?? false}
+      categories={data.categories}
+      recipeState={data.state}
+    />
+  {/key}
+</section>
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-small) var(--space-medium);
+  }
+
+  .form-panel h1 {
+    margin-block: var(--space-medium);
+  }
+</style>
