@@ -1,5 +1,7 @@
 export const maxRecipeImages = 12;
-export const maxRecipeImageBytes = 10 * 1024 * 1024;
+const maxRecipeImageMiB = 10;
+export const maxRecipeImageBytes = maxRecipeImageMiB * 1024 * 1024;
+export const recipeImageSizeMessage = `Choose an image up to ${maxRecipeImageMiB} MiB.`;
 const multipartOverheadBytes = 128 * 1024;
 export const recipeImageRequestBytes = maxRecipeImageBytes + multipartOverheadBytes;
 export const recipeImageTypes = ['jpeg', 'png', 'webp'] as const;

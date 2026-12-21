@@ -33,3 +33,13 @@ test('rejects a unit outside the common list and invalid cooking times', () => {
   expect(validateDraft({ ...emptyRecipeForm, prepMinutes: '1.5' }).ok).toBe(false);
   expect(validateDraft({ ...emptyRecipeForm, prepMinutes: '0' })).toMatchObject({ ok: true, recipe: { prepMinutes: 0 } });
 });
+
+test('draft ingredients can refer only to a group in the same recipe form', () => {
+  const grouped = { ...emptyRecipeForm, ingredientGroups: ['Filling'] };
+  expect(validateDraft({ ...grouped, ingredients: [{ ...measuredSalt, groupPosition: '1' }] })).toEqual({
+    ok: false, message: 'Ingredient 1 needs an existing ingredient group.'
+  });
+  expect(validateDraft({ ...grouped, ingredients: [{ ...measuredSalt, groupPosition: '0' }] })).toMatchObject({
+    ok: true, recipe: { ingredients: [{ groupPosition: 0 }] }
+  });
+});

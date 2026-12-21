@@ -16,6 +16,7 @@
 <section class="form-panel" aria-labelledby="gallery-heading">
   <a href={recipeEditorHref(data.recipeId, data.state)}>Back to recipe editor</a>
   <h1 id="gallery-heading">Manage images</h1>
+  <p>{data.title || 'Untitled draft'}</p>
   {#if form?.message}<p class="error" role="alert">{form.message}</p>
   {:else if data.notice}<p role="status">{data.notice}</p>{/if}
 
@@ -36,9 +37,9 @@
       <form method="POST">
         <input type="hidden" name="imageId" value={image.id} />
         <input type="hidden" name="position" value={image.position} />
-        <label for={`alt-${image.id}`}>Image description</label>
+        <label for={`alt-${image.id}`}>Alt text</label>
         <input id={`alt-${image.id}`} name="altText" value={image.altText} />
-        <button name="intent" value={galleryActions.describe}>Save description</button>
+        <button name="intent" value={galleryActions.describe}>Save alt text</button>
         <div class="gallery-actions">
           {#if !image.isCover}
             <button name="intent" value={galleryActions.cover}>Set as cover</button>
@@ -80,9 +81,4 @@
     inline-size: auto;
   }
 
-  button:disabled {
-    --disabled-opacity: 0.6;
-    opacity: var(--disabled-opacity);
-    cursor: default;
-  }
 </style>

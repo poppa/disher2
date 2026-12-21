@@ -1,5 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { galleryActions, maxRecipeImages, recipeGalleryHref, recipeImageRequestBytes } from '#lib/recipes/images.ts';
+import {
+  galleryActions, maxRecipeImages, recipeGalleryHref, recipeImageRequestBytes, recipeImageSizeMessage
+} from '#lib/recipes/images.ts';
 import { db } from '#lib/server/db/index.ts';
 import { requireRecipeActor } from '#lib/server/recipes/access.ts';
 import { changeRecipeGallery, readRecipeGallery } from '#lib/server/recipes/gallery.ts';
@@ -7,7 +9,7 @@ import { isUuid } from '#lib/uuid.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const notices = new Map([
-  ['added', 'Image added.'], ['updated', 'Image description saved.'], ['cover', 'Cover image selected.'],
+  ['added', 'Image added.'], ['updated', 'Alt text saved.'], ['cover', 'Cover image selected.'],
   ['removed', 'Image removed.'], ['ordered', 'Image order saved.']
 ]);
 
@@ -48,7 +50,7 @@ export const actions: Actions = {
     const actor = requireRecipeActor(locals.user);
     const recipeId = requireRecipeId(params.id);
     if (Number(request.headers.get('content-length')) > recipeImageRequestBytes) {
-      return fail(413, { message: 'Choose an image up to 10 MiB.' });
+      return fail(413, { message: recipeImageSizeMessage });
     }
     const change = readGalleryChange(await request.formData());
     if (!change) return fail(400, { message: 'Choose an image and a gallery action.' });

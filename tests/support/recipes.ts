@@ -1,6 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
+export async function openRecipeGallery(page: Page) {
+  const [gallery] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.getByRole('link', { name: 'Manage images' }).click()
+  ]);
+  return gallery;
+}
+
 export async function uploadRecipeImage(page: Page, description: string, background: string) {
   const buffer = await sharp({ create: { width: 40, height: 30, channels: 3, background } }).png().toBuffer();
   await page.getByLabel('Upload image').setInputFiles({ name: 'recipe.png', mimeType: 'image/png', buffer });

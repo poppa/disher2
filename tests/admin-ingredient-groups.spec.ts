@@ -19,6 +19,8 @@ test('ingredient groups publish in author order and removing a group keeps its i
     await row.getByLabel('Amount').fill('1');
     await row.getByLabel('Ingredient group').selectOption({ label: group });
   }
+  await page.getByRole('region', { name: 'Dough' }).getByRole('group', { name: 'Ingredient 2' })
+    .getByRole('button', { name: 'Move ingredient up' }).click();
   await page.getByRole('region', { name: 'Filling' }).getByRole('button', { name: 'Move group up' }).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('status')).toHaveText('Draft saved.');
@@ -26,11 +28,11 @@ test('ingredient groups publish in author order and removing a group keeps its i
 
   const ingredients = page.getByRole('region', { name: 'Ingredients', exact: true });
   await expect(ingredients.getByRole('heading', { level: 3 })).toHaveText(['Filling', 'Dough']);
-  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Sugar', '1 Flour', '1 Butter']);
+  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Sugar', '1 Butter', '1 Flour']);
 
   await page.getByRole('link', { name: 'Edit recipe' }).click();
   await page.getByRole('region', { name: 'Dough' }).getByRole('button', { name: 'Remove group' }).click();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(ingredients.getByRole('heading', { level: 3 })).toHaveText(['Filling']);
-  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Flour', '1 Butter', '1 Sugar']);
+  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Butter', '1 Flour', '1 Sugar']);
 });

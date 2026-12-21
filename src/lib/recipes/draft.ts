@@ -17,7 +17,7 @@ export const quantityLabels: Record<QuantityKind, string> = {
   qualitative: 'Qualitative'
 };
 
-export type IngredientForm = { name: string; kind: string; amount: string; unit: string; group?: string };
+export type IngredientForm = { name: string; kind: string; amount: string; unit: string; groupPosition?: string };
 
 export type RecipeForm = {
   title: string;
@@ -54,7 +54,7 @@ export function readRecipeForm(form: FormData): RecipeForm {
   const kinds = form.getAll('ingredientKind');
   const amounts = form.getAll('ingredientAmount');
   const units = form.getAll('ingredientUnit');
-  const groups = form.getAll('ingredientGroup');
+  const groupPositions = form.getAll('ingredientGroup');
 
   return {
     title: text(form.get('title')),
@@ -67,7 +67,7 @@ export function readRecipeForm(form: FormData): RecipeForm {
     ingredientGroups: form.getAll('ingredientGroupName').map(text),
     ingredients: form.getAll('ingredientName').map((name, index) => ({
       name: text(name), kind: text(kinds[index]), amount: text(amounts[index]), unit: text(units[index]),
-      group: text(groups[index])
+      groupPosition: text(groupPositions[index])
     })),
     steps: form.getAll('step').map(text)
   };
@@ -126,14 +126,14 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
     const amount = entry.amount.trim();
     const enteredUnit = kind === 'measured' ? entry.unit : '';
     const unit = isMeasurementUnit(enteredUnit) ? enteredUnit : null;
-    const groupPosition = entry.group ? Number(entry.group) : null;
+    const groupPosition = entry.groupPosition ? Number(entry.groupPosition) : null;
 
     if (!isQuantityKind(kind)) return { ok: false, message: `${label} needs a quantity type.` };
     if (kind !== 'qualitative' && amount && !positiveAmount(amount)) {
       return { ok: false, message: `${label} needs a positive amount, such as 2, 1.5, or 1/2.` };
     }
     if (enteredUnit && !unit) return { ok: false, message: `${label} needs a unit from the list.` };
-    if (groupPosition !== null && (!/^\d+$/.test(entry.group ?? '') || groupPosition >= ingredientGroups.length)) {
+    if (groupPosition !== null && (!/^\d+$/.test(entry.groupPosition ?? '') || groupPosition >= ingredientGroups.length)) {
       return { ok: false, message: `${label} needs an existing ingredient group.` };
     }
 

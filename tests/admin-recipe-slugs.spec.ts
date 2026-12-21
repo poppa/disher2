@@ -57,3 +57,21 @@ test('public slugs keep UUID links and previous names tied to the same recipe', 
     await visitor.close();
   }
 });
+
+test('draft suggestions follow titles until a custom slug is published', async ({ page }) => {
+  const category = 'Draft slug recipes';
+  await addCategory(page, category);
+  await saveRecipeDraft(page, 'Pear syrup', category);
+  const slug = page.getByRole('textbox', { name: 'Recipe slug' });
+  await expect(slug).toHaveAttribute('placeholder', 'pear-syrup');
+  await page.getByRole('textbox', { name: 'Recipe title' }).fill('Päron syrup');
+  await expect(slug).toHaveAttribute('placeholder', 'paron-syrup');
+  await slug.fill('my-pear-syrup');
+  await page.getByRole('textbox', { name: 'Recipe title' }).fill('Spiced pear syrup');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('status')).toHaveText('Draft saved.');
+  await expect(slug).toHaveValue('my-pear-syrup');
+  expect((await page.request.get('/recipes/my-pear-syrup')).status()).toBe(404);
+  await page.getByRole('button', { name: 'Publish recipe' }).click();
+  await expect(page).toHaveURL(/\/recipes\/my-pear-syrup$/);
+});

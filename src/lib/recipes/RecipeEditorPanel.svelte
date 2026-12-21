@@ -28,7 +28,9 @@
       <a href={publicRecipeHref(data.slug ?? data.id)} data-sveltekit-preload-data="false">View published recipe</a>
     {/if}
     {#if data.id}
-      <a href={recipeGalleryHref(data.id)} data-sveltekit-preload-data="false">Manage images</a>
+      <a href={recipeGalleryHref(data.id)} target="_blank" rel="noopener" aria-label="Manage images (opens in a new tab)">
+        Manage images
+      </a>
     {/if}
   </nav>
   <h1 id="editor-heading">{heading}</h1>

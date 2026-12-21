@@ -44,3 +44,14 @@ test('a saved edit must keep a published recipe complete', () => {
     ok: true, recipe: { title: 'Pear soup' }
   });
 });
+
+test('publication requires a name for each populated group and allows empty groups', () => {
+  const grouped = {
+    ...ready, ingredientGroups: ['', ''], ingredients: [{ ...ready.ingredients[0], groupPosition: '0' }]
+  };
+  expect(validateRecipeSave(grouped, recipeStates.draft).ok).toBe(true);
+  expect(validatePublication(grouped)).toEqual({
+    ok: false, message: 'Name each group that contains ingredients before publishing.'
+  });
+  expect(validatePublication({ ...grouped, ingredientGroups: ['Broth', ''] }).ok).toBe(true);
+});

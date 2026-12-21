@@ -67,7 +67,7 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
       cookMinutes: stored.cookMinutes?.toString() ?? '',
       ingredientGroups,
       ingredients: ingredients.map(({ unit, groupPosition, ...ingredient }) => ({
-        ...ingredient, unit: unit ?? '', group: groupPosition?.toString() ?? ''
+        ...ingredient, unit: unit ?? '', groupPosition: groupPosition?.toString() ?? ''
       })),
       steps
     };

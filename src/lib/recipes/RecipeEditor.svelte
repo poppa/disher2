@@ -16,8 +16,8 @@
   let title = $state(untrack(() => values.title));
   let nextKey = 0;
   let groups = $state(untrack(() => (values.ingredientGroups ?? []).map((name) => ({ name, key: nextKey++ }))));
-  let ingredients = $state(untrack(() => values.ingredients.map(({ group, ...ingredient }) => ({
-    ...ingredient, key: nextKey++, groupKey: group ? groups[Number(group)]?.key ?? null : null
+  let ingredients = $state(untrack(() => values.ingredients.map(({ groupPosition, ...ingredient }) => ({
+    ...ingredient, key: nextKey++, groupKey: groupPosition ? groups[Number(groupPosition)]?.key ?? null : null
   }))));
   let steps = $state(untrack(() => values.steps.map((instruction) => ({ instruction, key: nextKey++ }))));
 
@@ -225,7 +225,6 @@
   .ingredient-section,
   .draft-details,
   .times,
-  .ingredient-section,
   fieldset {
     display: grid;
   }
@@ -313,9 +312,4 @@
     background: var(--color-background);
   }
 
-  button:disabled {
-    --disabled-opacity: 0.6;
-    opacity: var(--disabled-opacity);
-    cursor: default;
-  }
 </style>

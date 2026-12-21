@@ -1,29 +1,28 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
+import { openRecipeGallery, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
 
 test('a saved recipe gallery supplies its cover and follows publication visibility', async ({ page, browser }) => {
   const category = 'Gallery recipes';
   await addCategory(page, category);
   await saveRecipeDraft(page, 'Gallery pears', category);
-  const manageImages = page.getByRole('link', { name: 'Manage images' });
-  await expect(manageImages).toBeVisible();
-  await manageImages.click();
+  const description = page.getByRole('textbox', { name: 'Description', exact: true });
+  await description.fill('A recipe description still being edited.');
+  const galleryPage = await openRecipeGallery(page);
 
-  await uploadRecipeImage(page, 'Red pears', 'red');
-  await uploadRecipeImage(page, 'Green pears', 'green');
-  const second = page.getByRole('region', { name: 'Image 2' });
+  await uploadRecipeImage(galleryPage, 'Red pears', 'red');
+  await uploadRecipeImage(galleryPage, 'Green pears', 'green');
+  const second = galleryPage.getByRole('region', { name: 'Image 2' });
   await second.getByRole('button', { name: 'Set as cover' }).click();
   await expect(second.getByText('Cover image', { exact: true })).toBeVisible();
   const thumbnail = await second.getByRole('img', { name: 'Green pears' }).getAttribute('src');
   if (!thumbnail) throw new Error('Missing gallery thumbnail.');
-  const galleryUrl = page.url();
 
   const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   try {
     const publicPage = await visitor.newPage();
     expect((await publicPage.request.get(thumbnail)).status()).toBe(404);
-    await page.getByRole('link', { name: 'Back to recipe editor' }).click();
+    await expect(description).toHaveValue('A recipe description still being edited.');
     await page.getByRole('button', { name: 'Publish recipe' }).click();
     await expect(page).toHaveURL(/\/recipes\/gallery-pears$/);
     const publicUrl = page.url();
@@ -40,9 +39,9 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/webp');
 
-    await page.goto(galleryUrl);
+    await galleryPage.reload();
     await second.getByRole('button', { name: 'Move image up' }).click();
-    const first = page.getByRole('region', { name: 'Image 1' });
+    const first = galleryPage.getByRole('region', { name: 'Image 1' });
     await expect(first.getByRole('img', { name: 'Green pears' })).toBeVisible();
     await first.getByRole('button', { name: 'Remove image' }).click();
     await expect(first.getByRole('img', { name: 'Red pears' })).toBeVisible();
@@ -58,5 +57,6 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     expect((await publicPage.request.get(remaining)).status()).toBe(404);
   } finally {
     await visitor.close();
+    await galleryPage.close();
   }
 });

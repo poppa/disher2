@@ -104,6 +104,12 @@ body {
   background: var(--color-accent-hover);
 }
 
+.form-panel button:disabled {
+  --disabled-opacity: 0.6;
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
 .form-panel a {
   color: var(--color-accent);
 }
