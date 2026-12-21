@@ -20,7 +20,9 @@
 
 <section class="form-panel" aria-labelledby="editor-heading">
   <nav aria-label="Recipe navigation">
-    <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>
+    {#if data.canManageRecipe}
+      <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>
+    {/if}
     {#if !isDraft && data.id}
       <a href={publicRecipeHref(data.id)} data-sveltekit-preload-data="false">View published recipe</a>
     {/if}
@@ -45,6 +47,7 @@
       stale={form?.stale ?? false}
       categories={data.categories}
       recipeState={data.state}
+      canManageRecipe={data.canManageRecipe}
     />
   {/key}
 </section>

@@ -1,0 +1,134 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test as base, type Page } from '@playwright/test';
+import { addCategory } from './support/categories.ts';
+import { publishRecipe } from './support/recipes.ts';
+import { signIn } from './support/sign-in.ts';
+
+const test = base.extend<{ accounts: { owner: Page; editor: Page } }>({
+  accounts: async ({ page, browser, request }, use) => {
+    const ownerContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const editorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const owner = await ownerContext.newPage();
+      const editor = await editorContext.newPage();
+      const editorEmail = `editor-${randomUUID()}@example.test`;
+      await signIn(owner, request, `owner-${randomUUID()}@example.test`);
+      await signIn(editor, request, editorEmail);
+
+      await page.goto('/admin/accounts');
+      await page.getByRole('textbox', { name: 'Account email' }).fill(editorEmail);
+      await page.getByRole('button', { name: 'Find account' }).click();
+      await page.getByLabel('Role', { exact: true }).selectOption('editor');
+      await page.getByRole('button', { name: 'Assign role' }).click();
+      await expect(page.getByRole('status')).toContainText('Editor');
+      await editor.reload();
+      await expect(editor.getByText('Role Editor', { exact: true })).toBeVisible();
+
+      await use({ owner, editor });
+    } finally {
+      await editorContext.close();
+      await ownerContext.close();
+    }
+  }
+});
+
+test('an Editor’s valid correction goes live at the original recipe link', async ({ page, accounts }) => {
+  const { owner, editor } = accounts;
+  await addCategory(page, 'Editor corrections');
+  const publicUrl = await publishRecipe(owner, 'Sliced orchard pears', 'Editor corrections');
+
+  await editor.goto(publicUrl);
+  const edit = editor.getByRole('link', { name: 'Edit recipe' });
+  await expect(edit).toBeVisible();
+  await edit.click();
+  await editor.getByRole('textbox', { name: 'Recipe title' }).fill('Orchard pears for two');
+  await editor.getByRole('textbox', { name: 'Step 1 instructions' }).fill('Remove the cores and slice the pears.');
+  await expect(editor.getByRole('button', { name: 'Unpublish recipe' })).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Save changes' }).click();
+  await expect(editor).toHaveURL(publicUrl);
+
+  await owner.reload();
+  await expect(owner.getByRole('heading', { name: 'Orchard pears for two' })).toBeVisible();
+  await expect(owner.getByText('Remove the cores and slice the pears.')).toBeVisible();
+
+  await editor.getByRole('link', { name: 'Edit recipe' }).click();
+  await editor.getByRole('textbox', { name: 'Recipe title' }).fill('Incomplete correction');
+  await editor.getByRole('button', { name: 'Remove step' }).click();
+  await editor.getByRole('button', { name: 'Save changes' }).click();
+  await expect(editor.getByRole('alert')).toHaveText('Add at least one preparation step.');
+  await owner.reload();
+  await expect(owner.getByRole('heading', { name: 'Orchard pears for two' })).toBeVisible();
+  await expect(owner.getByText('Remove the cores and slice the pears.')).toBeVisible();
+
+  await owner.getByRole('link', { name: 'Edit recipe' }).click();
+  await owner.getByRole('button', { name: 'Unpublish recipe' }).click();
+  await expect(owner.getByRole('status')).toHaveText('Recipe unpublished.');
+  expect((await editor.goto(publicUrl))?.status()).toBe(404);
+  await owner.getByRole('button', { name: 'Publish recipe' }).click();
+  await expect(owner).toHaveURL(publicUrl);
+  expect((await editor.reload())?.status()).toBe(200);
+  await expect(editor.getByRole('heading', { name: 'Orchard pears for two' })).toBeVisible();
+});
+
+test('publication actions and private drafts remain restricted to the recipe owner and Admins', async ({
+  page, accounts
+}) => {
+  const { owner, editor } = accounts;
+  await addCategory(page, 'Editor access boundaries');
+  const publicUrl = await publishRecipe(owner, 'Private orchard notes', 'Editor access boundaries');
+
+  await editor.goto(publicUrl);
+  await editor.getByRole('link', { name: 'Edit recipe' }).click();
+  await expect(editor.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Private orchard notes');
+  const editUrl = editor.url();
+  const revision = await editor.locator('input[name=revision]').inputValue();
+  const origin = new URL(publicUrl).origin;
+  const deniedUnpublish = await editor.request.post(editUrl, {
+    headers: { origin },
+    form: { intent: 'unpublish', revision }
+  });
+  expect(deniedUnpublish.status()).toBe(404);
+
+  await owner.getByRole('link', { name: 'Edit recipe' }).click();
+  await owner.getByRole('button', { name: 'Unpublish recipe' }).click();
+  await expect(owner.getByRole('status')).toHaveText('Recipe unpublished.');
+  const draftUrl = owner.url();
+  const fields = await owner.locator('form').evaluate((form) =>
+    [...new FormData(form as HTMLFormElement)].map(([name, value]) => [name, String(value)])
+  );
+  const draftSubmission = new URLSearchParams(fields);
+  expect((await editor.goto(draftUrl))?.status()).toBe(404);
+  expect((await editor.goto(editUrl))?.status()).toBe(404);
+
+  const headers = { origin, 'content-type': 'application/x-www-form-urlencoded' };
+  const deniedEdit = await editor.request.post(editUrl, { headers, data: draftSubmission.toString() });
+  expect(deniedEdit.status()).toBe(404);
+
+  draftSubmission.set('intent', 'publish');
+  const deniedPublication = await editor.request.post(draftUrl, { headers, data: draftSubmission.toString() });
+  expect(deniedPublication.status()).toBe(404);
+  draftSubmission.set('intent', 'delete-draft');
+  const deniedDeletion = await editor.request.post(draftUrl, { headers, data: draftSubmission.toString() });
+  expect(deniedDeletion.status()).toBe(404);
+
+  await editor.goto('/recipes/drafts');
+  await expect(editor.getByRole('link', { name: 'Private orchard notes' })).toHaveCount(0);
+  expect((await editor.goto(publicUrl))?.status()).toBe(404);
+  await owner.reload();
+  await expect(owner.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Private orchard notes');
+  await expect(owner.getByRole('button', { name: 'Publish recipe' })).toBeVisible();
+});
+
+test('an Editor can manage their own recipe through publication and deletion', async ({ page, accounts }) => {
+  const { editor } = accounts;
+  await addCategory(page, 'Editor contributions');
+  const publicUrl = await publishRecipe(editor, 'Editor’s orchard salad', 'Editor contributions');
+
+  await editor.getByRole('link', { name: 'Edit recipe' }).click();
+  await editor.getByRole('button', { name: 'Unpublish recipe' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Recipe unpublished.');
+  await editor.getByText('Delete draft', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Delete draft permanently' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Draft deleted.');
+  expect((await editor.goto(publicUrl))?.status()).toBe(404);
+});

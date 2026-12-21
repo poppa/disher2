@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { recipeStates } from '#lib/recipes/draft.ts';
 import { recipeEditorHref } from '#lib/recipes/links.ts';
 import { db } from '#lib/server/db/index.ts';
-import { canManageRecipe } from '#lib/server/recipes/access.ts';
+import { canEditRecipe } from '#lib/server/recipes/access.ts';
 import { readPublishedRecipe } from '#lib/server/recipes/published.ts';
 import { isUuid } from '#lib/uuid.ts';
 import type { PageServerLoad } from './$types';
@@ -14,6 +14,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const { ownerId, ...details } = recipe;
   return {
     recipe: details,
-    editHref: canManageRecipe(locals.user, ownerId) ? recipeEditorHref(params.id, recipeStates.published) : null
+    editHref: canEditRecipe(locals.user, ownerId, recipeStates.published)
+      ? recipeEditorHref(params.id, recipeStates.published) : null
   };
 };

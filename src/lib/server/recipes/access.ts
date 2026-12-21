@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { recipeStates, type RecipeState } from '#lib/recipes/draft.ts';
 import { roles } from '#lib/roles.ts';
 
 export type RecipeActor = Pick<NonNullable<App.Locals['user']>, 'id' | 'role'>;
@@ -14,4 +15,12 @@ export function managesAllRecipes(actor: RecipeActor) {
 
 export function canManageRecipe(actor: RecipeActor | null, ownerId: string) {
   return actor !== null && (actor.id === ownerId || managesAllRecipes(actor));
+}
+
+export function canEditOtherRecipes(actor: RecipeActor, state: RecipeState) {
+  return managesAllRecipes(actor) || (actor.role === roles.editor && state === recipeStates.published);
+}
+
+export function canEditRecipe(actor: RecipeActor | null, ownerId: string, state: RecipeState) {
+  return actor !== null && (actor.id === ownerId || canEditOtherRecipes(actor, state));
 }

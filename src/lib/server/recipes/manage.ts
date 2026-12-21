@@ -1,28 +1,37 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { recipeStates, type RecipeDetails, type RecipeForm, type RecipeState } from '#lib/recipes/draft.ts';
 import type { Database } from '../db/connect.ts';
 import { isRecipeCategoryConflict } from '../db/errors.ts';
 import { recipe, recipeIngredient, recipeStep, user } from '../db/schema.ts';
-import { managesAllRecipes, type RecipeActor } from './access.ts';
+import { canEditOtherRecipes, canManageRecipe, managesAllRecipes, type RecipeActor } from './access.ts';
 import { readRecipeContent } from './content.ts';
 
-type RecipeVersion = { id: string; revision: number; state: RecipeState };
+type RecipeIdentity = { id: string; state: RecipeState };
+type RecipeVersion = RecipeIdentity & { revision: number };
 type RecipeRevision = Pick<RecipeVersion, 'id' | 'revision'>;
 
 function manageableRecipes(actor: RecipeActor) {
   return managesAllRecipes(actor) ? undefined : eq(recipe.ownerId, actor.id);
 }
 
-function managedRecipe(actor: RecipeActor, { id, state }: Omit<RecipeVersion, 'revision'>) {
-  return and(eq(recipe.id, id), eq(recipe.state, state), manageableRecipes(actor));
+function recipeInScope({ id, state }: RecipeIdentity, ownerScope: SQL | undefined) {
+  return and(eq(recipe.id, id), eq(recipe.state, state), ownerScope);
 }
 
-function currentRecipeVersion(actor: RecipeActor, version: RecipeVersion) {
-  return and(managedRecipe(actor, version), eq(recipe.revision, version.revision));
+function managedRecipe(actor: RecipeActor, target: RecipeIdentity) {
+  return recipeInScope(target, manageableRecipes(actor));
 }
 
-async function missingOrStale(db: Pick<Database, 'select'>, actor: RecipeActor, version: RecipeVersion) {
-  const [current] = await db.select({ id: recipe.id }).from(recipe).where(managedRecipe(actor, version));
+function editableRecipe(actor: RecipeActor, target: RecipeIdentity) {
+  return recipeInScope(target, canEditOtherRecipes(actor, target.state) ? undefined : manageableRecipes(actor));
+}
+
+function atRevision(scope: SQL | undefined, revision: number) {
+  return and(scope, eq(recipe.revision, revision));
+}
+
+async function missingOrStale(db: Pick<Database, 'select'>, scope: SQL | undefined) {
+  const [current] = await db.select({ id: recipe.id }).from(recipe).where(scope);
   return current ? { status: 'stale' } as const : { status: 'missing' } as const;
 }
 
@@ -40,7 +49,7 @@ export function listManagedRecipes(db: Database, actor: RecipeActor) {
 
 export function readRecipeForEditing(db: Database, actor: RecipeActor, id: string, state: RecipeState) {
   return db.transaction(async (tx) => {
-    const [stored] = await tx.select().from(recipe).where(managedRecipe(actor, { id, state }));
+    const [stored] = await tx.select().from(recipe).where(editableRecipe(actor, { id, state }));
     if (!stored) return;
 
     const { ingredients, steps } = await readRecipeContent(tx, id);
@@ -56,7 +65,7 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
       steps
     };
 
-    return { values, revision: stored.revision };
+    return { values, revision: stored.revision, canManageRecipe: canManageRecipe(actor, stored.ownerId) };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
@@ -69,14 +78,16 @@ export function saveRecipe(
   const { ingredients, steps, ...details } = content;
 
   return db.transaction(async (tx) => {
+    const scope = edit && (edit.version.state === edit.nextState
+      ? editableRecipe(actor, edit.version) : managedRecipe(actor, edit.version));
     const [stored] = edit
       ? await tx.update(recipe).set({ ...details, ...recipeChanged(), state: edit.nextState })
-        .where(currentRecipeVersion(actor, edit.version)).returning({ id: recipe.id })
+        .where(atRevision(scope, edit.version.revision)).returning({ id: recipe.id })
       : await tx.insert(recipe).values({ ...details, ownerId: actor.id }).returning({ id: recipe.id });
 
     if (!stored) {
       if (!edit) throw new Error('Creating a draft returned no recipe.');
-      return missingOrStale(tx, actor, edit.version);
+      return missingOrStale(tx, scope);
     }
 
     if (edit) {
@@ -102,14 +113,14 @@ export function saveRecipe(
 }
 
 export async function unpublishRecipe(db: Database, actor: RecipeActor, target: RecipeRevision) {
-  const version = { ...target, state: recipeStates.published };
+  const scope = managedRecipe(actor, { id: target.id, state: recipeStates.published });
   const [unpublished] = await db.update(recipe).set({ ...recipeChanged(), state: recipeStates.draft })
-    .where(currentRecipeVersion(actor, version)).returning({ id: recipe.id });
-  return unpublished ? { status: 'changed' } as const : missingOrStale(db, actor, version);
+    .where(atRevision(scope, target.revision)).returning({ id: recipe.id });
+  return unpublished ? { status: 'changed' } as const : missingOrStale(db, scope);
 }
 
 export async function deleteDraft(db: Database, actor: RecipeActor, target: RecipeRevision) {
-  const version = { ...target, state: recipeStates.draft };
-  const [deleted] = await db.delete(recipe).where(currentRecipeVersion(actor, version)).returning({ id: recipe.id });
-  return deleted ? { status: 'changed' } as const : missingOrStale(db, actor, version);
+  const scope = managedRecipe(actor, { id: target.id, state: recipeStates.draft });
+  const [deleted] = await db.delete(recipe).where(atRevision(scope, target.revision)).returning({ id: recipe.id });
+  return deleted ? { status: 'changed' } as const : missingOrStale(db, scope);
 }

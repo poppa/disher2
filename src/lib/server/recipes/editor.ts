@@ -18,7 +18,8 @@ function notFound(state: RecipeState): never {
 }
 
 export async function loadRecipeEditor(actor: RecipeActor, state: RecipeState, id: string | null) {
-  const recipe = id ? await readRecipeForEditing(db, actor, id, state) : { values: emptyRecipeForm, revision: null };
+  const recipe = id ? await readRecipeForEditing(db, actor, id, state)
+    : { values: emptyRecipeForm, revision: null, canManageRecipe: true };
   if (!recipe) notFound(state);
   const categories = categoryChoices(categoryTree(await listCategories(db)));
   return { id, state, ...recipe, categories };

@@ -2,12 +2,13 @@
   import { untrack } from 'svelte';
   import { measurementUnits, quantityKinds, quantityLabels, recipeEditorIntents, recipeStates, type RecipeForm, type RecipeState } from './draft.ts';
 
-  let { values, revision, stale, categories, recipeState }: {
+  let { values, revision, stale, categories, recipeState, canManageRecipe }: {
     values: RecipeForm;
     revision: number | null;
     stale: boolean;
     categories: { id: string; label: string }[];
     recipeState: RecipeState;
+    canManageRecipe: boolean;
   } = $props();
   const isDraft = $derived(recipeState === recipeStates.draft);
   let nextKey = 0;
@@ -116,12 +117,12 @@
     <button class={{ secondary: isDraft && revision !== null }} disabled={stale}>
       {isDraft ? 'Save draft' : 'Save changes'}
     </button>
-    {#if isDraft && revision !== null}
+    {#if isDraft && canManageRecipe && revision !== null}
       <button name="intent" value={recipeEditorIntents.publish} disabled={stale}>Publish recipe</button>
     {/if}
   </div>
 
-  {#if revision !== null}
+  {#if canManageRecipe && revision !== null}
     <div class="publication-actions">
       {#if isDraft}
         <details>

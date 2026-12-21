@@ -19,7 +19,7 @@
     <p class="category">{recipe.categoryName}</p>
     <h1>{recipe.title}</h1>
     {#if data.editHref}
-      <a href={data.editHref}>Edit recipe</a>
+      <a href={data.editHref} data-sveltekit-preload-data="false">Edit recipe</a>
     {/if}
     {#if recipe.description}
       <p class="recipe-text">{recipe.description}</p>
