@@ -76,7 +76,7 @@ body {
   font-weight: var(--weight-emphasis);
 }
 
-.form-panel :is(input, select, button) {
+.form-panel :is(input, select, textarea, button) {
   --pad-block: 0.7rem;
   --pad-inline: 0.85rem;
   inline-size: 100%;
@@ -86,7 +86,7 @@ body {
   font: inherit;
 }
 
-.form-panel :is(input, select) {
+.form-panel :is(input, select, textarea) {
   background: var(--color-surface);
   color: var(--color-text);
 }

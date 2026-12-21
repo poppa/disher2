@@ -17,6 +17,7 @@
       <p>Role <strong>{roleLabels[data.signedInRole]}</strong></p>
     {/if}
     <div class="account-actions">
+      <a href="/recipes/drafts">Recipe drafts</a>
       {#if data.isAdmin}
         <a href="/admin/accounts">Manage account roles</a>
         <a href="/admin/categories">Manage categories</a>

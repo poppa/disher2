@@ -62,6 +62,8 @@ npm run dev
 
 Open [Disher](http://127.0.0.1:5177), request a sign-in link, and open the email in the [Mailpit inbox](http://127.0.0.1:8025). The first sign-in creates a User account. PostgreSQL uses port `55432` on the host. Hosting decisions can wait until a public release is planned.
 
+After signing in, open **Recipe drafts** to start a draft or resume one you own. You can save the draft as you go, including partly entered ingredients and steps. Enter prep and cook times in whole minutes when you have them.
+
 To run the Node adapter build, stop the dev server and run `npm run build` followed by `npm start`.
 
 ### Checks

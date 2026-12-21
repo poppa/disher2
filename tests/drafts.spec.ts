@@ -1,0 +1,101 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { signIn } from './support/sign-in.ts';
+
+test('a recipe owner can save and resume a private draft', async ({ page, browser, request }) => {
+  await signIn(page, request, `author-${randomUUID()}@example.test`);
+  const draftsLink = page.getByRole('link', { name: 'Recipe drafts' });
+  await expect(draftsLink).toBeVisible();
+  await draftsLink.click();
+  await page.getByRole('link', { name: 'New draft' }).click();
+
+  await page.getByRole('textbox', { name: 'Recipe title' }).fill('Weekend pasta');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('status')).toHaveText('Draft saved.');
+  const draftUrl = page.url();
+  const originalRevision = await page.locator('input[name=revision]').inputValue();
+
+  await page.getByRole('link', { name: 'Back to drafts' }).click();
+  await page.getByRole('link', { name: 'Weekend pasta' }).click();
+  await expect(page.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Weekend pasta');
+  await page.getByRole('textbox', { name: 'Description' }).fill('A quick supper.');
+  await page.getByRole('textbox', { name: 'Yield' }).fill('4 servings');
+  await page.getByLabel('Prep time (minutes)').fill('10');
+  await page.getByLabel('Cook time (minutes)').fill('25');
+
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  const salt = page.getByRole('group', { name: 'Ingredient 1' });
+  await salt.getByLabel('Name', { exact: true }).fill('Salt');
+  await salt.getByLabel('Amount').fill('½');
+  await salt.getByLabel('Unit').selectOption('tsp');
+
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  const eggs = page.getByRole('group', { name: 'Ingredient 2' });
+  await eggs.getByLabel('Name', { exact: true }).fill('Eggs');
+  await eggs.getByLabel('Quantity type').selectOption('count');
+  await eggs.getByLabel('Amount').fill('2');
+
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  const pepper = page.getByRole('group', { name: 'Ingredient 3' });
+  await pepper.getByLabel('Name', { exact: true }).fill('Pepper');
+  await pepper.getByLabel('Quantity type').selectOption('qualitative');
+  await pepper.getByLabel('Amount').fill('to taste');
+
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('textbox', { name: 'Step 1 instructions' }).fill('Add salt to the water.');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('textbox', { name: 'Step 2 instructions' }).fill('Fill the pot.');
+  await page.getByRole('group', { name: 'Step 2', exact: true }).getByRole('button', { name: 'Move up' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('status')).toHaveText('Draft saved.');
+
+  await page.getByRole('link', { name: 'Back to drafts' }).click();
+  await page.getByRole('link', { name: 'Weekend pasta' }).click();
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('A quick supper.');
+  await expect(page.getByRole('textbox', { name: 'Yield' })).toHaveValue('4 servings');
+  await expect(page.getByLabel('Prep time (minutes)')).toHaveValue('10');
+  await expect(page.getByLabel('Cook time (minutes)')).toHaveValue('25');
+  await expect(salt.getByLabel('Name', { exact: true })).toHaveValue('Salt');
+  await expect(salt.getByLabel('Amount')).toHaveValue('½');
+  await expect(salt.getByLabel('Unit')).toHaveValue('tsp');
+  await expect(eggs.getByLabel('Quantity type')).toHaveValue('count');
+  await expect(eggs.getByLabel('Amount')).toHaveValue('2');
+  await expect(pepper.getByLabel('Quantity type')).toHaveValue('qualitative');
+  await expect(pepper.getByLabel('Amount')).toHaveValue('to taste');
+  await expect(page.getByRole('textbox', { name: 'Step 1 instructions' })).toHaveValue('Fill the pot.');
+  await expect(page.getByRole('textbox', { name: 'Step 2 instructions' })).toHaveValue('Add salt to the water.');
+
+  const siteOrigin = new URL(draftUrl).origin;
+  const stale = await page.request.post(draftUrl, {
+    headers: { origin: siteOrigin },
+    form: { revision: originalRevision, title: 'Older edit' }
+  });
+  expect(stale.status()).toBe(409);
+
+  const visitor = await browser.newContext();
+  try {
+    const visitorPage = await visitor.newPage();
+    expect((await visitorPage.goto(draftUrl))?.status()).toBe(403);
+    const visitorEdit = await visitorPage.request.post(draftUrl, {
+      headers: { origin: siteOrigin },
+      form: { revision: originalRevision, title: 'Visitor edit' }
+    });
+    expect(visitorEdit.status()).toBe(403);
+
+    await signIn(visitorPage, request, `other-${randomUUID()}@example.test`);
+    await visitorPage.getByRole('link', { name: 'Recipe drafts' }).click();
+    await expect(visitorPage.getByRole('link', { name: 'Weekend pasta' })).toHaveCount(0);
+    expect((await visitorPage.goto(draftUrl))?.status()).toBe(404);
+    const otherEdit = await visitorPage.request.post(draftUrl, {
+      headers: { origin: siteOrigin },
+      form: { revision: originalRevision, title: 'Another User edit' }
+    });
+    expect(otherEdit.status()).toBe(404);
+  } finally {
+    await visitor.close();
+  }
+
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Weekend pasta');
+  await expect(page.getByRole('textbox', { name: 'Step 1 instructions' })).toHaveValue('Fill the pot.');
+});

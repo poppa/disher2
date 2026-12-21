@@ -1,6 +1,7 @@
 import { roles, roleValues } from '#lib/roles.ts';
+import { measurementUnits, quantityKinds, recipeStates } from '#lib/recipes/draft.ts';
 import { sql } from 'drizzle-orm';
-import { boolean, check, foreignKey, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', roleValues);
 
@@ -65,3 +66,38 @@ export const category = pgTable('category', {
   check('category_name_not_blank', sql`btrim(${table.name}) <> ''`),
   check('category_parent_differs_from_self', sql`${table.parentId} <> ${table.id}`)
 ]);
+
+export const recipeState = pgEnum('recipe_state', [recipeStates.draft, recipeStates.published]);
+export const ingredientQuantityKind = pgEnum('ingredient_quantity_kind', quantityKinds);
+
+export const recipe = pgTable('recipe', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  ownerId: text('owner_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  state: recipeState('state').notNull().default(recipeStates.draft),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  yield: text('yield_text').notNull(),
+  prepMinutes: integer('prep_minutes'),
+  cookMinutes: integer('cook_minutes'),
+  revision: integer('revision').notNull().default(1),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, (table) => [
+  index('recipe_owner_state_idx').on(table.ownerId, table.state),
+  check('recipe_prep_minutes_nonnegative', sql`${table.prepMinutes} >= 0`),
+  check('recipe_cook_minutes_nonnegative', sql`${table.cookMinutes} >= 0`)
+]);
+
+export const recipeIngredient = pgTable('recipe_ingredient', {
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  name: text('name').notNull(),
+  kind: ingredientQuantityKind('quantity_kind').notNull(),
+  amount: text('amount').notNull(),
+  unit: text('unit', { enum: measurementUnits })
+}, (table) => [primaryKey({ columns: [table.recipeId, table.position] })]);
+
+export const recipeStep = pgTable('recipe_step', {
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  instruction: text('instruction').notNull()
+}, (table) => [primaryKey({ columns: [table.recipeId, table.position] })]);
