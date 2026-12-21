@@ -1,8 +1,34 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { recipeStates } from '#lib/recipes/draft.ts';
+import { listCategories } from '../categories/manage.ts';
+import { categoryBranchIds, categoryTree, findCategoryBranch } from '../categories/tree.ts';
 import type { Database } from '../db/connect.ts';
 import { category, recipe } from '../db/schema.ts';
 import { readRecipeContent } from './content.ts';
+
+const isPublished = eq(recipe.state, recipeStates.published);
+
+export function browsePublishedRecipes(db: Database, filters: { search: string; categoryId: string | null }) {
+  return db.transaction(async (tx) => {
+    const { search, categoryId } = filters;
+    const tree = categoryTree(await listCategories(tx));
+    const selected = categoryId ? findCategoryBranch(tree, categoryId) : undefined;
+    if (categoryId && !selected) return;
+
+    const titleMatches = search ? sql`strpos(lower(${recipe.title}), lower(${search})) > 0` : undefined;
+    const categoryMatches = selected ? inArray(recipe.categoryId, categoryBranchIds(selected)) : undefined;
+    const recipes = await tx.select({
+      id: recipe.id,
+      title: recipe.title,
+      categoryName: category.name
+    }).from(recipe).innerJoin(category, eq(recipe.categoryId, category.id))
+      .where(and(isPublished, titleMatches, categoryMatches))
+      .orderBy(sql`lower(${recipe.title})`, asc(recipe.id));
+
+    const selectedCategory = selected ? { id: selected.id, name: selected.name } : null;
+    return { tree, selectedCategory, recipes };
+  }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+}
 
 export function readPublishedRecipe(db: Database, id: string) {
   return db.transaction(async (tx) => {
@@ -15,7 +41,7 @@ export function readPublishedRecipe(db: Database, id: string) {
       cookMinutes: recipe.cookMinutes,
       categoryName: category.name
     }).from(recipe).innerJoin(category, eq(recipe.categoryId, category.id))
-      .where(and(eq(recipe.id, id), eq(recipe.state, recipeStates.published)));
+      .where(and(eq(recipe.id, id), isPublished));
     if (!details) return;
 
     return { ...details, ...await readRecipeContent(tx, id) };

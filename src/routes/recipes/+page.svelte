@@ -1,0 +1,111 @@
+<script lang="ts">
+  import CategoryTree from '#lib/categories/CategoryTree.svelte';
+  import { browseRecipesHref, publicRecipeHref, publicRecipesPath } from '#lib/recipes/links.ts';
+  import type { PageProps } from './$types';
+
+  let { data }: PageProps = $props();
+</script>
+
+<svelte:head>
+  <title>Browse recipes · Disher</title>
+</svelte:head>
+
+<div class="form-panel">
+  <h1>Browse recipes</h1>
+
+  <form class="recipe-search" method="GET" action={publicRecipesPath} role="search" aria-label="Recipe search">
+    {#if data.selectedCategory}
+      <input type="hidden" name="category" value={data.selectedCategory.id} />
+    {/if}
+    <label for="recipe-search">Search by title</label>
+    <div class="search-fields">
+      <input id="recipe-search" name="q" type="search" value={data.search} />
+      <button>Search</button>
+    </div>
+    {#if data.search}
+      <a href={browseRecipesHref({ categoryId: data.selectedCategory?.id })}>Clear search</a>
+    {/if}
+  </form>
+
+  {#if data.tree.length}
+    <nav class="categories" aria-label="Recipe categories">
+      <h2>Categories</h2>
+      <a href={browseRecipesHref({ search: data.search })} aria-current={data.selectedCategory ? undefined : 'page'}>
+        All categories
+      </a>
+      <CategoryTree
+        nodes={data.tree}
+        selectedId={data.selectedCategory?.id}
+        hrefFor={(categoryId) => browseRecipesHref({ search: data.search, categoryId })}
+      />
+    </nav>
+  {/if}
+
+  <section class="results" aria-labelledby="results-heading">
+    <h2 id="results-heading">Published recipes</h2>
+    {#if data.recipes.length}
+      <ul>
+        {#each data.recipes as recipe (recipe.id)}
+          <li>
+            <a href={publicRecipeHref(recipe.id)}>{recipe.title}</a>
+            <span class="category">{recipe.categoryName}</span>
+          </li>
+        {/each}
+      </ul>
+    {:else if data.search}
+      <p>No published recipes match your search.</p>
+    {:else if data.selectedCategory}
+      <p>No published recipes in {data.selectedCategory.name} yet.</p>
+    {:else}
+      <p>No published recipes yet.</p>
+    {/if}
+  </section>
+</div>
+
+<style>
+  .results,
+  .recipe-search,
+  .categories {
+    margin-block-start: var(--space-large);
+  }
+
+  .search-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-small);
+  }
+
+  .recipe-search a {
+    justify-self: start;
+  }
+
+  .categories > a[aria-current='page'] {
+    font-weight: var(--weight-emphasis);
+  }
+
+  h2 {
+    margin-block: 0 var(--space-small);
+    font-size: var(--font-size-recipe-section);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding-block: var(--space-small);
+    border-block-start: var(--border-width) solid var(--color-border);
+    overflow-wrap: anywhere;
+  }
+
+  li a {
+    font-weight: var(--weight-emphasis);
+  }
+
+  .category {
+    display: block;
+    color: var(--color-muted);
+  }
+</style>

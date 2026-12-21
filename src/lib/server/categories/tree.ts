@@ -28,6 +28,26 @@ export function categoryTree(categories: readonly Category[]) {
   return roots;
 }
 
+export function findCategoryBranch(nodes: readonly CategoryNode[], id: string): CategoryNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const descendant = findCategoryBranch(node.children, id);
+    if (descendant) return descendant;
+  }
+}
+
+export function categoryBranchIds(category: CategoryNode) {
+  const ids: string[] = [];
+
+  function visit(node: CategoryNode) {
+    ids.push(node.id);
+    for (const child of node.children) visit(child);
+  }
+
+  visit(category);
+  return ids;
+}
+
 export function categoryChoices(tree: readonly CategoryNode[], excludedId?: string) {
   const choices: { id: string; label: string }[] = [];
 

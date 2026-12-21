@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CategoryNode } from '#lib/server/categories/tree.ts';
+  import CategoryTree from '#lib/categories/CategoryTree.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -11,21 +11,6 @@
 <svelte:head>
   <title>Manage categories · Disher</title>
 </svelte:head>
-
-{#snippet categoryList(nodes: readonly CategoryNode[])}
-  <ul>
-    {#each nodes as node (node.id)}
-      <li>
-        <a href={`?category=${node.id}`} aria-current={selected?.id === node.id ? 'page' : undefined}>
-          {node.name}
-        </a>
-        {#if node.children.length}
-          {@render categoryList(node.children)}
-        {/if}
-      </li>
-    {/each}
-  </ul>
-{/snippet}
 
 {#snippet categorySnapshot(category: NonNullable<typeof selected>)}
   <input type="hidden" name="id" value={category.id} />
@@ -42,7 +27,7 @@
 
   {#if data.tree.length}
     <nav aria-label="Category tree">
-      {@render categoryList(data.tree)}
+      <CategoryTree nodes={data.tree} selectedId={selected?.id} hrefFor={(id) => `?category=${id}`} />
     </nav>
   {:else}
     <p>Add the first category to start the tree.</p>
@@ -88,20 +73,6 @@
 <style>
   nav {
     margin-block: var(--space-medium) var(--space-large);
-    overflow-wrap: anywhere;
-  }
-
-  ul {
-    margin-block: 0;
-    padding-inline-start: var(--space-large);
-  }
-
-  li {
-    margin-block: var(--space-small);
-  }
-
-  a[aria-current='page'] {
-    font-weight: var(--weight-emphasis);
   }
 
   .category-editor {

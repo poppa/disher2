@@ -1,26 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
+import { publishRecipe } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
-
-async function publishRecipe(page: Page, title: string, category: string) {
-  await page.getByRole('link', { name: 'Recipe drafts' }).click();
-  await page.getByRole('link', { name: 'New draft' }).click();
-  await page.getByRole('textbox', { name: 'Recipe title' }).fill(title);
-  await page.getByLabel('Category', { exact: true }).selectOption({ label: category });
-  await page.getByRole('button', { name: 'Add ingredient' }).click();
-  const ingredient = page.getByRole('group', { name: 'Ingredient 1' });
-  await ingredient.getByLabel('Name', { exact: true }).fill('Pears');
-  await ingredient.getByLabel('Quantity type').selectOption('count');
-  await ingredient.getByLabel('Amount').fill('2');
-  await page.getByRole('button', { name: 'Add step' }).click();
-  await page.getByRole('textbox', { name: 'Step 1 instructions' }).fill('Slice the pears.');
-  await page.getByRole('button', { name: 'Save draft' }).click();
-  await expect(page.getByRole('status')).toHaveText('Draft saved.');
-  await page.getByRole('button', { name: 'Publish recipe' }).click();
-  await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  return page.url();
-}
 
 test('a saved edit goes live at the same link and an invalid edit preserves the published recipe', async ({
   page, browser, request
