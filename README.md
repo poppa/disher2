@@ -23,6 +23,29 @@ Admins can create, rename, and reorganize categories. An Admin can delete a cate
 
 Visitors can open published recipes, browse the recipe list and categories, and search by title. A recipe keeps the same public link when its title changes or when it is unpublished and later republished. The link shows the recipe to visitors only while it is published.
 
+## Planned recipe improvements
+
+### Recipe slugs
+
+- Published recipe links will use a slug, such as `/recipes/beetroot-tartar`. Slugs use lowercase ASCII letters, digits, and hyphens. The suggestion converts accented letters where possible, so `ärtsoppa` becomes `artsoppa`.
+- In drafts, the suggested slug follows the title until the recipe owner or an Admin customizes it. Disher reserves a slug when it goes live. If a generated slug is taken, Disher adds a numbered suffix such as `-2`. If a custom slug is taken, the editor asks for a different one. `drafts` and UUID-shaped values are reserved for routing.
+- The recipe owner and Admins can explicitly rename a slug after first publication. Title edits keep the current slug. While a recipe is published, its UUID link and all previous slugs redirect directly to its current slug. Every slug that has gone live stays reserved for that recipe, including after permanent deletion. Its public URLs return 404 while the recipe is a draft or after it is deleted.
+- The upgrade assigns slugs to recipes that are already published. Recipes keep their internal UUIDs.
+
+### Recipe images
+
+- Images are optional. Disher will accept JPEG, PNG, and WebP uploads of up to 10 MiB per file, with up to 12 images per recipe.
+- Recipe owners and Admins can manage images once the recipe has been saved. Editors can manage images on other people’s published recipes. Uploading, reordering, setting the cover, editing alt text, and removing images are gallery actions that save on success. Each image can have optional alt text.
+- One cover image serves as both the listing thumbnail and the recipe hero. The first image in gallery order serves as the cover when there is no selection or the selected cover is removed. Thumbnails appear in the chosen gallery order and open larger views.
+- A configurable local directory outside the public static assets holds the private originals and generated files. PostgreSQL holds each image’s recipe association, order, alt text, and cover selection. Disher serves generated thumbnail and web-sized images with embedded metadata removed. Image access follows the recipe’s permissions, including draft privacy after unpublishing.
+- The Node adapter’s request body limit needs to accommodate a 10 MiB upload plus multipart form overhead. [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node#BODY_SIZE_LIMIT)
+
+### Ingredient groups
+
+- A recipe can have optional, single-level named groups such as Dough and Filling. Each ingredient belongs to one group or to the ungrouped list. The recipe owner and Admins can edit groups, and Editors can edit them on other people’s published recipes.
+- Ungrouped ingredients appear first. Authors can order the named groups and the ingredients within each section. Existing recipes start with their ingredients ungrouped in the same order. Removing a group returns its ingredients to the ungrouped list in their relative order.
+- Drafts can contain empty groups. Published recipes display named groups that contain ingredients. The publication requirement of at least one ingredient applies across the whole recipe.
+
 ## Access
 
 Anyone can sign up as a User. Signup and sign-in use a link sent by email. Admins assign Editor and Admin roles to existing accounts.

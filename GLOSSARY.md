@@ -8,9 +8,21 @@ Disher is a place to share and find cooking recipes.
 
 A preparation for a dish, described by its **Ingredients** and ordered **Steps**.
 
+**Recipe slug**
+
+A readable segment of a **Recipe**’s public URL, such as `beetroot-tartar`. The current slug is the preferred public address for a **Published recipe**.
+
+**Slug alias**
+
+A former **Recipe slug** reserved for the same **Recipe**. It redirects to the current slug while the recipe is published.
+
 **Ingredient**
 
 A food item used in a **Recipe**, such as salt or veal stock.
+
+**Ingredient group**
+
+An optional named section of ingredients within one **Recipe**, such as Dough or Filling.
 
 **Ingredient quantity**
 
@@ -47,6 +59,14 @@ A classification for **Recipes**, such as Starter, Main course, or Dessert. A ca
 **Yield**
 
 How much a **Recipe** makes, such as 4 servings or 12 muffins.
+
+**Recipe gallery**
+
+The ordered collection of images attached to a **Recipe**.
+
+**Cover image**
+
+The image from the **Recipe gallery** used for both the listing thumbnail and the main image on the recipe page.
 
 ## People
 
