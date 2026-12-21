@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { recipeStates } from '#lib/recipes/draft.ts';
 import { listCategories } from '../categories/manage.ts';
 import { categoryBranchIds, categoryTree, findCategoryBranch } from '../categories/tree.ts';
@@ -8,6 +8,14 @@ import { readRecipeContent } from './content.ts';
 
 const isPublished = eq(recipe.state, recipeStates.published);
 
+function recipeTitleMatches(search: string) {
+  // Some letters, such as the two lowercase forms of Greek sigma, only match in uppercase.
+  return or(
+    sql`strpos(lower(${recipe.title}), lower(${search})) > 0`,
+    sql`strpos(upper(${recipe.title}), upper(${search})) > 0`
+  );
+}
+
 export function browsePublishedRecipes(db: Database, filters: { search: string; categoryId: string | null }) {
   return db.transaction(async (tx) => {
     const { search, categoryId } = filters;
@@ -15,7 +23,7 @@ export function browsePublishedRecipes(db: Database, filters: { search: string; 
     const selected = categoryId ? findCategoryBranch(tree, categoryId) : undefined;
     if (categoryId && !selected) return;
 
-    const titleMatches = search ? sql`strpos(lower(${recipe.title}), lower(${search})) > 0` : undefined;
+    const titleMatches = search ? recipeTitleMatches(search) : undefined;
     const categoryMatches = selected ? inArray(recipe.categoryId, categoryBranchIds(selected)) : undefined;
     const recipes = await tx.select({
       id: recipe.id,

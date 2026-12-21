@@ -1,6 +1,6 @@
 <script lang="ts">
   import CategoryTree from '#lib/categories/CategoryTree.svelte';
-  import { browseRecipesHref, publicRecipeHref, publicRecipesPath } from '#lib/recipes/links.ts';
+  import { browseRecipesHref, publicRecipeHref, publicRecipesPath, recipeBrowseParams } from '#lib/recipes/links.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -10,16 +10,16 @@
   <title>Browse recipes · Disher</title>
 </svelte:head>
 
-<div class="form-panel">
+<div class="form-panel" data-sveltekit-preload-data="false">
   <h1>Browse recipes</h1>
 
   <form class="recipe-search" method="GET" action={publicRecipesPath} role="search" aria-label="Recipe search">
     {#if data.selectedCategory}
-      <input type="hidden" name="category" value={data.selectedCategory.id} />
+      <input type="hidden" name={recipeBrowseParams.category} value={data.selectedCategory.id} />
     {/if}
     <label for="recipe-search">Search by title</label>
     <div class="search-fields">
-      <input id="recipe-search" name="q" type="search" value={data.search} />
+      <input id="recipe-search" name={recipeBrowseParams.title} type="search" value={data.search} />
       <button>Search</button>
     </div>
     {#if data.search}

@@ -18,7 +18,7 @@
       <span>Disher</span>
     </a>
     <nav aria-label="Main navigation">
-      <a href={publicRecipesPath}>Browse recipes</a>
+      <a href={publicRecipesPath} data-sveltekit-preload-data="false">Browse recipes</a>
     </nav>
   </header>
   {@render children()}

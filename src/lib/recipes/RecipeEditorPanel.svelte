@@ -22,7 +22,7 @@
   <nav aria-label="Recipe navigation">
     <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>
     {#if !isDraft && data.id}
-      <a href={publicRecipeHref(data.id)}>View published recipe</a>
+      <a href={publicRecipeHref(data.id)} data-sveltekit-preload-data="false">View published recipe</a>
     {/if}
   </nav>
   <h1 id="editor-heading">{heading}</h1>
