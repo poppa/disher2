@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { emptyDraft, readDraftForm, validateDraft, type DraftForm } from '#lib/recipes/draft.ts';
+import { emptyDraft, initialDraftRevision, readDraftForm, validateDraft, type DraftForm } from '#lib/recipes/draft.ts';
 import { db } from '#lib/server/db/index.ts';
-import { requireDraftAuthor } from '#lib/server/recipes/access.ts';
+import { requireSignedInUserId } from '#lib/server/recipes/access.ts';
 import { readDraft, saveDraft } from '#lib/server/recipes/drafts.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,7 +15,7 @@ function existingDraftId(id: string) {
 }
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-  const ownerId = requireDraftAuthor(locals.user);
+  const ownerId = requireSignedInUserId(locals.user);
   const id = existingDraftId(params.id);
   if (!id) return { id, values: emptyDraft, revision: null, saved: false };
 
@@ -30,12 +30,12 @@ function draftFailure(status: number, message: string, values: DraftForm, revisi
 
 export const actions: Actions = {
   default: async ({ locals, params, request }) => {
-    const ownerId = requireDraftAuthor(locals.user);
+    const ownerId = requireSignedInUserId(locals.user);
     const id = existingDraftId(params.id);
     const form = await request.formData();
     const values = readDraftForm(form);
     const revision = id ? Number(form.get('revision')) : null;
-    if (revision !== null && (!Number.isInteger(revision) || revision < 1 || revision > maxRevision)) {
+    if (revision !== null && (!Number.isInteger(revision) || revision < initialDraftRevision || revision > maxRevision)) {
       return draftFailure(409, 'Open the draft again before saving.', values, null);
     }
 

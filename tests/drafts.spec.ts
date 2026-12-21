@@ -13,7 +13,6 @@ test('a recipe owner can save and resume a private draft', async ({ page, browse
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('status')).toHaveText('Draft saved.');
   const draftUrl = page.url();
-  const originalRevision = await page.locator('input[name=revision]').inputValue();
 
   await page.getByRole('link', { name: 'Back to drafts' }).click();
   await page.getByRole('link', { name: 'Weekend pasta' }).click();
@@ -66,11 +65,7 @@ test('a recipe owner can save and resume a private draft', async ({ page, browse
   await expect(page.getByRole('textbox', { name: 'Step 2 instructions' })).toHaveValue('Add salt to the water.');
 
   const siteOrigin = new URL(draftUrl).origin;
-  const stale = await page.request.post(draftUrl, {
-    headers: { origin: siteOrigin },
-    form: { revision: originalRevision, title: 'Older edit' }
-  });
-  expect(stale.status()).toBe(409);
+  const currentRevision = await page.locator('input[name=revision]').inputValue();
 
   const visitor = await browser.newContext();
   try {
@@ -78,7 +73,7 @@ test('a recipe owner can save and resume a private draft', async ({ page, browse
     expect((await visitorPage.goto(draftUrl))?.status()).toBe(403);
     const visitorEdit = await visitorPage.request.post(draftUrl, {
       headers: { origin: siteOrigin },
-      form: { revision: originalRevision, title: 'Visitor edit' }
+      form: { revision: currentRevision, title: 'Visitor edit' }
     });
     expect(visitorEdit.status()).toBe(403);
 
@@ -88,7 +83,7 @@ test('a recipe owner can save and resume a private draft', async ({ page, browse
     expect((await visitorPage.goto(draftUrl))?.status()).toBe(404);
     const otherEdit = await visitorPage.request.post(draftUrl, {
       headers: { origin: siteOrigin },
-      form: { revision: originalRevision, title: 'Another User edit' }
+      form: { revision: currentRevision, title: 'Another User edit' }
     });
     expect(otherEdit.status()).toBe(404);
   } finally {
@@ -98,4 +93,32 @@ test('a recipe owner can save and resume a private draft', async ({ page, browse
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Weekend pasta');
   await expect(page.getByRole('textbox', { name: 'Step 1 instructions' })).toHaveValue('Fill the pot.');
+});
+
+test('a stale draft editor preserves the latest save and offers a reload', async ({ page, browser, request }) => {
+  await signIn(page, request, `author-${randomUUID()}@example.test`);
+  await page.goto('/recipes/drafts/new');
+  await page.getByRole('textbox', { name: 'Recipe title' }).fill('Soup');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('status')).toHaveText('Draft saved.');
+
+  const olderContext = await browser.newContext({ storageState: await page.context().storageState() });
+  try {
+    const olderPage = await olderContext.newPage();
+    await olderPage.goto(page.url());
+    await olderPage.getByRole('textbox', { name: 'Recipe title' }).fill('Older edit');
+
+    await page.getByRole('textbox', { name: 'Recipe title' }).fill('Tomato soup');
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(page.getByRole('status')).toHaveText('Draft saved.');
+
+    await olderPage.getByRole('button', { name: 'Save draft' }).click();
+    await expect(olderPage.getByRole('alert')).toHaveText('This draft has changed. Load the latest draft to continue editing.');
+    await expect(olderPage.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Older edit');
+    await expect(olderPage.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+    await olderPage.getByRole('link', { name: 'Load latest draft' }).click();
+    await expect(olderPage.getByRole('textbox', { name: 'Recipe title' })).toHaveValue('Tomato soup');
+  } finally {
+    await olderContext.close();
+  }
 });

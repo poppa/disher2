@@ -3,13 +3,17 @@ import { recipeStates, type Draft, type DraftForm } from '#lib/recipes/draft.ts'
 import type { Database } from '../db/connect.ts';
 import { recipe, recipeIngredient, recipeStep } from '../db/schema.ts';
 
+function draftsOwnedBy(ownerId: string) {
+  return and(eq(recipe.ownerId, ownerId), eq(recipe.state, recipeStates.draft));
+}
+
 function ownedDraft(ownerId: string, id: string) {
-  return and(eq(recipe.id, id), eq(recipe.ownerId, ownerId), eq(recipe.state, recipeStates.draft));
+  return and(eq(recipe.id, id), draftsOwnedBy(ownerId));
 }
 
 export function listDrafts(db: Database, ownerId: string) {
   return db.select({ id: recipe.id, title: recipe.title }).from(recipe)
-    .where(and(eq(recipe.ownerId, ownerId), eq(recipe.state, recipeStates.draft)))
+    .where(draftsOwnedBy(ownerId))
     .orderBy(desc(recipe.updatedAt), asc(recipe.id));
 }
 

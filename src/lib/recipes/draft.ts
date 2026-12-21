@@ -1,4 +1,5 @@
 export const recipeStates = { draft: 'draft', published: 'published' } as const;
+export const initialDraftRevision = 1;
 export const quantityKinds = ['measured', 'count', 'qualitative'] as const;
 export const measurementUnits = ['g', 'kg', 'ml', 'dl', 'l', 'tsp', 'tbsp'] as const;
 
