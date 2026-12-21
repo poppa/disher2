@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { recipeStates, type Draft, type DraftForm, type RecipeState } from '#lib/recipes/draft.ts';
+import { recipeStates, type RecipeDetails, type RecipeForm, type RecipeState } from '#lib/recipes/draft.ts';
 import type { Database } from '../db/connect.ts';
 import { isRecipeCategoryConflict } from '../db/errors.ts';
 import { recipe, recipeIngredient, recipeStep, user } from '../db/schema.ts';
@@ -45,7 +45,7 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
 
     const { ingredients, steps } = await readRecipeContent(tx, id);
 
-    const values: DraftForm = {
+    const values: RecipeForm = {
       title: stored.title,
       categoryId: stored.categoryId ?? '',
       description: stored.description,
@@ -63,14 +63,14 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
 export function saveRecipe(
   db: Database,
   actor: RecipeActor,
-  draft: Draft,
-  edit?: { version: RecipeVersion; state: RecipeState }
+  content: RecipeDetails,
+  edit?: { version: RecipeVersion; nextState: RecipeState }
 ) {
-  const { ingredients, steps, ...details } = draft;
+  const { ingredients, steps, ...details } = content;
 
   return db.transaction(async (tx) => {
     const [stored] = edit
-      ? await tx.update(recipe).set({ ...details, ...recipeChanged(), state: edit.state })
+      ? await tx.update(recipe).set({ ...details, ...recipeChanged(), state: edit.nextState })
         .where(currentRecipeVersion(actor, edit.version)).returning({ id: recipe.id })
       : await tx.insert(recipe).values({ ...details, ownerId: actor.id }).returning({ id: recipe.id });
 

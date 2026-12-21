@@ -19,7 +19,7 @@ export const quantityLabels: Record<QuantityKind, string> = {
 
 export type IngredientForm = { name: string; kind: string; amount: string; unit: string };
 
-export type DraftForm = {
+export type RecipeForm = {
   title: string;
   categoryId: string;
   description: string;
@@ -30,14 +30,14 @@ export type DraftForm = {
   steps: string[];
 };
 
-export type Draft = Omit<DraftForm, 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients'> & {
+export type RecipeDetails = Omit<RecipeForm, 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients'> & {
   categoryId: string | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
   ingredients: { name: string; kind: QuantityKind; amount: string; unit: MeasurementUnit | null }[];
 };
 
-export const emptyDraft: DraftForm = {
+export const emptyRecipeForm: RecipeForm = {
   title: '', categoryId: '', description: '', yield: '', prepMinutes: '', cookMinutes: '', ingredients: [], steps: []
 };
 
@@ -45,7 +45,7 @@ function text(value: FormDataEntryValue | null | undefined) {
   return typeof value === 'string' ? value : '';
 }
 
-export function readDraftForm(form: FormData): DraftForm {
+export function readRecipeForm(form: FormData): RecipeForm {
   const kinds = form.getAll('ingredientKind');
   const amounts = form.getAll('ingredientAmount');
   const units = form.getAll('ingredientUnit');
@@ -97,9 +97,9 @@ function isMeasurementUnit(unit: string): unit is MeasurementUnit {
   return measurementUnits.some((option) => option === unit);
 }
 
-export type DraftValidation = { ok: true; draft: Draft } | { ok: false; message: string };
+export type RecipeValidation = { ok: true; recipe: RecipeDetails } | { ok: false; message: string };
 
-export function validateDraft(values: DraftForm): DraftValidation {
+export function validateDraft(values: RecipeForm): RecipeValidation {
   const categoryId = values.categoryId || null;
   if (categoryId && !isUuid(categoryId)) return { ok: false, message: invalidCategoryMessage };
 
@@ -109,7 +109,7 @@ export function validateDraft(values: DraftForm): DraftValidation {
     return { ok: false, message: 'Enter prep and cook times as whole minutes or leave them blank.' };
   }
 
-  const ingredients: Draft['ingredients'] = [];
+  const ingredients: RecipeDetails['ingredients'] = [];
   for (const [index, entry] of values.ingredients.entries()) {
     const label = `Ingredient ${index + 1}`;
     const { kind } = entry;
@@ -128,7 +128,7 @@ export function validateDraft(values: DraftForm): DraftValidation {
 
   return {
     ok: true,
-    draft: {
+    recipe: {
       title: values.title.trim(),
       categoryId,
       description: values.description.trim(),

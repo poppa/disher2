@@ -1,8 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
-  emptyDraft, initialRecipeRevision, invalidCategoryMessage, readDraftForm, recipeEditorIntents, recipeStates,
-  type DraftForm, type RecipeState
+  emptyRecipeForm, initialRecipeRevision, invalidCategoryMessage, readRecipeForm, recipeEditorIntents, recipeStates,
+  type RecipeForm, type RecipeState
 } from '#lib/recipes/draft.ts';
+import { publicRecipeHref, recipeEditorHref } from '#lib/recipes/links.ts';
 import { validateRecipeSave } from '#lib/recipes/publication.ts';
 import { listCategories } from '../categories/manage.ts';
 import { categoryChoices, categoryTree } from '../categories/tree.ts';
@@ -17,18 +18,18 @@ function notFound(state: RecipeState): never {
 }
 
 export async function loadRecipeEditor(actor: RecipeActor, state: RecipeState, id: string | null) {
-  const recipe = id ? await readRecipeForEditing(db, actor, id, state) : { values: emptyDraft, revision: null };
+  const recipe = id ? await readRecipeForEditing(db, actor, id, state) : { values: emptyRecipeForm, revision: null };
   if (!recipe) notFound(state);
   const categories = categoryChoices(categoryTree(await listCategories(db)));
   return { id, state, ...recipe, categories };
 }
 
-function editorFailure(status: number, message: string, values: DraftForm, revision: number | null) {
+function editorFailure(status: number, message: string, values: RecipeForm, revision: number | null) {
   return fail(status, { message, values, revision, stale: status === 409 });
 }
 
 function recipeWriteFailure(
-  status: 'missing' | 'stale' | 'category-not-found', state: RecipeState, values: DraftForm, revision: number | null
+  status: 'missing' | 'stale' | 'category-not-found', state: RecipeState, values: RecipeForm, revision: number | null
 ) {
   if (status === 'missing') notFound(state);
   if (status === 'category-not-found') {
@@ -39,7 +40,7 @@ function recipeWriteFailure(
 }
 
 export async function submitRecipeEditor(actor: RecipeActor, state: RecipeState, id: string | null, form: FormData) {
-  const values = readDraftForm(form);
+  const values = readRecipeForm(form);
   const revision = id ? Number(form.get('revision')) : null;
   if (revision !== null && (!Number.isInteger(revision) || revision < initialRecipeRevision || revision > maxRevision)) {
     return editorFailure(409, 'Open the recipe again before saving.', values, null);
@@ -57,7 +58,7 @@ export async function submitRecipeEditor(actor: RecipeActor, state: RecipeState,
 
     const changed = unpublish ? await unpublishRecipe(db, actor, version) : await deleteDraft(db, actor, version);
     if (changed.status !== 'changed') return recipeWriteFailure(changed.status, state, values, revision);
-    redirect(303, unpublish ? `/recipes/drafts/${version.id}?unpublished` : '/recipes/drafts?deleted');
+    redirect(303, unpublish ? `${recipeEditorHref(version.id, recipeStates.draft)}?unpublished` : '/recipes/drafts?deleted');
   }
 
   if (intent !== null && (intent !== recipeEditorIntents.publish || state !== recipeStates.draft)) {
@@ -71,8 +72,8 @@ export async function submitRecipeEditor(actor: RecipeActor, state: RecipeState,
   const result = validateRecipeSave(values, nextState);
   if (!result.ok) return editorFailure(400, result.message, values, revision);
 
-  const saved = await saveRecipe(db, actor, result.draft, version ? { version, state: nextState } : undefined);
+  const saved = await saveRecipe(db, actor, result.recipe, version ? { version, nextState } : undefined);
   if (saved.status !== 'saved') return recipeWriteFailure(saved.status, state, values, revision);
-  if (nextState === recipeStates.published) redirect(303, `/recipes/${saved.id}`);
-  redirect(303, `/recipes/drafts/${saved.id}?saved`);
+  if (nextState === recipeStates.published) redirect(303, publicRecipeHref(saved.id));
+  redirect(303, `${recipeEditorHref(saved.id, nextState)}?saved`);
 }

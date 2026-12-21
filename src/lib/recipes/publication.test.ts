@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { emptyDraft, recipeStates, type DraftForm } from './draft.ts';
+import { emptyRecipeForm, recipeStates, type RecipeForm } from './draft.ts';
 import { validatePublication, validateRecipeSave } from './publication.ts';
 
-const ready: DraftForm = {
-  ...emptyDraft,
+const ready: RecipeForm = {
+  ...emptyRecipeForm,
   title: 'Tomato soup',
   categoryId: 'aa4a6ea2-acb4-4988-afd3-55a544d68575',
   ingredients: [{ name: 'Stock', kind: 'measured', amount: '1½', unit: 'dl' }],
@@ -12,7 +12,7 @@ const ready: DraftForm = {
 
 test('a complete recipe can be published without optional details', () => {
   expect(validatePublication(ready)).toMatchObject({
-    ok: true, draft: { title: ready.title, categoryId: ready.categoryId, ingredients: ready.ingredients }
+    ok: true, recipe: { title: ready.title, categoryId: ready.categoryId, ingredients: ready.ingredients }
   });
 });
 
@@ -21,7 +21,7 @@ test.each([
   ['an ingredient', { ingredients: [] }, 'Add at least one ingredient.'],
   ['a preparation step', { steps: [] }, 'Add at least one preparation step.'],
   ['a category', { categoryId: '' }, 'Choose a category before publishing.']
-] satisfies [string, Partial<DraftForm>, string][])('publication requires %s', (_requirement, details, message) => {
+] satisfies [string, Partial<RecipeForm>, string][])('publication requires %s', (_requirement, details, message) => {
   expect(validatePublication({ ...ready, ...details })).toEqual({ ok: false, message });
 });
 
@@ -41,6 +41,6 @@ test('a saved edit must keep a published recipe complete', () => {
     ok: false, message: 'Choose a category before publishing.'
   });
   expect(validateRecipeSave({ ...ready, title: 'Pear soup' }, recipeStates.published)).toMatchObject({
-    ok: true, draft: { title: 'Pear soup' }
+    ok: true, recipe: { title: 'Pear soup' }
   });
 });

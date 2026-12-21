@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { recipeStates } from '#lib/recipes/draft.ts';
+  import { recipeEditorHref } from '#lib/recipes/links.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -13,7 +13,7 @@
   <ul>
     {#each recipes as recipe (recipe.id)}
       <li>
-        <a href={recipe.state === recipeStates.draft ? `/recipes/drafts/${recipe.id}` : `/recipes/${recipe.id}/edit`}>
+        <a href={recipeEditorHref(recipe.id, recipe.state)}>
           {recipe.title || 'Untitled draft'}
         </a>
         {#if data.showOwner}

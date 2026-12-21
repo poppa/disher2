@@ -1,9 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { measurementUnits, quantityKinds, quantityLabels, recipeEditorIntents, recipeStates, type DraftForm, type RecipeState } from './draft.ts';
+  import { measurementUnits, quantityKinds, quantityLabels, recipeEditorIntents, recipeStates, type RecipeForm, type RecipeState } from './draft.ts';
 
   let { values, revision, stale, categories, recipeState }: {
-    values: DraftForm;
+    values: RecipeForm;
     revision: number | null;
     stale: boolean;
     categories: { id: string; label: string }[];

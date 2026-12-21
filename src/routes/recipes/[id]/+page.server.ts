@@ -1,4 +1,6 @@
 import { error } from '@sveltejs/kit';
+import { recipeStates } from '#lib/recipes/draft.ts';
+import { recipeEditorHref } from '#lib/recipes/links.ts';
 import { db } from '#lib/server/db/index.ts';
 import { canManageRecipe } from '#lib/server/recipes/access.ts';
 import { readPublishedRecipe } from '#lib/server/recipes/published.ts';
@@ -10,5 +12,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const recipe = await readPublishedRecipe(db, params.id);
   if (!recipe) error(404, 'Recipe not found.');
   const { ownerId, ...details } = recipe;
-  return { recipe: details, editHref: canManageRecipe(locals.user, ownerId) ? `/recipes/${params.id}/edit` : null };
+  return {
+    recipe: details,
+    editHref: canManageRecipe(locals.user, ownerId) ? recipeEditorHref(params.id, recipeStates.published) : null
+  };
 };
