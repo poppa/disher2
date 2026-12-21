@@ -1,14 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { addCategory } from './support/categories.ts';
 import { signIn } from './support/sign-in.ts';
-
-async function addCategory(page: Page, name: string, parent = 'Top level') {
-  await page.goto('/admin/categories');
-  await page.getByRole('textbox', { name: 'Category name' }).fill(name);
-  await page.getByLabel('Parent category').selectOption({ label: parent });
-  await page.getByRole('button', { name: 'Add category' }).click();
-  await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
-}
 
 test('a User can categorize a draft and publish it for a Visitor', async ({ page, browser, request }) => {
   await addCategory(page, 'Soups');
@@ -22,6 +15,7 @@ test('a User can categorize a draft and publish it for a Visitor', async ({ page
     await signIn(editor, request, `author-${randomUUID()}@example.test`);
     await editor.getByRole('link', { name: 'Recipe drafts' }).click();
     await editor.getByRole('link', { name: 'New draft' }).click();
+    await expect(editor.getByRole('button', { name: 'Publish recipe' })).toHaveCount(0);
     await editor.getByRole('textbox', { name: 'Recipe title' }).fill('Tomato soup');
     await editor.getByRole('button', { name: 'Save draft' }).click();
     await expect(editor.getByRole('status')).toHaveText('Draft saved.');
@@ -69,6 +63,41 @@ test('a User can categorize a draft and publish it for a Visitor', async ({ page
     await expect(editor.getByRole('link', { name: 'Tomato soup' })).toHaveCount(0);
   } finally {
     await visitor.close();
+    await author.close();
+  }
+});
+
+test('publication keeps the draft private when its selected category has been deleted', async ({
+  page, browser, request
+}) => {
+  await addCategory(page, 'Broths');
+  const author = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const editor = await author.newPage();
+    await signIn(editor, request, `author-${randomUUID()}@example.test`);
+    await editor.goto('/recipes/drafts/new');
+    await editor.getByRole('textbox', { name: 'Recipe title' }).fill('Garlic broth');
+    await editor.getByRole('button', { name: 'Add ingredient' }).click();
+    const garlic = editor.getByRole('group', { name: 'Ingredient 1' });
+    await garlic.getByLabel('Name', { exact: true }).fill('Garlic cloves');
+    await garlic.getByLabel('Quantity type').selectOption('count');
+    await garlic.getByLabel('Amount').fill('3');
+    await editor.getByRole('button', { name: 'Add step' }).click();
+    await editor.getByRole('textbox', { name: 'Step 1 instructions' }).fill('Simmer the garlic.');
+    await editor.getByRole('button', { name: 'Save draft' }).click();
+    await expect(editor.getByRole('status')).toHaveText('Draft saved.');
+
+    await editor.getByLabel('Category', { exact: true }).selectOption({ label: 'Broths' });
+    await page.getByRole('button', { name: 'Delete category' }).click();
+    await expect(page.getByRole('link', { name: 'Broths', exact: true })).toHaveCount(0);
+
+    await editor.getByRole('button', { name: 'Publish recipe' }).click();
+    await expect(editor.getByRole('alert')).toHaveText('Choose an existing category from the list.');
+    await expect(editor.getByRole('textbox', { name: 'Step 1 instructions' })).toHaveValue('Simmer the garlic.');
+    await expect(editor.getByLabel('Category', { exact: true })).toHaveValue('');
+    const publicPath = new URL(editor.url()).pathname.replace('/drafts/', '/');
+    expect((await editor.request.get(publicPath)).status()).toBe(404);
+  } finally {
     await author.close();
   }
 });

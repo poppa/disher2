@@ -5,7 +5,7 @@ import { listCategories } from '#lib/server/categories/manage.ts';
 import { categoryChoices, categoryTree } from '#lib/server/categories/tree.ts';
 import { db } from '#lib/server/db/index.ts';
 import { requireSignedInUserId } from '#lib/server/recipes/access.ts';
-import { readDraft, saveOwnedDraft } from '#lib/server/recipes/drafts.ts';
+import { readDraft, saveOrPublishDraft } from '#lib/server/recipes/drafts.ts';
 import { isUuid } from '#lib/uuid.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -42,11 +42,13 @@ export const actions: Actions = {
     }
 
     const publish = form.get('intent') === 'publish';
+    const existing = id && revision !== null ? { id, revision, publish } : undefined;
+    if (publish && !existing) return draftFailure(400, 'Save this draft before publishing.', values, revision);
+
     const result = publish ? validatePublication(values) : validateDraft(values);
     if (!result.ok) return draftFailure(400, result.message, values, revision);
 
-    const existing = id && revision !== null ? { id, revision } : undefined;
-    const saved = await saveOwnedDraft(db, ownerId, result.draft, { publish, existing });
+    const saved = await saveOrPublishDraft(db, ownerId, result.draft, existing);
     if (saved.status === 'missing') error(404, 'Draft not found.');
     if (saved.status === 'stale') {
       return draftFailure(409, 'This draft has changed. Load the latest draft to continue editing.', values, revision);

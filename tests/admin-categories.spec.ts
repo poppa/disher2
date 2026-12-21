@@ -1,14 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { addCategory } from './support/categories.ts';
 import { signIn } from './support/sign-in.ts';
-
-async function addCategory(page: Page, name: string, parent: string) {
-  await page.goto('/admin/categories');
-  await page.getByRole('textbox', { name: 'Category name' }).fill(name);
-  await page.getByLabel('Parent category').selectOption({ label: parent });
-  await page.getByRole('button', { name: 'Add category' }).click();
-  await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
-}
 
 async function categoryId(page: Page, name: string) {
   const link = await page.getByRole('link', { name, exact: true }).getAttribute('href');

@@ -12,6 +12,7 @@
   --font-heading: Georgia, serif;
   --font-size-body: 1rem;
   --font-size-heading: clamp(2rem, 5vw, 2.85rem);
+  --font-size-recipe-section: 1.25rem;
   --space-small: 0.5rem;
   --space-medium: 1rem;
   --space-large: 1.5rem;

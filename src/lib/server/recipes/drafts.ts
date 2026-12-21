@@ -41,21 +41,20 @@ export function readDraft(db: Database, ownerId: string, id: string) {
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
-export function saveOwnedDraft(
+export function saveOrPublishDraft(
   db: Database,
   ownerId: string,
   draft: Draft,
-  options: { publish: boolean; existing?: { id: string; revision: number } }
+  existing?: { id: string; revision: number; publish: boolean }
 ) {
   const { ingredients, steps, ...details } = draft;
-  const { existing, publish } = options;
-  const state = publish ? recipeStates.published : recipeStates.draft;
+  const state = existing?.publish ? recipeStates.published : recipeStates.draft;
 
   return db.transaction(async (tx) => {
     const [stored] = existing
       ? await tx.update(recipe).set({ ...details, state, updatedAt: new Date(), revision: sql`${recipe.revision} + 1` })
         .where(and(ownedDraft(ownerId, existing.id), eq(recipe.revision, existing.revision))).returning({ id: recipe.id })
-      : await tx.insert(recipe).values({ ...details, ownerId, state }).returning({ id: recipe.id });
+      : await tx.insert(recipe).values({ ...details, ownerId }).returning({ id: recipe.id });
 
     if (!stored) {
       if (!existing) throw new Error('Creating a draft returned no recipe.');

@@ -72,9 +72,8 @@
   }
 
   h2 {
-    --section-heading-size: 1.25rem;
     margin: 0;
-    font-size: var(--section-heading-size);
+    font-size: var(--font-size-recipe-section);
   }
 
   ul, ol {
