@@ -80,9 +80,9 @@ A promotion stays active until someone removes it or the recipe is unpublished. 
 
 #### Viewing the recipe gallery
 
-Each visit to a published recipe starts with its cover as the main photo. With no images, omit the photo area. With one image, show just the main photo.
+Each visit to a published recipe starts with its cover as the main photo. With no images, omit the photo area. With one image, show the full photo without thumbnails.
 
-- With two or more images, show every thumbnail, including the cover, in the saved gallery order. Let the thumbnails wrap below the main photo. Fit each photo in full within the same height-limited viewing area so switching between portrait and landscape photos keeps the thumbnails in place.
+- With two or more images, fill the gallery frame with a centered crop of the main photo. Keep the frame size stable when switching between portrait and landscape photos. Show every thumbnail, including the cover, in saved gallery order and let them wrap below the frame.
 - Clicking or tapping a thumbnail replaces the main photo in place. The choice lasts only for the current page view. The recipe URL, saved cover, gallery order, listing cards and landing page hero stay unchanged. The main photo has no separate larger view.
 - Use a button for each thumbnail. Readers can Tab between buttons and select one with Enter or Space. Keep focus on the activated button. Give each button an accessible name using the image description or its position in the gallery. Mark the displayed photo’s thumbnail with a distinct border and expose its selected state to screen readers.
 - Keep the current photo visible while another loads. Only the most recent choice may replace it. Update the main photo, its alt text and the selected thumbnail together when the image is ready. If loading fails, keep the current photo and selection, show a short message and let the reader try again.
@@ -190,7 +190,7 @@ Center the page within a maximum width of `75rem`. The landing page hero spans t
 
 - **Recipe cards** show a 4:3 crop of the cover above the linked title and category. When a recipe has no photo, use a subtle two-tone Disher symbol on a plain background in the same space.
 - **Browse recipes** keeps title search and active filters visible above the cards. The category tree expands and collapses there.
-- **Recipe pages** show the whole main photo in a stable, height-limited area. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for thumbnail layout and selection.
+- **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
 - **Favorites**, draft and management lists stay compact. Keep sign-in and profile panels narrow. Give recipe editing and Admin forms more room, stacking fields and actions on phones.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels.

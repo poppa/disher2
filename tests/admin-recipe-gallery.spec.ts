@@ -42,12 +42,17 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     const preview = await bounds(crop);
     expect(preview.width / preview.height).toBeCloseTo(coverRatio);
     await card.getByRole('link', { name: 'Gallery pears' }).click();
-    const mainPhoto = await bounds(publicPage.getByRole('article').getByRole('img', { name: 'Green pears' }));
+    const gallery = publicPage.getByRole('region', { name: 'Recipe gallery' });
+    const green = gallery.getByRole('img', { name: 'Green pears' });
+    const mainPhoto = await bounds(green);
     expect(mainPhoto.height).toBeLessThan(publicPage.viewportSize()!.height);
-    expect(mainPhoto.width / mainPhoto.height).toBeCloseTo(portrait.width / portrait.height);
+    expect(mainPhoto.width).toBe((await bounds(gallery)).width);
+    await expect(green).toHaveCSS('object-fit', 'cover');
     await resize(publicPage, phoneWidth);
     await expectPageFits(publicPage);
-    const gallery = publicPage.getByRole('region', { name: 'Recipe gallery' });
+    const phonePhoto = await bounds(green);
+    expect(phonePhoto.width).toBe((await bounds(gallery)).width);
+    expect(phonePhoto.height).toBe(phonePhoto.width);
     const photos = gallery.getByRole('button');
     const selected = gallery.getByRole('button', { pressed: true });
     await expect(gallery.getByRole('link')).toHaveCount(0);
@@ -58,7 +63,7 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await expect(selected).toHaveAccessibleName('View Green pears');
     await expectTapTarget(photos.first());
     expect((await bounds(photos.last())).y).toBeGreaterThan((await bounds(photos.first())).y);
-    const mainPhotoUrl = await gallery.getByRole('img', { name: 'Green pears' }).getAttribute('src');
+    const mainPhotoUrl = await green.getAttribute('src');
     if (!mainPhotoUrl) throw new Error('Missing main photo URL.');
     const response = await publicPage.request.get(mainPhotoUrl);
     expect(response.status()).toBe(200);
@@ -66,8 +71,9 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
 
     const firstPosition = await bounds(photos.first());
     await photos.first().tap();
-    const red = await bounds(gallery.getByRole('img', { name: 'Red pears' }));
-    expect(red.width / red.height).toBeCloseTo(landscape.width / landscape.height);
+    const red = gallery.getByRole('img', { name: 'Red pears' });
+    await expect(red).toHaveCSS('object-fit', 'cover');
+    expect(await bounds(red)).toEqual(phonePhoto);
     await expect(selected).toHaveAccessibleName('View Red pears');
     expect(await bounds(photos.first())).toEqual(firstPosition);
     await expect(publicPage).toHaveURL(publicUrl);
