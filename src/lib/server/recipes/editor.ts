@@ -49,7 +49,7 @@ export async function loadRecipeEditor(
       }
   if (!recipe) notFound(state)
   const categories = categoryChoices(categoryTree(await listCategories(db)))
-  return { id, state, ...recipe, categories }
+  return { id, state, editorId: actor.id, ...recipe, categories }
 }
 
 function editorFailure(

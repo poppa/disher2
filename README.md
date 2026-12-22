@@ -73,7 +73,8 @@ A promotion stays active until someone removes it or the recipe is unpublished. 
 ### Recipe images
 
 - Images are optional. Disher accepts JPEG, PNG, and WebP uploads of up to 10 MiB per file, with up to 12 images per recipe.
-- Open **Manage images** from the editor of a saved recipe. The gallery opens in a separate tab so the recipe editor stays open. Recipe owners and Admins can manage images, and Editors can manage images on other people’s published recipes. Uploading, reordering, setting the cover, editing alt text, and removing images are gallery actions that save on success.
+- **Manage images** opens in the same tab as the saved recipe’s editor. **Back to recipe editor** restores unsaved edits if the recipe is still at the same revision. Gallery actions save independently of the recipe text.
+- Recipe owners and Admins can manage images, and Editors can manage images on other people’s published recipes. Uploading, reordering, setting the cover, editing alt text, and removing images save on success.
 - The cover image supplies the card thumbnail, the initial main photo on the recipe page and the landing page hero when the recipe leads **Featured recipes**. The first image in gallery order serves as the cover when no cover is set or the selected cover is removed.
 - The local image directory defaults to `.data/recipe-images`. Set `RECIPE_IMAGE_DIR` to configure another directory outside the public static assets. PostgreSQL holds each image’s recipe association, order, optional alt text, and cover selection. Disher serves generated thumbnail and web-sized images with embedded metadata removed. Image access follows the recipe’s permissions, including draft privacy after unpublishing.
 - The Node startup command sets a request body limit that accommodates a 10 MiB file and multipart form overhead. Set `BODY_SIZE_LIMIT` to override it. [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node#BODY_SIZE_LIMIT)

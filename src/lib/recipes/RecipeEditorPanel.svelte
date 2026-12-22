@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { recipeStates, type RecipeForm } from './draft.ts'
   import { recipeGalleryHref } from './images.ts'
   import { publicRecipeHref, recipeEditorHref } from './links.ts'
@@ -24,6 +25,44 @@
   const heading = $derived(
     isDraft ? (data.id ? 'Edit draft' : 'New draft') : 'Edit recipe',
   )
+
+  // Gallery actions reload the page. Keep pending edits in this tab only.
+  const galleryPath = $derived(data.id && recipeGalleryHref(data.id))
+  const galleryEditsKey = 'disher:gallery-edits'
+  const editorKey = $derived(
+    `${data.editorId}:${data.id}:${data.state}:${data.revision}`,
+  )
+  let editor = $state<ReturnType<typeof RecipeEditor>>()
+  let values = $derived(form?.values ?? data.values)
+
+  beforeNavigate(({ to }) => {
+    if (
+      !editor ||
+      !galleryPath ||
+      to?.url.pathname !== galleryPath ||
+      form?.stale
+    )
+      return
+    const pending = { editorKey, values: editor.readValues() }
+    try {
+      sessionStorage.setItem(galleryEditsKey, JSON.stringify(pending))
+    } catch {
+      // The gallery remains available when the browser blocks storage.
+    }
+  })
+
+  afterNavigate(({ from }) => {
+    if (!galleryPath || from?.url.pathname !== galleryPath) return
+    try {
+      const saved = sessionStorage.getItem(galleryEditsKey)
+      if (!saved) return
+      sessionStorage.removeItem(galleryEditsKey)
+      const pending = JSON.parse(saved)
+      if (pending.editorKey === editorKey) values = pending.values
+    } catch {
+      // Keep the server values if the tab's copy is unavailable.
+    }
+  })
 </script>
 
 <svelte:head>
@@ -45,15 +84,8 @@
         View published recipe
       </a>
     {/if}
-    {#if data.id}
-      <a
-        href={recipeGalleryHref(data.id)}
-        target="_blank"
-        rel="noopener"
-        aria-label="Manage images (opens in a new tab)"
-      >
-        Manage images
-      </a>
+    {#if galleryPath}
+      <a href={galleryPath}>Manage images</a>
     {/if}
   </nav>
   <h1 id="editor-heading">{heading}</h1>
@@ -69,9 +101,10 @@
     <p role="status">{notice}</p>
   {/if}
 
-  {#key data.id}
+  {#key values}
     <RecipeEditor
-      values={form?.values ?? data.values}
+      bind:this={editor}
+      {values}
       revision={form ? form.revision : data.revision}
       stale={form?.stale ?? false}
       categories={data.categories}

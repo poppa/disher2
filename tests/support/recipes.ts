@@ -2,11 +2,15 @@ import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
 export async function openRecipeGallery(page: Page) {
-  const [gallery] = await Promise.all([
-    page.context().waitForEvent('page'),
-    page.getByRole('link', { name: 'Manage images' }).click(),
-  ])
-  return gallery
+  await page.getByRole('link', { name: 'Manage images', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Manage images' }),
+  ).toBeVisible()
+}
+
+export async function returnToRecipeEditor(page: Page) {
+  await page.getByRole('link', { name: 'Back to recipe editor' }).click()
+  await expect(page.getByLabel('Recipe title')).toBeVisible()
 }
 
 export async function uploadRecipeImage(

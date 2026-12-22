@@ -11,6 +11,7 @@ import {
 } from './support/layout.ts'
 import {
   openRecipeGallery,
+  returnToRecipeEditor,
   saveRecipeDraft,
   uploadRecipeImage,
 } from './support/recipes.ts'
@@ -46,18 +47,12 @@ test('editing and Admin forms have room on desktop and stack on phones without l
   expect(
     (await bounds(page.getByLabel('Step 1 instructions'))).width,
   ).toBeGreaterThan(account.width)
-  const gallery = await openRecipeGallery(page)
-  try {
-    await resize(gallery, phoneWidth)
-    await uploadRecipeImage(gallery, 'Fresh berries', 'purple')
-    await expectPageFits(gallery)
-    await expectTapTarget(
-      gallery.getByRole('button', { name: 'Save alt text' }),
-    )
-  } finally {
-    await gallery.close()
-  }
   await resize(page, phoneWidth)
+  await openRecipeGallery(page)
+  await uploadRecipeImage(page, 'Fresh berries', 'purple')
+  await expectPageFits(page)
+  await expectTapTarget(page.getByRole('button', { name: 'Save alt text' }))
+  await returnToRecipeEditor(page)
   await page.getByRole('button', { name: 'Publish recipe' }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByText(`2 Pears (${longWord})`)).toBeVisible()

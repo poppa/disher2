@@ -16,6 +16,7 @@ import {
   openRecipeGallery,
   promoteRecipe,
   publishRecipe,
+  returnToRecipeEditor,
   saveRating,
   saveRecipeDraft,
   uploadRecipeImage,
@@ -45,9 +46,9 @@ test('Featured orders promotions by priority and leaves ten other places in Late
   const berry = await publishRecipe(page, 'Autumn berry cake', category)
   const newer = await publishRecipe(page, 'Autumn pear cake', category)
   await saveRecipeDraft(page, 'Autumn plum cake', category)
-  const gallery = await openRecipeGallery(page)
-  await uploadRecipeImage(gallery, 'Plum cake slice', 'purple')
-  await gallery.close()
+  await openRecipeGallery(page)
+  await uploadRecipeImage(page, 'Plum cake slice', 'purple')
+  await returnToRecipeEditor(page)
   await page.getByRole('button', { name: 'Publish recipe' }).click()
   await expect(
     page.getByRole('heading', { name: 'Autumn plum cake' }),
@@ -174,16 +175,16 @@ test('the hero previews the selected cover, description and public score in one 
   await addCategory(page, category)
   await saveRecipeDraft(page, title, category)
   await page.getByLabel('Description').fill(description)
-  const gallery = await openRecipeGallery(page)
-  await uploadRecipeImage(gallery, 'Almonds', 'gold')
-  await uploadRecipeImage(gallery, 'Pear tart', 'white', {
+  await openRecipeGallery(page)
+  await uploadRecipeImage(page, 'Almonds', 'gold')
+  await uploadRecipeImage(page, 'Pear tart', 'white', {
     width: 600,
     height: 1200,
   })
-  const second = gallery.getByRole('region', { name: 'Image 2' })
+  const second = page.getByRole('region', { name: 'Image 2' })
   await second.getByRole('button', { name: 'Set as cover' }).click()
   await expect(second.getByText('Cover image', { exact: true })).toBeVisible()
-  await gallery.close()
+  await returnToRecipeEditor(page)
   await page.getByRole('button', { name: 'Publish recipe' }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   const publicUrl = page.url()

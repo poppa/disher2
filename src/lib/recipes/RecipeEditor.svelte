@@ -4,6 +4,7 @@
     measurementUnits,
     quantityKinds,
     quantityLabels,
+    readRecipeForm,
     recipeEditorIntents,
     recipeStates,
     type RecipeForm,
@@ -30,6 +31,12 @@
     slug: string | null
   } = $props()
   const isDraft = $derived(recipeState === recipeStates.draft)
+  let editorForm: HTMLFormElement
+
+  export function readValues() {
+    return readRecipeForm(new FormData(editorForm))
+  }
+
   let title = $state(untrack(() => values.title))
   let nextKey = 0
   let groups = $state(
@@ -222,7 +229,7 @@
   {/each}
 {/snippet}
 
-<form method="POST" class="recipe-editor">
+<form bind:this={editorForm} method="POST" class="recipe-editor">
   {#if revision !== null}
     <input type="hidden" name="revision" value={revision} />
   {/if}

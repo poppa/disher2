@@ -2,6 +2,7 @@ import { expect, test, type Route } from '@playwright/test'
 import { addCategory } from './support/categories.ts'
 import {
   openRecipeGallery,
+  returnToRecipeEditor,
   saveRecipeDraft,
   uploadRecipeImage,
 } from './support/recipes.ts'
@@ -26,17 +27,19 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     exact: true,
   })
   await description.fill('A recipe description still being edited.')
-  const galleryPage = await openRecipeGallery(page)
+  const tabs = page.context().pages().length
+  await openRecipeGallery(page)
+  expect(page.context().pages()).toHaveLength(tabs)
 
   const landscape = { width: 1200, height: 600 }
-  await uploadRecipeImage(galleryPage, 'Red pears', 'red', landscape)
+  await uploadRecipeImage(page, 'Red pears', 'red', landscape)
   const portrait = { width: 500, height: 1500 }
-  await uploadRecipeImage(galleryPage, 'Green pears', 'green', portrait)
+  await uploadRecipeImage(page, 'Green pears', 'green', portrait)
   for (const stage of ['Peeled', 'Sliced']) {
-    await uploadRecipeImage(galleryPage, `${stage} pears`, 'gold')
+    await uploadRecipeImage(page, `${stage} pears`, 'gold')
   }
-  await uploadRecipeImage(galleryPage, '', 'orange')
-  const second = galleryPage.getByRole('region', { name: 'Image 2' })
+  await uploadRecipeImage(page, '', 'orange')
+  const second = page.getByRole('region', { name: 'Image 2' })
   await second.getByRole('button', { name: 'Set as cover' }).click()
   await expect(second.getByText('Cover image', { exact: true })).toBeVisible()
   const thumbnail = await second
@@ -51,6 +54,7 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
   try {
     const publicPage = await visitor.newPage()
     expect((await publicPage.request.get(thumbnail)).status()).toBe(404)
+    await returnToRecipeEditor(page)
     await expect(description).toHaveValue(
       'A recipe description still being edited.',
     )
@@ -124,13 +128,17 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await publicPage.goto(publicUrl)
     await expect(selected).toHaveAccessibleName('View Green pears')
 
-    await galleryPage.reload()
+    await page.getByRole('link', { name: 'Edit recipe' }).click()
+    const unsavedDescription = 'A change to the published recipe.'
+    await description.fill(unsavedDescription)
+    await openRecipeGallery(page)
     await second.getByRole('button', { name: 'Move image up' }).click()
-    const first = galleryPage.getByRole('region', { name: 'Image 1' })
+    const first = page.getByRole('region', { name: 'Image 1' })
     await expect(first.getByRole('img', { name: 'Green pears' })).toBeVisible()
     await first.getByRole('button', { name: 'Remove image' }).click()
     await expect(first.getByRole('img', { name: 'Red pears' })).toBeVisible()
     await publicPage.reload()
+    await expect(publicPage.getByText(unsavedDescription)).toHaveCount(0)
     const remaining = await publicPage
       .getByRole('img', { name: 'Red pears' })
       .getAttribute('src')
@@ -138,14 +146,13 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await expect(selected).toHaveAccessibleName('View Red pears')
     expect((await publicPage.request.get(mainPhotoUrl)).status()).toBe(404)
 
-    await page.goto(publicUrl)
-    await page.getByRole('link', { name: 'Edit recipe' }).click()
+    await returnToRecipeEditor(page)
+    await expect(description).toHaveValue(unsavedDescription)
     await page.getByRole('button', { name: 'Unpublish recipe' }).click()
     await expect(page.getByRole('status')).toHaveText('Recipe unpublished.')
     expect((await publicPage.request.get(remaining)).status()).toBe(404)
   } finally {
     await visitor.close()
-    await galleryPage.close()
   }
 })
 
@@ -155,19 +162,16 @@ test('only the latest photo choice can replace the main photo or report a loadin
   const category = 'Gallery loading'
   await addCategory(page, category)
   await saveRecipeDraft(page, 'Pear compote', category)
-  const editor = await openRecipeGallery(page)
-  try {
-    for (const [name, color] of [
-      ['Whole', 'green'],
-      ['Peeled', 'yellow'],
-      ['Diced', 'white'],
-      ['Cooked', 'gold'],
-    ]) {
-      await uploadRecipeImage(editor, name, color)
-    }
-  } finally {
-    await editor.close()
+  await openRecipeGallery(page)
+  for (const [name, color] of [
+    ['Whole', 'green'],
+    ['Peeled', 'yellow'],
+    ['Diced', 'white'],
+    ['Cooked', 'gold'],
+  ]) {
+    await uploadRecipeImage(page, name, color)
   }
+  await returnToRecipeEditor(page)
   await page.getByRole('button', { name: 'Publish recipe' }).click()
   const gallery = page.getByRole('region', { name: 'Recipe gallery' })
   const choice = (name: string) =>
