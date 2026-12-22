@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { adminStorageState } from './support/admin-state.ts';
-import { legacyRecipe, unpublishedRecipe, withdrawnBarley, withdrawnRecipe } from './support/legacy-recipe.ts';
+import { legacyRecipe, neverPublishedStew, unpublishedBarley, unpublishedBroth } from './support/legacy-recipe.ts';
+import { promoteRecipe } from './support/recipes.ts';
 
 test('the upgrade preserves a published recipe UUID link and its ingredient order', async ({ page }) => {
   const response = await page.goto(`/recipes/${legacyRecipe.id}`);
@@ -25,8 +26,7 @@ test('Latest preserves publication order across the upgrade, edits and republica
 
     await admin.goto(page.url());
     await expect(admin.getByLabel('Promotion priority')).toHaveValue('1');
-    await admin.getByRole('button', { name: 'Promote recipe' }).click();
-    await expect(admin.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+    await promoteRecipe(admin);
     await page.getByRole('link', { name: 'Disher', exact: true }).click();
     const featured = page.getByRole('region', { name: 'Featured recipes' });
     await expect(featured.getByRole('link')).toHaveText([legacyRecipe.title]);
@@ -39,20 +39,27 @@ test('Latest preserves publication order across the upgrade, edits and republica
     await expect(page.getByText('No published recipes yet.')).toBeVisible();
     await expect(latest).toHaveCount(0);
 
-    for (const recipe of [legacyRecipe, withdrawnBarley, withdrawnRecipe, unpublishedRecipe]) {
+    for (const recipe of [neverPublishedStew, legacyRecipe, unpublishedBarley, unpublishedBroth]) {
       await admin.goto(`/recipes/drafts/${recipe.id}`);
       await admin.getByRole('button', { name: 'Publish recipe' }).click();
       await expect(admin.getByRole('heading', { name: recipe.title })).toBeVisible();
     }
-    await admin.goto(`/recipes/${withdrawnRecipe.id}/edit`);
+    await admin.goto(`/recipes/${unpublishedBroth.id}/edit`);
     await admin.getByLabel('Description').fill('Revised broth.');
     await admin.getByRole('button', { name: 'Save changes' }).click();
     await expect(admin.getByText('Revised broth.')).toBeVisible();
     await page.reload();
     await expect(featured).toHaveCount(0);
-    await expect(latest.getByRole('link')).toHaveText([
-      unpublishedRecipe.title, legacyRecipe.title, withdrawnBarley.title, withdrawnRecipe.title
-    ]);
+    const expectedOrder = [neverPublishedStew.title, legacyRecipe.title, unpublishedBarley.title, unpublishedBroth.title];
+    await expect(latest.getByRole('link')).toHaveText(expectedOrder);
+
+    await promoteRecipe(admin);
+    await page.reload();
+    await expect(featured.getByRole('link')).toHaveText([unpublishedBroth.title]);
+    await admin.getByRole('button', { name: 'Remove promotion' }).click();
+    await page.reload();
+    await expect(featured).toHaveCount(0);
+    await expect(latest.getByRole('link')).toHaveText(expectedOrder);
   } finally {
     await admin.close();
   }

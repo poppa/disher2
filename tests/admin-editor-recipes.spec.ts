@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { addRecipeTag, openRecipeGallery, publishRecipe, uploadRecipeImage } from './support/recipes.ts';
+import { addRecipeTag, openRecipeGallery, promoteRecipe, publishRecipe, uploadRecipeImage } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
 
 const test = base.extend<{ accounts: { owner: Page; editor: Page } }>({
@@ -52,9 +52,7 @@ test('Editors and Admins share promotions while owners control publication', asy
   await owner.getByLabel('Description').fill('A revised soup.');
 
   await editor.goto(url);
-  await editor.getByLabel('Promotion priority').fill('25');
-  await editor.getByRole('button', { name: 'Promote recipe' }).click();
-  await expect(editor.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+  await promoteRecipe(editor, '25');
   await owner.getByRole('button', { name: 'Save changes' }).click();
   await expect(owner.getByText('A revised soup.')).toBeVisible();
   await expect(owner.getByLabel('Promotion priority')).toHaveCount(0);
@@ -78,8 +76,7 @@ test('Editors and Admins share promotions while owners control publication', asy
   expect((await editor.request.post(url, { headers, form: save })).status()).toBe(404);
 
   const ownRecipe = await publishRecipe(editor, 'Editor selection salad', category);
-  await editor.getByRole('button', { name: 'Promote recipe' }).click();
-  await expect(editor.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+  await promoteRecipe(editor);
   await page.goto(ownRecipe);
   await page.getByRole('button', { name: 'Remove promotion' }).click();
   await expect(page.getByRole('button', { name: 'Promote recipe' })).toBeVisible();

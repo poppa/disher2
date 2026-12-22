@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { openRecipeGallery, publishRecipe, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
+import { openRecipeGallery, promoteRecipe, publishRecipe, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
 
 test('Featured orders promotions by priority and leaves ten other places in Latest', async ({ page, browser }) => {
   const category = 'Landing page selections';
@@ -20,9 +20,7 @@ test('Featured orders promotions by priority and leaves ten other places in Late
 
   for (const [url, priority] of [[newest, '10'], [newer, '10'], [oldest, '100']]) {
     await page.goto(url);
-    await page.getByLabel('Promotion priority').fill(priority);
-    await page.getByRole('button', { name: 'Promote recipe' }).click();
-    await expect(page.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+    await promoteRecipe(page, priority);
   }
 
   const visitor = await browser.newPage({ storageState: { cookies: [], origins: [] } });

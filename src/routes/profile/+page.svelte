@@ -5,14 +5,15 @@
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
+  const showAccount = $derived(data.signedInEmail && !data.linkFailed && !form);
 </script>
 
 <svelte:head>
-  <title>{data.signedInEmail ? 'Profile' : 'Sign in'} · Disher</title>
+  <title>{showAccount ? 'Profile' : 'Sign in'} · Disher</title>
 </svelte:head>
 
 <section class="form-panel" aria-labelledby="account-heading">
-  {#if data.signedInEmail}
+  {#if showAccount}
     <h1 id="account-heading">Your account</h1>
     <p class="account-email">{data.signedInEmail}</p>
     {#if data.signedInRole}
@@ -39,7 +40,7 @@
       {#if data.mailpitInbox}
         <a href={data.mailpitInbox}>Open Mailpit inbox</a>
       {/if}
-      <a href={profilePath}>Use a different email address</a>
+      <a href={profilePath}>{data.signedInEmail ? 'Back to profile' : 'Use a different email address'}</a>
     </div>
   {:else}
     <h1 id="account-heading">Sign in to Disher</h1>

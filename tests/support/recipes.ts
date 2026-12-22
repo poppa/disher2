@@ -40,6 +40,12 @@ export async function publishRecipe(page: Page, title: string, category: string)
   return page.url();
 }
 
+export async function promoteRecipe(page: Page, priority?: string) {
+  if (priority !== undefined) await page.getByLabel('Promotion priority').fill(priority);
+  await page.getByRole('button', { name: 'Promote recipe' }).click();
+  await expect(page.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+}
+
 export async function addRecipeTag(page: Page, name: string) {
   await page.getByLabel('Tag name').fill(name);
   await page.getByRole('button', { name: `Add “${name}”`, exact: true }).click();

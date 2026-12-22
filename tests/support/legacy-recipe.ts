@@ -11,15 +11,15 @@ export const legacyRecipe = {
   id: '80000000-0000-0000-0000-000000000002',
   title: 'Archived ärtsoppa'
 };
-export const withdrawnRecipe = {
+export const unpublishedBroth = {
   id: '80000000-0000-0000-0000-000000000003',
   title: 'Archived broth'
 };
-export const unpublishedRecipe = {
+export const neverPublishedStew = {
   id: '80000000-0000-0000-0000-000000000004',
   title: 'Archived stew'
 };
-export const withdrawnBarley = {
+export const unpublishedBarley = {
   id: '80000000-0000-0000-0000-000000000005',
   title: 'Archived barley'
 };
@@ -45,11 +45,11 @@ export async function seedLegacyRecipe(databaseUrl: string, fixtureDirectory: st
       fixtureOwner, 'Legacy recipe owner', 'legacy-recipe-owner@example.test'
     ]);
     await db.$client.query('insert into category (id, name) values ($1, $2)', [fixtureCategory, 'Archived recipes']);
-    for (const item of [legacyRecipe, withdrawnRecipe, withdrawnBarley, unpublishedRecipe]) {
+    for (const item of [legacyRecipe, unpublishedBroth, unpublishedBarley, neverPublishedStew]) {
       await db.$client.query(
         `insert into recipe (id, owner_id, category_id, state, title, description, yield_text, updated_at)
           values ($1, $2, $3, $4, $5, '', '', $6)`,
-        [item.id, fixtureOwner, fixtureCategory, item === unpublishedRecipe ? 'draft' : 'published', item.title,
+        [item.id, fixtureOwner, fixtureCategory, item === neverPublishedStew ? 'draft' : 'published', item.title,
           item === legacyRecipe ? '2024-01-01' : '2023-01-01']
       );
       await db.$client.query(
@@ -66,9 +66,9 @@ export async function seedLegacyRecipe(databaseUrl: string, fixtureDirectory: st
     );
     await migrateThrough(slugMigrationCount);
     await db.$client.query(
-      "update recipe set state = 'draft' where id in ($1, $2)", [withdrawnRecipe.id, withdrawnBarley.id]
+      "update recipe set state = 'draft' where id in ($1, $2)", [unpublishedBroth.id, unpublishedBarley.id]
     );
-    await db.$client.query("update recipe set pending_slug = 'stew' where id = $1", [unpublishedRecipe.id]);
+    await db.$client.query("update recipe set pending_slug = 'stew' where id = $1", [neverPublishedStew.id]);
   } finally {
     await db.$client.end();
   }
