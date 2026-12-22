@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../app.css';
+  import { onMount, untrack } from 'svelte';
   import { homePath, profilePath } from '#lib/navigation.ts';
   import { publicRecipesPath } from '#lib/recipes/links.ts';
   import { themeCookie, themeLifetimeSeconds } from '#lib/theme.ts';
@@ -7,11 +8,16 @@
   import type { LayoutProps } from './$types';
 
   let { data, children }: LayoutProps = $props();
-  let theme = $derived(data.theme);
+  // A preloaded page may carry an older preference than the live selector.
+  let theme = $state(untrack(() => data.theme));
+  let interactive = $state(false);
+  onMount(() => { interactive = true; });
 
-  function rememberTheme(event: Event & { currentTarget: HTMLSelectElement }) {
-    document.cookie = `${themeCookie}=${event.currentTarget.value}; Path=/; Max-Age=${themeLifetimeSeconds}; SameSite=Lax`;
-  }
+  $effect(() => {
+    // Renew manual choices on each visit. System needs no stored override.
+    const lifetime = theme === 'system' ? 0 : themeLifetimeSeconds;
+    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=${lifetime}; SameSite=Lax`;
+  });
 </script>
 
 <svelte:head>
@@ -52,7 +58,7 @@
           <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
         {/if}
       </svg>
-      <select aria-label="Theme" bind:value={theme} onchange={rememberTheme}>
+      <select aria-label="Theme" disabled={!interactive} bind:value={theme}>
         <option value="system">System</option>
         <option value="light">Light</option>
         <option value="dark">Dark</option>

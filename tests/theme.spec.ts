@@ -110,6 +110,19 @@ test('System follows the device and manual themes survive navigation and sign-in
   await expect(theme).toHaveValue('dark');
   await signInFromForm(page, request, email);
   await expect(canvas).toHaveCSS('background-color', darkPage);
+  const drafts = page.getByRole('link', { name: 'Recipe drafts' });
+  // Let the browser fetch the destination under the old theme before switching.
+  await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/recipes/drafts/')),
+    drafts.hover()
+  ]);
+  await theme.selectOption({ label: 'Light' });
+  await drafts.click();
+  await expect(page).toHaveURL('/recipes/drafts');
+  await expect(theme).toHaveValue('light');
+  await expect(canvas).toHaveCSS('background-color', lightPage);
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await theme.selectOption({ label: 'Dark' });
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/');
   await expect(theme).toHaveValue('dark');

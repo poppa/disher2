@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { recipeStates } from '#lib/recipes/draft.ts';
 import { listCategories } from '../categories/manage.ts';
-import { categoryBranchIds, categoryTree, findCategoryBranch } from '../categories/tree.ts';
+import { categoryBranchIds, categoryChoices, categoryTree, findCategoryBranch } from '../categories/tree.ts';
 import type { Database } from '../db/connect.ts';
 import { category, recipe, recipeImage, recipeTagAssignment } from '../db/schema.ts';
 import { readRecipeContent } from './content.ts';
@@ -71,7 +71,7 @@ export function browsePublishedRecipes(db: Database, filters: { search: string; 
       .where(and(eq(recipeTagAssignment.recipeId, recipe.id), eq(recipeTagAssignment.tagKey, tagKey)))) : undefined;
     const recipes = await recipePreviews(tx, and(titleMatches, categoryMatches, tagMatches)).orderBy(...titleOrder);
 
-    const selectedCategory = selected ? { id: selected.id, name: selected.name } : null;
+    const selectedCategory = selected ? categoryChoices(tree).find(({ id }) => id === selected.id) : null;
     const [selectedTag] = tagKey ? await listPublishedRecipeTags(tx, tagKey) : [];
     return { tree, selectedCategory, selectedTag, recipes };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });

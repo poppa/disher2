@@ -123,6 +123,18 @@ a, input, select, textarea, button, summary {
   gap: var(--space-small);
 }
 
+.form-panel .action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+}
+
+@media (min-width: 40rem) {
+  .action-row button {
+    inline-size: fit-content;
+  }
+}
+
 .form-panel label {
   font-weight: var(--weight-emphasis);
 }

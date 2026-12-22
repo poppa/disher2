@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export const coverRatio = 4 / 3;
 export const phoneWidth = 390;
 export const tabletWidth = 768;
 export const desktopWidth = 1440;

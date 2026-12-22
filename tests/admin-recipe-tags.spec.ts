@@ -62,8 +62,8 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await categories.press('Space');
     await expect(publicPage.getByRole('navigation', { name: 'Recipe categories' })).toBeHidden();
     const filters = publicPage.getByRole('list', { name: 'Active filters' });
-    await expect(filters.getByText('Baked pears', { exact: true })).toBeVisible();
-    await expect(filters.getByText('Café Dinner', { exact: true })).toBeVisible();
+    await expect(filters.getByText('Category Café recipes › Baked pears', { exact: true })).toBeVisible();
+    await expect(filters.getByText('Tag Café Dinner', { exact: true })).toBeVisible();
     await expect(publicPage.getByRole('searchbox')).toHaveValue('cake');
     await publicPage.getByRole('combobox', { name: 'Theme' }).selectOption({ label: 'Dark' });
     await expect(results.getByText('No published recipes match your filters.')).toBeVisible();

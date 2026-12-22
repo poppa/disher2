@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { openRecipeGallery, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
-import { bounds, expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
+import { bounds, coverRatio, expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
 
 test('a saved recipe gallery supplies its cover and follows publication visibility', async ({ page, browser }) => {
   const category = 'Gallery recipes';
@@ -34,7 +34,11 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
 
     await publicPage.goto('/recipes');
     const card = publicPage.getByRole('listitem').filter({ has: publicPage.getByRole('link', { name: 'Gallery pears' }) });
-    await expect(card.getByRole('img', { name: 'Green pears' })).toHaveAttribute('src', thumbnail);
+    const crop = card.getByRole('img', { name: 'Green pears' });
+    await expect(crop).toHaveAttribute('src', thumbnail);
+    await expect(crop).toHaveCSS('object-fit', 'cover');
+    const preview = await bounds(crop);
+    expect(preview.width / preview.height).toBeCloseTo(coverRatio);
     await card.getByRole('link', { name: 'Gallery pears' }).click();
     const hero = await bounds(publicPage.getByRole('article').getByRole('img', { name: 'Green pears' }));
     expect(hero.height).toBeLessThan(publicPage.viewportSize()!.height);

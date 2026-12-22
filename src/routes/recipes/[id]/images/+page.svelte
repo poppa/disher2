@@ -40,7 +40,7 @@
         <label for={`alt-${image.id}`}>Alt text</label>
         <input id={`alt-${image.id}`} name="altText" value={image.altText} />
         <button name="intent" value={galleryActions.describe}>Save alt text</button>
-        <div class="gallery-actions">
+        <div class="action-row">
           {#if !image.isCover}
             <button name="intent" value={galleryActions.cover}>Set as cover</button>
           {/if}
@@ -70,17 +70,4 @@
     max-inline-size: min(100%, var(--gallery-preview-width));
     block-size: auto;
   }
-
-  .gallery-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-small);
-  }
-
-  @media (min-width: 40rem) {
-    .gallery-actions button {
-      inline-size: auto;
-    }
-  }
-
 </style>

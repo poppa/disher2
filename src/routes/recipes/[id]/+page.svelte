@@ -126,14 +126,14 @@
               <option value={rating} selected={rating === choices.rating}>{rating}</option>
             {/each}
           </select>
-          <div class="recipe-actions">
+          <div class="action-row">
             <button name="intent" value={recipeEngagementIntents.saveRating}>Save rating</button>
             {#if choices.rating !== null}
               <button name="intent" value={recipeEngagementIntents.removeRating} formnovalidate>Remove rating</button>
             {/if}
           </div>
         </form>
-        <form class="favorite-actions" method="POST">
+        <form class="action-row favorite-actions" method="POST">
           <button name="intent" value={choices.favorite ? recipeEngagementIntents.unfavorite : recipeEngagementIntents.favorite}>
             {choices.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
           </button>
@@ -151,7 +151,7 @@
           <input id="promotion-priority" name="priority" type="number" required
             min={minimumPromotionPriority} max={maximumPromotionPriority}
             value={data.promotion.priority ?? defaultPromotionPriority} />
-          <div class="recipe-actions">
+          <div class="action-row">
             <button name="intent" value={promotionIntents.save}>{featured ? 'Update priority' : 'Promote recipe'}</button>
             {#if featured}
               <button name="intent" value={promotionIntents.remove} formnovalidate>Remove promotion</button>
@@ -167,15 +167,15 @@
   article {
     --panel-width: 100%;
     --reading-gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  article, .with-cover, .instructions, .reader-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--reading-gap);
   }
 
   .instructions, .reader-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--reading-gap);
     padding-block-start: var(--reading-gap);
     border-block-start: var(--border-width) solid var(--color-divider);
   }
@@ -194,8 +194,8 @@
       grid-template-columns: var(--ingredient-column) var(--steps-column);
     }
 
-    .reader-actions {
-      grid-template-columns: 1fr 1fr;
+    .reader-actions, .with-cover {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -212,20 +212,6 @@
   li::marker {
     color: var(--color-primary);
     font-weight: bold;
-  }
-
-  @media (min-width: 64rem) {
-    .with-cover {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--reading-gap);
-    }
-  }
-
-  @media (width < 64rem) {
-    .with-cover section {
-      margin-block-start: var(--space-large);
-    }
   }
 
   .recipe-hero {
@@ -272,22 +258,8 @@
     margin-block-start: var(--space-medium);
   }
 
-  .recipe-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-small);
-  }
-
-  @media (min-width: 40rem) {
-    .recipe-actions button,
-    .favorite-actions button {
-      inline-size: fit-content;
-    }
-  }
-
   .favorite-actions {
     margin-block-start: var(--space-medium);
-    justify-items: start;
   }
 
   h2 {

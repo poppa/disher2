@@ -99,7 +99,7 @@
       <label for={`ingredient-annotation-${ingredient.key}`}>Annotation (optional)</label>
       <input id={`ingredient-annotation-${ingredient.key}`} name="ingredientAnnotation" bind:value={ingredient.annotation} />
 
-      <div class="row-actions">
+      <div class="action-row">
         <button type="button" class="secondary" disabled={index === 0} onclick={() => moveIngredient(rows, index, -1)}>
           Move ingredient up
         </button>
@@ -172,7 +172,7 @@
       <section class="ingredient-section" aria-label={group.name || `Ingredient group ${index + 1}`}>
         <label for={`group-name-${group.key}`}>Group name</label>
         <input id={`group-name-${group.key}`} name="ingredientGroupName" bind:value={group.name} />
-        <div class="row-actions">
+        <div class="action-row">
           <button type="button" class="secondary" disabled={index === 0} onclick={() => moveItem(groups, index, -1)}>Move group up</button>
           <button type="button" class="secondary" disabled={index === groups.length - 1} onclick={() => moveItem(groups, index, 1)}>Move group down</button>
           <button type="button" class="secondary" onclick={() => removeGroup(index)}>Remove group</button>
@@ -190,7 +190,7 @@
       <fieldset>
         <legend>Step {index + 1}</legend>
         <textarea name="step" aria-label={`Step ${index + 1} instructions`} bind:value={step.instruction}></textarea>
-        <div class="row-actions">
+        <div class="action-row">
           <button type="button" class="secondary" disabled={index === 0} onclick={() => moveItem(steps, index, -1)}>Move up</button>
           <button type="button" class="secondary" disabled={index === steps.length - 1} onclick={() => moveItem(steps, index, 1)}>Move down</button>
           <button type="button" class="secondary" onclick={() => steps.splice(index, 1)}>Remove step</button>
@@ -293,7 +293,6 @@
     margin: 0;
   }
 
-  .row-actions,
   .draft-actions {
     display: flex;
     flex-wrap: wrap;
@@ -321,10 +320,6 @@
       inline-size: auto;
     }
 
-    .row-actions button {
-      inline-size: fit-content;
-    }
-
     .ingredient-fields {
       --label-width: 12rem;
       grid-template-columns: var(--label-width) minmax(0, 1fr);
@@ -335,7 +330,7 @@
       display: contents;
     }
 
-    .row-actions {
+    fieldset .action-row {
       grid-column: 1 / -1;
     }
   }

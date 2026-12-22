@@ -34,13 +34,13 @@
       {/if}
       {#if data.selectedCategory}
         <li>
-          <span>{data.selectedCategory.name}</span>
+          <span><strong>Category</strong> {data.selectedCategory.label}</span>
           <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-label="Clear category filter">×</a>
         </li>
       {/if}
       {#if data.tagKey}
         <li>
-          <span>{data.selectedTag?.name ?? data.tagKey}</span>
+          <span><strong>Tag</strong> {data.selectedTag?.name ?? data.tagKey}</span>
           <a href={browseRecipesHref({ ...filters, tagKey: undefined })} aria-label="Clear tag filter">×</a>
         </li>
       {/if}
@@ -72,7 +72,7 @@
     {:else if data.search}
       <p>No published recipes match your search.</p>
     {:else if data.selectedCategory}
-      <p>No published recipes in {data.selectedCategory.name} yet.</p>
+      <p>No published recipes in {data.selectedCategory.label} yet.</p>
     {:else}
       <p>No published recipes yet.</p>
     {/if}
@@ -124,7 +124,8 @@
   }
 
   .filters span + a {
-    font-size: var(--font-size-recipe-section);
+    --filter-remove-size: 1.25rem;
+    font-size: var(--filter-remove-size);
     text-decoration: none;
   }
 

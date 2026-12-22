@@ -131,7 +131,7 @@ The header uses the two-tone symbol from [the favicon](graphics/logo-favicon.svg
 
 ### Theme and navigation
 
-Everyone can choose **System**, **Light** or **Dark** in the header. **System** is the default and follows device changes immediately. A browser cookie remembers the choice for one year across visits, sign-ins and sign-outs. Disher uses it to render the selected theme before the page first appears.
+Everyone can choose **System**, **Light** or **Dark** in the header. **System** is the default and follows device changes immediately. A browser cookie remembers a manual choice across visits, sign-ins and sign-outs. Disher renders the selected theme before the page first appears and renews the cookie for a year on each visit. Choosing **System** clears the override.
 
 On phones, place the brand and theme selector on the first row. The second row holds **Browse recipes** and either **Sign in** or **Profile**. Keep all controls visible and use one row when they fit.
 

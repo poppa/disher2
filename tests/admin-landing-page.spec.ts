@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { bounds, desktopBreakpoint, expectPageFits, expectTapTarget, phoneWidth, resize, tabletBreakpoint } from './support/layout.ts';
+import {
+  bounds, coverRatio, desktopBreakpoint, expectPageFits, expectTapTarget, phoneWidth, resize, tabletBreakpoint
+} from './support/layout.ts';
 import { openRecipeGallery, promoteRecipe, publishRecipe, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
 
 test('Featured orders promotions by priority and leaves ten other places in Latest', async ({ page, browser }) => {
@@ -35,7 +37,6 @@ test('Featured orders promotions by priority and leaves ten other places in Late
     await expect(latest.getByRole('link')).toHaveCount(10);
     await expect(latest.getByRole('link', { name: /^Autumn/ })).toHaveCount(0);
     const cover = featured.getByRole('img', { name: 'Plum cake slice' });
-    const coverRatio = 4 / 3;
     for (const [width, columns] of [
       [phoneWidth, 1], [tabletBreakpoint - 1, 1], [tabletBreakpoint, 2],
       [desktopBreakpoint - 1, 2], [desktopBreakpoint, 3]
