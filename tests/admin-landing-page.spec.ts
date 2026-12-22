@@ -163,6 +163,10 @@ test('the hero previews the selected cover, description and public score in one 
     await expect(visitor).toHaveURL(publicUrl);
     await expect(visitor.getByText(description)).toBeVisible();
     await expect(visitor.getByText('3.5 out of 5 · 1 rating')).toBeVisible();
+    await visitor.getByRole('button', { name: 'View Almonds' }).click();
+    await expect(visitor.getByRole('img', { name: 'Almonds' })).toBeVisible();
+    await visitor.getByRole('link', { name: 'Disher', exact: true }).click();
+    await expect(image).toHaveAttribute('src', cover);
   } finally {
     await visitor.close();
   }

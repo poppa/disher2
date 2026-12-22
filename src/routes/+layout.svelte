@@ -3,13 +3,16 @@
   import { onMount, untrack } from 'svelte';
   import { homePath, profilePath } from '#lib/navigation.ts';
   import { publicRecipesPath } from '#lib/recipes/links.ts';
-  import { themeCookie, themeLifetimeSeconds } from '#lib/theme.ts';
+  import { themeCookie, themeLifetimeSeconds, themes } from '#lib/theme.ts';
   import logo from '../../graphics/logo-favicon.svg';
   import type { LayoutProps } from './$types';
 
   let { data, children }: LayoutProps = $props();
-  // A preloaded page may carry an older preference than the live selector.
+
+  // A preloaded page may carry an older preference than the live button.
   let theme = $state(untrack(() => data.theme));
+  const current = $derived(themes[theme]);
+  const themeLabel = $derived(`${current.name} theme. Switch to ${themes[current.next].name}`);
   let interactive = $state(false);
   onMount(() => { interactive = true; });
 
@@ -46,7 +49,8 @@
         {data.signedIn ? 'Profile' : 'Sign in'}
       </a>
     </nav>
-    <div class="theme">
+    <button class="theme" type="button" title={themeLabel} aria-label={themeLabel}
+      disabled={!interactive} onclick={() => theme = current.next}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {#if theme === 'system'}
           <rect x="2" y="4" width="20" height="14" rx="2" />
@@ -58,15 +62,7 @@
           <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
         {/if}
       </svg>
-      <select aria-label="Theme" disabled={!interactive} bind:value={theme}>
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-      </svg>
-    </div>
+    </button>
   </header>
   <main>{@render children()}</main>
 </div>
@@ -149,32 +145,21 @@
   }
 
   .theme {
-    position: relative;
-    display: flex;
-    align-items: center;
+    --button-radius: 50%;
+    display: grid;
+    place-items: center;
+    inline-size: var(--tap-target);
+    block-size: var(--tap-target);
+    padding: 0;
+    border-radius: var(--button-radius);
+    border-color: var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
   }
 
-  .theme svg {
-    position: absolute;
-    pointer-events: none;
-  }
-
-  .theme svg:first-child {
-    inset-inline-start: var(--space-medium);
-  }
-
-  .chevron {
-    inset-inline-end: var(--space-small);
-  }
-
-  select {
-    --pad-icon: 2.5rem;
-    --pad-arrow: 2rem;
-    --pill-radius: 2rem;
-    appearance: none;
-    inline-size: auto;
-    padding-inline: var(--pad-icon) var(--pad-arrow);
-    border-radius: var(--pill-radius);
-    cursor: pointer;
+  .theme:hover {
+    background: var(--color-background);
+    color: var(--color-accent);
+    border-color: currentColor;
   }
 </style>

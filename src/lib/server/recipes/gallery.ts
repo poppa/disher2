@@ -20,6 +20,8 @@ function galleryRecipe(db: Pick<Database, 'select'>, recipeId: string) {
   }).from(recipe).where(eq(recipe.id, recipeId));
 }
 
+export type RecipeImage = Awaited<ReturnType<typeof listRecipeImages>>[number];
+
 export function listRecipeImages(db: Pick<Database, 'select'>, recipeId: string) {
   return db.select({
     id: recipeImage.id, position: recipeImage.position, altText: recipeImage.altText, isCover: recipeImage.isCover

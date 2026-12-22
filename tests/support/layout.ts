@@ -30,3 +30,13 @@ export async function expectPageFits(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, page.url()).toBe(0);
 }
+
+export function themeButton(page: Page) {
+  return page.getByRole('button', { name: /theme\. Switch to/ });
+}
+
+export async function switchFromSystemToDark(page: Page) {
+  await page.getByRole('button', { name: 'System theme. Switch to Light' }).click();
+  await page.getByRole('button', { name: 'Light theme. Switch to Dark' }).click();
+  await expect(themeButton(page)).toHaveAccessibleName('Dark theme. Switch to System');
+}

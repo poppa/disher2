@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { addRecipeTag, saveRecipeDraft } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
-import { expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
+import { expectPageFits, expectTapTarget, phoneWidth, resize, switchFromSystemToDark } from './support/layout.ts';
 
 test('recipe tags reuse published spelling, keep draft names private, and combine with browse filters', async ({
   page, browser, request
@@ -65,7 +65,7 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await expect(filters.getByText('Category Café recipes › Baked pears', { exact: true })).toBeVisible();
     await expect(filters.getByText('Tag Café Dinner', { exact: true })).toBeVisible();
     await expect(publicPage.getByRole('searchbox')).toHaveValue('cake');
-    await publicPage.getByRole('combobox', { name: 'Theme' }).selectOption({ label: 'Dark' });
+    await switchFromSystemToDark(publicPage);
     await expect(results.getByText('No published recipes match your filters.')).toBeVisible();
     await expectPageFits(publicPage);
     await categories.click();

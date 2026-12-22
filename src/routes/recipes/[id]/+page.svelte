@@ -1,17 +1,17 @@
 <script lang="ts">
   import { recipeEngagementAnchor, recipeEngagementIntents } from '#lib/recipes/engagement.ts';
-  import { imageVariants, recipeImageHref, selectCoverImage } from '#lib/recipes/images.ts';
   import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts';
   import {
     defaultPromotionPriority, maximumPromotionPriority, minimumPromotionPriority, promotionAnchor, promotionIntents
   } from '#lib/recipes/promotions.ts';
+  import RecipeGallery from '#lib/recipes/RecipeGallery.svelte';
   import RatingSummary from '#lib/recipes/RatingSummary.svelte';
   import RatingPicker from '#lib/recipes/RatingPicker.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
   const recipe = $derived(data.recipe);
-  const cover = $derived(selectCoverImage(recipe.images));
+  const hasGallery = $derived(recipe.images.length > 0);
   const choices = $derived(data.personalChoices);
   const featured = $derived(data.promotion?.priority != null);
   const ungrouped = $derived(recipe.ingredients.filter(({ groupPosition }) => groupPosition === null));
@@ -37,7 +37,7 @@
 </svelte:head>
 
 <article class="form-panel">
-  <header class={{ 'with-cover': cover }}>
+  <header class={{ 'with-cover': hasGallery }}>
     <div>
       <p class="category">{recipe.categoryName}</p>
       <h1>{recipe.title}</h1>
@@ -70,20 +70,10 @@
       {/if}
     </div>
 
-    {#if cover}
-      <section aria-label="Recipe gallery">
-        <img class="recipe-hero" src={recipeImageHref(data.recipeId, cover.id, imageVariants.display)} alt={cover.altText} />
-        <ul class="gallery">
-          {#each recipe.images as image, index (image.id)}
-            <li>
-              <a href={recipeImageHref(data.recipeId, image.id, imageVariants.display)}
-                aria-label={image.altText ? `View ${image.altText}` : `View image ${index + 1}`}>
-                <img src={recipeImageHref(data.recipeId, image.id, imageVariants.thumbnail)} alt="" loading="lazy" />
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
+    {#if hasGallery}
+      {#key data.recipeId}
+        <RecipeGallery recipeId={data.recipeId} images={recipe.images} />
+      {/key}
     {/if}
   </header>
 
@@ -206,33 +196,6 @@
   li::marker {
     color: var(--color-primary);
     font-weight: bold;
-  }
-
-  .recipe-hero {
-    --cover-limit: min(60vh, 30rem);
-    display: block;
-    margin-inline: auto;
-    max-inline-size: 100%;
-    max-block-size: var(--cover-limit);
-    border-radius: var(--radius-control);
-  }
-
-  .gallery {
-    --gallery-thumbnail-width: 5rem;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-small);
-    padding: 0;
-    margin-block: var(--space-medium) 0;
-    list-style: none;
-  }
-
-  .gallery img {
-    inline-size: var(--gallery-thumbnail-width);
-    block-size: var(--gallery-thumbnail-width);
-    object-fit: cover;
-    border-radius: var(--radius-control);
   }
 
   .recipe-tags {

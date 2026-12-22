@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { openRecipeGallery, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
 import { bounds, coverRatio, expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
@@ -11,19 +11,21 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
   await description.fill('A recipe description still being edited.');
   const galleryPage = await openRecipeGallery(page);
 
-  await uploadRecipeImage(galleryPage, 'Red pears', 'red');
+  const landscape = { width: 1200, height: 600 };
+  await uploadRecipeImage(galleryPage, 'Red pears', 'red', landscape);
   const portrait = { width: 500, height: 1500 };
   await uploadRecipeImage(galleryPage, 'Green pears', 'green', portrait);
-  for (const stage of ['Peeled', 'Sliced', 'Poached']) {
+  for (const stage of ['Peeled', 'Sliced']) {
     await uploadRecipeImage(galleryPage, `${stage} pears`, 'gold');
   }
+  await uploadRecipeImage(galleryPage, '', 'orange');
   const second = galleryPage.getByRole('region', { name: 'Image 2' });
   await second.getByRole('button', { name: 'Set as cover' }).click();
   await expect(second.getByText('Cover image', { exact: true })).toBeVisible();
   const thumbnail = await second.getByRole('img', { name: 'Green pears' }).getAttribute('src');
   if (!thumbnail) throw new Error('Missing gallery thumbnail.');
 
-  const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const visitor = await browser.newContext({ hasTouch: true, storageState: { cookies: [], origins: [] } });
   try {
     const publicPage = await visitor.newPage();
     expect((await publicPage.request.get(thumbnail)).status()).toBe(404);
@@ -46,14 +48,45 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await resize(publicPage, phoneWidth);
     await expectPageFits(publicPage);
     const gallery = publicPage.getByRole('region', { name: 'Recipe gallery' });
-    const photos = gallery.getByRole('link');
+    const photos = gallery.getByRole('button');
+    const selected = gallery.getByRole('button', { pressed: true });
+    await expect(gallery.getByRole('link')).toHaveCount(0);
+    await expect(photos).toHaveCount(5);
+    await expect(photos.first()).toHaveAccessibleName('View Red pears');
+    await expect(photos.nth(1)).toHaveAccessibleName('View Green pears');
+    await expect(photos.last()).toHaveAccessibleName('View image 5');
+    await expect(selected).toHaveAccessibleName('View Green pears');
     await expectTapTarget(photos.first());
     expect((await bounds(photos.last())).y).toBeGreaterThan((await bounds(photos.first())).y);
-    const largerImage = await gallery.getByRole('link', { name: 'View Green pears' }).getAttribute('href');
+    const largerImage = await gallery.getByRole('img', { name: 'Green pears' }).getAttribute('src');
     if (!largerImage) throw new Error('Missing larger gallery image.');
     const response = await publicPage.request.get(largerImage);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/webp');
+
+    const firstPosition = await bounds(photos.first());
+    await photos.first().tap();
+    const red = await bounds(gallery.getByRole('img', { name: 'Red pears' }));
+    expect(red.width / red.height).toBeCloseTo(landscape.width / landscape.height);
+    await expect(selected).toHaveAccessibleName('View Red pears');
+    expect(await bounds(photos.first())).toEqual(firstPosition);
+    await expect(publicPage).toHaveURL(publicUrl);
+    await photos.first().press('Tab');
+    await expect(photos.nth(1)).toBeFocused();
+    await publicPage.keyboard.press('Enter');
+    await expect(selected).toHaveAccessibleName('View Green pears');
+    await expect(photos.nth(1)).toBeFocused();
+    await photos.nth(2).press('Space');
+    await expect(gallery.getByRole('img', { name: 'Peeled pears' })).toBeVisible();
+    await expect(photos.nth(2)).toBeFocused();
+    await expectPageFits(publicPage);
+    await photos.first().click();
+    await expect(selected).toHaveAccessibleName('View Red pears');
+    await publicPage.goBack();
+    await expect(publicPage).toHaveURL('/recipes');
+    await expect(crop).toHaveAttribute('src', thumbnail);
+    await publicPage.goto(publicUrl);
+    await expect(selected).toHaveAccessibleName('View Green pears');
 
     await galleryPage.reload();
     await second.getByRole('button', { name: 'Move image up' }).click();
@@ -64,6 +97,7 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await publicPage.reload();
     const remaining = await publicPage.getByRole('img', { name: 'Red pears' }).getAttribute('src');
     if (!remaining) throw new Error('Missing fallback cover.');
+    await expect(selected).toHaveAccessibleName('View Red pears');
     expect((await publicPage.request.get(largerImage)).status()).toBe(404);
 
     await page.goto(publicUrl);
@@ -75,4 +109,59 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await visitor.close();
     await galleryPage.close();
   }
+});
+
+test('only the latest photo choice can replace the main photo or report a loading error', async ({ page }) => {
+  const category = 'Gallery loading';
+  await addCategory(page, category);
+  await saveRecipeDraft(page, 'Pear compote', category);
+  const editor = await openRecipeGallery(page);
+  try {
+    for (const [name, color] of [['Whole', 'green'], ['Peeled', 'yellow'], ['Diced', 'white'], ['Cooked', 'gold']]) {
+      await uploadRecipeImage(editor, name, color);
+    }
+  } finally {
+    await editor.close();
+  }
+  await page.getByRole('button', { name: 'Publish recipe' }).click();
+  const gallery = page.getByRole('region', { name: 'Recipe gallery' });
+  const choice = (name: string) => gallery.getByRole('button', { name: `View ${name}` });
+  const error = gallery.getByRole('alert');
+
+  async function expectPhoto(name: string) {
+    await expect(gallery.getByRole('img')).toHaveAccessibleName(name);
+    await expect(gallery.getByRole('button', { pressed: true })).toHaveAccessibleName(`View ${name}`);
+  }
+
+  async function holdPhoto(name: string) {
+    const pending = Promise.withResolvers<Route>();
+    await page.route('**/images/*/display', route => pending.resolve(route), { times: 1 });
+    await choice(name).click();
+    return pending.promise;
+  }
+
+  await expectPhoto('Whole');
+  const late = await holdPhoto('Peeled');
+  await expectPhoto('Whole');
+  await choice('Diced').click();
+  await expectPhoto('Diced');
+  await late.continue();
+  await (await late.request().response())?.finished();
+  await expectPhoto('Diced');
+
+  const cancelled = await holdPhoto('Cooked');
+  await choice('Diced').click();
+  await cancelled.abort();
+  await cancelled.request().response();
+  await expectPhoto('Diced');
+  await expect(error).toHaveCount(0);
+
+  const failed = await holdPhoto('Whole');
+  await failed.abort();
+  await expect(error).toContainText('Try again');
+  await expectPhoto('Diced');
+  await expect(choice('Whole')).toBeFocused();
+  await choice('Whole').click();
+  await expectPhoto('Whole');
+  await expect(error).toHaveCount(0);
 });

@@ -213,7 +213,11 @@ test('Editors can manage a published gallery and lose access when the owner unpu
   if (!thumbnail) throw new Error('Missing Editor gallery thumbnail.');
 
   await owner.reload();
-  await expect(owner.getByRole('img', { name: 'Pears from the Editor' })).toBeVisible();
+  const publishedGallery = owner.getByRole('region', { name: 'Recipe gallery' });
+  await expect(publishedGallery.getByRole('img', { name: 'Pears from the Editor' })).toBeVisible();
+  await expect(publishedGallery.getByRole('list')).toHaveCount(0);
+  await expect(publishedGallery.getByRole('button')).toHaveCount(0);
+  await expect(publishedGallery.getByRole('link')).toHaveCount(0);
   await owner.getByRole('link', { name: 'Edit recipe' }).click();
   await owner.getByRole('button', { name: 'Unpublish recipe' }).click();
   await expect(owner.getByRole('status')).toHaveText('Recipe unpublished.');
