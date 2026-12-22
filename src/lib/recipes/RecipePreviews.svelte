@@ -1,18 +1,26 @@
 <script lang="ts">
-  import logo from '../../../graphics/logo-favicon.svg';
-  import { imageVariants, recipeImageHref } from '#lib/recipes/images.ts';
-  import { publicRecipeHref } from '#lib/recipes/links.ts';
-  import type { RecipePreview } from '#lib/server/recipes/published.ts';
+  import logo from '../../../graphics/logo-favicon.svg'
+  import { imageVariants, recipeImageHref } from '#lib/recipes/images.ts'
+  import { publicRecipeHref } from '#lib/recipes/links.ts'
+  import type { RecipePreview } from '#lib/server/recipes/published.ts'
 
-  let { recipes }: { recipes: RecipePreview[] } = $props();
+  let { recipes }: { recipes: RecipePreview[] } = $props()
 </script>
 
 <ul>
   {#each recipes as recipe (recipe.id)}
     <li>
       {#if recipe.coverImageId}
-        <img class="cover" src={recipeImageHref(recipe.id, recipe.coverImageId, imageVariants.thumbnail)}
-          alt={recipe.coverAltText ?? ''} loading="lazy" />
+        <img
+          class="cover"
+          src={recipeImageHref(
+            recipe.id,
+            recipe.coverImageId,
+            imageVariants.thumbnail,
+          )}
+          alt={recipe.coverAltText ?? ''}
+          loading="lazy"
+        />
       {:else}
         <div class="cover placeholder"><img src={logo} alt="" /></div>
       {/if}
@@ -35,11 +43,15 @@
   }
 
   @media (min-width: 40rem) {
-    ul { --columns: 2; }
+    ul {
+      --columns: 2;
+    }
   }
 
   @media (min-width: 64rem) {
-    ul { --columns: 3; }
+    ul {
+      --columns: 3;
+    }
   }
 
   li {
@@ -79,7 +91,8 @@
   a {
     --title-size: clamp(1.35rem, 2vw, 1.625rem);
     margin-block-start: var(--space-small);
-    font: bold var(--title-size) / var(--line-height-heading) var(--font-heading);
+    font: bold var(--title-size) / var(--line-height-heading)
+      var(--font-heading);
     text-decoration: none;
   }
 
@@ -95,7 +108,8 @@
     text-decoration: underline;
   }
 
-  a, .category {
+  a,
+  .category {
     padding-inline: var(--card-inset);
   }
 

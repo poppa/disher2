@@ -1,0 +1,8 @@
+.svelte-kit/
+.data/
+build/
+playwright-report/
+test-results/
+drizzle/
+package-lock.json
+*.md

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { recipeEditorHref } from '#lib/recipes/links.ts';
-  import type { PageProps } from './$types';
+  import { recipeEditorHref } from '#lib/recipes/links.ts'
+  import type { PageProps } from './$types'
 
-  let { data }: PageProps = $props();
+  let { data }: PageProps = $props()
 </script>
 
 <svelte:head>

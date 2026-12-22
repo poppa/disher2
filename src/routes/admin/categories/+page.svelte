@@ -1,11 +1,13 @@
 <script lang="ts">
-  import CategoryTree from '#lib/categories/CategoryTree.svelte';
-  import type { PageProps } from './$types';
+  import CategoryTree from '#lib/categories/CategoryTree.svelte'
+  import type { PageProps } from './$types'
 
-  let { data, form }: PageProps = $props();
-  const selected = $derived(data.selected);
-  const name = $derived(form?.details?.name ?? selected?.name ?? '');
-  const parentId = $derived((form?.details ? form.details.parentId : selected?.parentId) ?? '');
+  let { data, form }: PageProps = $props()
+  const selected = $derived(data.selected)
+  const name = $derived(form?.details?.name ?? selected?.name ?? '')
+  const parentId = $derived(
+    (form?.details ? form.details.parentId : selected?.parentId) ?? '',
+  )
 </script>
 
 <svelte:head>
@@ -15,7 +17,11 @@
 {#snippet categorySnapshot(category: NonNullable<typeof selected>)}
   <input type="hidden" name="id" value={category.id} />
   <input type="hidden" name="expectedName" value={category.name} />
-  <input type="hidden" name="expectedParentId" value={category.parentId ?? ''} />
+  <input
+    type="hidden"
+    name="expectedParentId"
+    value={category.parentId ?? ''}
+  />
 {/snippet}
 
 <section class="form-panel management" aria-labelledby="category-heading">
@@ -27,7 +33,11 @@
 
   {#if data.tree.length}
     <nav aria-label="Category tree">
-      <CategoryTree nodes={data.tree} selectedId={selected?.id} hrefFor={(id) => `?category=${id}`} />
+      <CategoryTree
+        nodes={data.tree}
+        selectedId={selected?.id}
+        hrefFor={(id) => `?category=${id}`}
+      />
     </nav>
   {:else}
     <p>Add the first category to start the tree.</p>
@@ -35,7 +45,9 @@
 
   <section class="category-editor" aria-labelledby="category-editor-heading">
     <header>
-      <h2 id="category-editor-heading">{selected ? 'Edit category' : 'New category'}</h2>
+      <h2 id="category-editor-heading">
+        {selected ? 'Edit category' : 'New category'}
+      </h2>
       {#if selected}
         <a href="/admin/categories">New category</a>
       {/if}
@@ -45,7 +57,10 @@
       <p class="error" role="alert">{form.message}</p>
     {/if}
 
-    <form method="POST" action={selected ? `?/update&category=${selected.id}` : '?/create'}>
+    <form
+      method="POST"
+      action={selected ? `?/update&category=${selected.id}` : '?/create'}
+    >
       {#if selected}
         {@render categorySnapshot(selected)}
       {/if}
@@ -55,14 +70,20 @@
       <select id="category-parent" name="parentId">
         <option value="" selected={parentId === ''}>Top level</option>
         {#each data.parents as parent (parent.id)}
-          <option value={parent.id} selected={parentId === parent.id}>{parent.label}</option>
+          <option value={parent.id} selected={parentId === parent.id}>
+            {parent.label}
+          </option>
         {/each}
       </select>
       <button>{selected ? 'Save category' : 'Add category'}</button>
     </form>
 
     {#if selected}
-      <form class="delete-category" method="POST" action={`?/delete&category=${selected.id}`}>
+      <form
+        class="delete-category"
+        method="POST"
+        action={`?/delete&category=${selected.id}`}
+      >
         {@render categorySnapshot(selected)}
         <button>Delete category</button>
       </form>

@@ -1,12 +1,17 @@
 <script lang="ts">
   import {
-    galleryActions, imageVariants, maxRecipeImages, recipeImageAccept, recipeImageHref, selectCoverImage
-  } from '#lib/recipes/images.ts';
-  import { recipeEditorHref } from '#lib/recipes/links.ts';
-  import type { PageProps } from './$types';
+    galleryActions,
+    imageVariants,
+    maxRecipeImages,
+    recipeImageAccept,
+    recipeImageHref,
+    selectCoverImage,
+  } from '#lib/recipes/images.ts'
+  import { recipeEditorHref } from '#lib/recipes/links.ts'
+  import type { PageProps } from './$types'
 
-  let { data, form }: PageProps = $props();
-  const cover = $derived(selectCoverImage(data.images));
+  let { data, form }: PageProps = $props()
+  const cover = $derived(selectCoverImage(data.images))
 </script>
 
 <svelte:head>
@@ -14,7 +19,9 @@
 </svelte:head>
 
 <section class="form-panel management" aria-labelledby="gallery-heading">
-  <a href={recipeEditorHref(data.recipeId, data.state)}>Back to recipe editor</a>
+  <a href={recipeEditorHref(data.recipeId, data.state)}>
+    Back to recipe editor
+  </a>
   <h1 id="gallery-heading">Manage images</h1>
   <p>{data.title || 'Untitled draft'}</p>
   {#if form?.message}<p class="error" role="alert">{form.message}</p>
@@ -23,7 +30,13 @@
   {#if data.images.length < maxRecipeImages}
     <form method="POST" enctype="multipart/form-data">
       <label for="upload-image">Upload image</label>
-      <input id="upload-image" type="file" name="image" accept={recipeImageAccept} required />
+      <input
+        id="upload-image"
+        type="file"
+        name="image"
+        accept={recipeImageAccept}
+        required
+      />
       <label for="upload-alt-text">Alt text (optional)</label>
       <input id="upload-alt-text" name="altText" />
       <button name="intent" value={galleryActions.upload}>Add image</button>
@@ -32,21 +45,42 @@
 
   {#each data.images as image, index (image.id)}
     <section class="gallery-entry" aria-label={`Image ${index + 1}`}>
-      <img src={recipeImageHref(data.recipeId, image.id, imageVariants.thumbnail)} alt={image.altText} />
+      <img
+        src={recipeImageHref(data.recipeId, image.id, imageVariants.thumbnail)}
+        alt={image.altText}
+      />
       {#if image.id === cover?.id}<p>Cover image</p>{/if}
       <form method="POST">
         <input type="hidden" name="imageId" value={image.id} />
         <input type="hidden" name="position" value={image.position} />
         <label for={`alt-${image.id}`}>Alt text</label>
         <input id={`alt-${image.id}`} name="altText" value={image.altText} />
-        <button name="intent" value={galleryActions.describe}>Save alt text</button>
+        <button name="intent" value={galleryActions.describe}>
+          Save alt text
+        </button>
         <div class="action-row">
           {#if !image.isCover}
-            <button name="intent" value={galleryActions.cover}>Set as cover</button>
+            <button name="intent" value={galleryActions.cover}>
+              Set as cover
+            </button>
           {/if}
-          <button name="intent" value={galleryActions.moveUp} disabled={index === 0}>Move image up</button>
-          <button name="intent" value={galleryActions.moveDown} disabled={index === data.images.length - 1}>Move image down</button>
-          <button name="intent" value={galleryActions.remove}>Remove image</button>
+          <button
+            name="intent"
+            value={galleryActions.moveUp}
+            disabled={index === 0}
+          >
+            Move image up
+          </button>
+          <button
+            name="intent"
+            value={galleryActions.moveDown}
+            disabled={index === data.images.length - 1}
+          >
+            Move image down
+          </button>
+          <button name="intent" value={galleryActions.remove}>
+            Remove image
+          </button>
         </div>
       </form>
     </section>

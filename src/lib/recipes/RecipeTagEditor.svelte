@@ -1,46 +1,68 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { maxRecipeTagLength, recipeTagKey, recipeTagName, recipeTags, type RecipeTag } from './tags.ts';
+  import { untrack } from 'svelte'
+  import {
+    maxRecipeTagLength,
+    recipeTagKey,
+    recipeTagName,
+    recipeTags,
+    type RecipeTag,
+  } from './tags.ts'
 
-  let { names }: { names: string[] } = $props();
-  let tags = $state(untrack(() => recipeTags(names)));
-  let input = $state('');
-  let inputField: HTMLInputElement;
-  let matches = $state<{ key: string; suggestions: RecipeTag[]; unavailable?: boolean }>();
-  const name = $derived(recipeTagName(input));
-  const key = $derived(recipeTagKey(input));
-  const suggestions = $derived(matches?.key === key ? matches.suggestions : []);
-  const hasExactMatch = $derived(suggestions.some((suggestion) => suggestion.key === key));
-  const alreadyAdded = $derived(tags.some((tag) => tag.key === key));
+  let { names }: { names: string[] } = $props()
+  let tags = $state(untrack(() => recipeTags(names)))
+  let input = $state('')
+  let inputField: HTMLInputElement
+  let matches = $state<{
+    key: string
+    suggestions: RecipeTag[]
+    unavailable?: boolean
+  }>()
+  const name = $derived(recipeTagName(input))
+  const key = $derived(recipeTagKey(input))
+  const suggestions = $derived(matches?.key === key ? matches.suggestions : [])
+  const hasExactMatch = $derived(
+    suggestions.some((suggestion) => suggestion.key === key),
+  )
+  const alreadyAdded = $derived(tags.some((tag) => tag.key === key))
 
   $effect(() => {
-    matches = undefined;
-    if (!key || alreadyAdded) return;
-    const request = new AbortController();
-    const lookupKey = key;
-    const query = new URLSearchParams({ q: name });
+    matches = undefined
+    if (!key || alreadyAdded) return
+    const request = new AbortController()
+    const lookupKey = key
+    const query = new URLSearchParams({ q: name })
     void fetch(`/recipe-tags/suggestions?${query}`, { signal: request.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error('Tag suggestions could not be loaded.');
-        const suggestions: RecipeTag[] = await response.json();
-        if (!request.signal.aborted) matches = { key: lookupKey, suggestions };
+        if (!response.ok)
+          throw new Error('Tag suggestions could not be loaded.')
+        const suggestions: RecipeTag[] = await response.json()
+        if (!request.signal.aborted) matches = { key: lookupKey, suggestions }
       })
       .catch(() => {
-        if (!request.signal.aborted) matches = { key: lookupKey, suggestions: [], unavailable: true };
-      });
-    return () => request.abort();
-  });
+        if (!request.signal.aborted)
+          matches = { key: lookupKey, suggestions: [], unavailable: true }
+      })
+    return () => request.abort()
+  })
 
   function add(tag: RecipeTag) {
-    if (!tags.some(({ key }) => key === tag.key)) tags.push(tag);
-    input = '';
-    inputField.focus();
+    if (!tags.some(({ key }) => key === tag.key)) tags.push(tag)
+    input = ''
+    inputField.focus()
   }
 </script>
 
 <label for="recipe-tag">Tag name</label>
-<input id="recipe-tag" bind:this={inputField} bind:value={input} maxlength={maxRecipeTagLength} autocomplete="off"
-  onkeydown={(event) => { if (event.key === 'Enter' && !event.isComposing) event.preventDefault(); }} />
+<input
+  id="recipe-tag"
+  bind:this={inputField}
+  bind:value={input}
+  maxlength={maxRecipeTagLength}
+  autocomplete="off"
+  onkeydown={(event) => {
+    if (event.key === 'Enter' && !event.isComposing) event.preventDefault()
+  }}
+/>
 
 {#if key && alreadyAdded}
   <p role="status">This tag is already added.</p>
@@ -49,7 +71,11 @@
     <ul class="tag-actions" aria-label="Suggested tags">
       {#each suggestions as suggestion (suggestion.key)}
         <li>
-          <button type="button" disabled={tags.some(({ key }) => key === suggestion.key)} onclick={() => add(suggestion)}>
+          <button
+            type="button"
+            disabled={tags.some(({ key }) => key === suggestion.key)}
+            onclick={() => add(suggestion)}
+          >
             Use {suggestion.name}
           </button>
         </li>
@@ -59,7 +85,9 @@
     <p role="status">Tag suggestions are unavailable.</p>
   {/if}
   {#if !hasExactMatch}
-    <button type="button" onclick={() => add({ key, name })}>Add “{name}”</button>
+    <button type="button" onclick={() => add({ key, name })}>
+      Add “{name}”
+    </button>
   {/if}
 {/if}
 
@@ -68,7 +96,9 @@
     {#each tags as tag, index (tag.key)}
       <li>
         <input type="hidden" name="tag" value={tag.name} />
-        <button type="button" onclick={() => tags.splice(index, 1)}>Remove {tag.name}</button>
+        <button type="button" onclick={() => tags.splice(index, 1)}>
+          Remove {tag.name}
+        </button>
       </li>
     {/each}
   </ul>
@@ -97,7 +127,8 @@
   }
 
   @media (width < 40rem) {
-    li, button {
+    li,
+    button {
       inline-size: 100%;
     }
   }

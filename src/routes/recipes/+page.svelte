@@ -1,11 +1,19 @@
 <script lang="ts">
-  import CategoryTree from '#lib/categories/CategoryTree.svelte';
-  import RecipePreviews from '#lib/recipes/RecipePreviews.svelte';
-  import { browseRecipesHref, publicRecipesPath, recipeBrowseParams } from '#lib/recipes/links.ts';
-  import type { PageProps } from './$types';
+  import CategoryTree from '#lib/categories/CategoryTree.svelte'
+  import RecipePreviews from '#lib/recipes/RecipePreviews.svelte'
+  import {
+    browseRecipesHref,
+    publicRecipesPath,
+    recipeBrowseParams,
+  } from '#lib/recipes/links.ts'
+  import type { PageProps } from './$types'
 
-  let { data }: PageProps = $props();
-  const filters = $derived({ search: data.search, tagKey: data.tagKey, categoryId: data.selectedCategory?.id });
+  let { data }: PageProps = $props()
+  const filters = $derived({
+    search: data.search,
+    tagKey: data.tagKey,
+    categoryId: data.selectedCategory?.id,
+  })
 </script>
 
 <svelte:head>
@@ -15,33 +23,64 @@
 <div data-sveltekit-preload-data="false">
   <h1>Browse recipes</h1>
 
-  <form method="GET" action={publicRecipesPath} role="search" aria-label="Recipe search">
+  <form
+    method="GET"
+    action={publicRecipesPath}
+    role="search"
+    aria-label="Recipe search"
+  >
     {#if data.selectedCategory}
-      <input type="hidden" name={recipeBrowseParams.category} value={data.selectedCategory.id} />
+      <input
+        type="hidden"
+        name={recipeBrowseParams.category}
+        value={data.selectedCategory.id}
+      />
     {/if}
     {#if data.tagKey}
       <input type="hidden" name={recipeBrowseParams.tag} value={data.tagKey} />
     {/if}
-    <input aria-label="Search by title" placeholder="Search by title" name={recipeBrowseParams.title}
-      type="search" value={data.search} />
+    <input
+      aria-label="Search by title"
+      placeholder="Search by title"
+      name={recipeBrowseParams.title}
+      type="search"
+      value={data.search}
+    />
     <button>Search</button>
   </form>
 
   {#if data.search || data.tagKey || data.selectedCategory}
     <ul class="filters" aria-label="Active filters">
       {#if data.search}
-        <li><a href={browseRecipesHref({ ...filters, search: undefined })}>Clear search</a></li>
+        <li>
+          <a href={browseRecipesHref({ ...filters, search: undefined })}>
+            Clear search
+          </a>
+        </li>
       {/if}
       {#if data.selectedCategory}
         <li>
           <span><strong>Category</strong> {data.selectedCategory.label}</span>
-          <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-label="Clear category filter">×</a>
+          <a
+            href={browseRecipesHref({ ...filters, categoryId: undefined })}
+            aria-label="Clear category filter"
+          >
+            ×
+          </a>
         </li>
       {/if}
       {#if data.tagKey}
         <li>
-          <span><strong>Tag</strong> {data.selectedTag?.name ?? data.tagKey}</span>
-          <a href={browseRecipesHref({ ...filters, tagKey: undefined })} aria-label="Clear tag filter">×</a>
+          <span>
+            <strong>Tag</strong>
+            {data.selectedTag?.name ?? data.tagKey}
+          </span>
+          <a
+            href={browseRecipesHref({ ...filters, tagKey: undefined })}
+            aria-label="Clear tag filter"
+          >
+            ×
+          </a>
         </li>
       {/if}
     </ul>
@@ -51,13 +90,17 @@
     <details>
       <summary>Categories</summary>
       <nav aria-label="Recipe categories">
-        <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-current={data.selectedCategory ? undefined : 'page'}>
+        <a
+          href={browseRecipesHref({ ...filters, categoryId: undefined })}
+          aria-current={data.selectedCategory ? undefined : 'page'}
+        >
           All categories
         </a>
         <CategoryTree
           nodes={data.tree}
           selectedId={data.selectedCategory?.id}
-          hrefFor={(categoryId) => browseRecipesHref({ ...filters, categoryId })}
+          hrefFor={(categoryId) =>
+            browseRecipesHref({ ...filters, categoryId })}
         />
       </nav>
     </details>
@@ -133,7 +176,8 @@
     margin-block-start: var(--space-small);
   }
 
-  summary, nav > a[aria-current='page'] {
+  summary,
+  nav > a[aria-current='page'] {
     font-weight: var(--weight-emphasis);
   }
 

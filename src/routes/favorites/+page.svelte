@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { publicRecipeHref } from '#lib/recipes/links.ts';
-  import type { PageProps } from './$types';
+  import { publicRecipeHref } from '#lib/recipes/links.ts'
+  import type { PageProps } from './$types'
 
-  let { data }: PageProps = $props();
+  let { data }: PageProps = $props()
 </script>
 
 <svelte:head>
@@ -14,7 +14,11 @@
   {#if data.recipes.length}
     <ul>
       {#each data.recipes as recipe (recipe.id)}
-        <li><a href={publicRecipeHref(recipe.slug ?? recipe.id)}>{recipe.title}</a></li>
+        <li>
+          <a href={publicRecipeHref(recipe.slug ?? recipe.id)}>
+            {recipe.title}
+          </a>
+        </li>
       {/each}
     </ul>
   {:else}

@@ -201,6 +201,7 @@ Long content wraps without horizontal page scrolling. Body text needs at least 4
 | --- | --- |
 | Application | One full-stack SvelteKit app in TypeScript, using SvelteKit’s Node adapter. |
 | Runtime and dependencies | Node.js LTS and npm with a checked-in lockfile. |
+| Formatting and linting | Prettier with the Svelte plugin formats the code. ESLint checks JavaScript, TypeScript, and Svelte. |
 | Data | PostgreSQL with Drizzle and versioned SQL migrations checked into Git. |
 | Authentication | Better Auth handles email-link signup, sign-in, and sessions. Accounts and sessions live in the app’s database. |
 | Email | Mailpit captures sign-in emails locally. Resend is the delivery provider for future real email, using a verified sending domain. |
@@ -231,11 +232,23 @@ Editors can open someone else’s published recipe from **Browse recipes** and s
 
 To run the Node adapter build, stop the dev server and run `npm run build` followed by `npm start`.
 
+### Formatting and linting
+
+Use the project’s local Prettier installation for format on save, including `.svelte` files. Enable ESLint diagnostics for TypeScript and Svelte. The repository provides both configurations, so you can keep your personal editor settings for other projects.
+
+Prettier uses two spaces, an 80-column print width, single quotes, trailing commas, and semicolons only where required. See [`.prettierrc`](.prettierrc) for the shared settings.
+
+Run `npm run format` to format the project or `npx prettier --write src/app.css` to format a single file. The formatter skips Markdown, the npm lockfile, migrations, and generated output.
+
 ### Checks
+
+Run `npm run format:check` to check formatting without writing files, `npm run lint` for ESLint, and `npm run check` for Svelte and TypeScript diagnostics.
 
 Run the browser tests with PostgreSQL and Mailpit running. Use `npm run test:e2e` to create, migrate, and remove a disposable database on the configured PostgreSQL instance. Sign-in emails for uniquely addressed test accounts appear in Mailpit.
 
 ```sh
+npm run format:check
+npm run lint
 npm run check
 npm test
 PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium --only-shell

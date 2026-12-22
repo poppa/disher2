@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { assignableRoles, isAssignableRole, roleLabels } from '#lib/roles.ts';
-  import type { PageProps } from './$types';
+  import { assignableRoles, isAssignableRole, roleLabels } from '#lib/roles.ts'
+  import type { PageProps } from './$types'
 
-  let { form }: PageProps = $props();
-  const account = $derived(form?.account);
+  let { form }: PageProps = $props()
+  const account = $derived(form?.account)
 </script>
 
 <svelte:head>
@@ -20,7 +20,13 @@
 
   <form method="POST" action="?/findAccount">
     <label for="account-email">Account email</label>
-    <input id="account-email" name="email" type="email" required value={form?.email ?? ''} />
+    <input
+      id="account-email"
+      name="email"
+      type="email"
+      required
+      value={form?.email ?? ''}
+    />
     <button>Find account</button>
   </form>
 
@@ -38,9 +44,17 @@
           <input type="hidden" name="accountId" value={account.id} />
           <label for="role">Role</label>
           <select id="role" name="role" required>
-            <option value="" disabled selected={!isAssignableRole(account.role)}>Choose a role</option>
+            <option
+              value=""
+              disabled
+              selected={!isAssignableRole(account.role)}
+            >
+              Choose a role
+            </option>
             {#each assignableRoles as role (role)}
-              <option value={role} selected={account.role === role}>{roleLabels[role]}</option>
+              <option value={role} selected={account.role === role}>
+                {roleLabels[role]}
+              </option>
             {/each}
           </select>
           <button>Assign role</button>

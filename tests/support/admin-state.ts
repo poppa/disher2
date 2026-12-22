@@ -1,1 +1,1 @@
-export const adminStorageState = 'test-results/.auth/admin.json';
+export const adminStorageState = 'test-results/.auth/admin.json'

@@ -1,18 +1,29 @@
 <script lang="ts">
-  import { recipeStates, type RecipeForm } from './draft.ts';
-  import { recipeGalleryHref } from './images.ts';
-  import { publicRecipeHref, recipeEditorHref } from './links.ts';
-  import RecipeEditor from './RecipeEditor.svelte';
-  import type { loadRecipeEditor } from '#lib/server/recipes/editor.ts';
+  import { recipeStates, type RecipeForm } from './draft.ts'
+  import { recipeGalleryHref } from './images.ts'
+  import { publicRecipeHref, recipeEditorHref } from './links.ts'
+  import RecipeEditor from './RecipeEditor.svelte'
+  import type { loadRecipeEditor } from '#lib/server/recipes/editor.ts'
 
-  let { data, form, notice }: {
-    data: Awaited<ReturnType<typeof loadRecipeEditor>>;
-    form?: { message: string; values: RecipeForm; revision: number | null; stale: boolean } | null;
-    notice?: string;
-  } = $props();
+  let {
+    data,
+    form,
+    notice,
+  }: {
+    data: Awaited<ReturnType<typeof loadRecipeEditor>>
+    form?: {
+      message: string
+      values: RecipeForm
+      revision: number | null
+      stale: boolean
+    } | null
+    notice?: string
+  } = $props()
 
-  const isDraft = $derived(data.state === recipeStates.draft);
-  const heading = $derived(isDraft ? (data.id ? 'Edit draft' : 'New draft') : 'Edit recipe');
+  const isDraft = $derived(data.state === recipeStates.draft)
+  const heading = $derived(
+    isDraft ? (data.id ? 'Edit draft' : 'New draft') : 'Edit recipe',
+  )
 </script>
 
 <svelte:head>
@@ -22,13 +33,25 @@
 <section class="form-panel management" aria-labelledby="editor-heading">
   <nav aria-label="Recipe navigation">
     {#if data.canManageRecipe}
-      <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>
+      <a href="/recipes/drafts">
+        {isDraft ? 'Back to drafts' : 'Back to recipes'}
+      </a>
     {/if}
     {#if !isDraft && data.id}
-      <a href={publicRecipeHref(data.slug ?? data.id)} data-sveltekit-preload-data="false">View published recipe</a>
+      <a
+        href={publicRecipeHref(data.slug ?? data.id)}
+        data-sveltekit-preload-data="false"
+      >
+        View published recipe
+      </a>
     {/if}
     {#if data.id}
-      <a href={recipeGalleryHref(data.id)} target="_blank" rel="noopener" aria-label="Manage images (opens in a new tab)">
+      <a
+        href={recipeGalleryHref(data.id)}
+        target="_blank"
+        rel="noopener"
+        aria-label="Manage images (opens in a new tab)"
+      >
         Manage images
       </a>
     {/if}

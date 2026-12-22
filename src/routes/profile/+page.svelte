@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { profilePath } from '#lib/navigation.ts';
-  import { favoritesPath } from '#lib/recipes/links.ts';
-  import { roleLabels } from '#lib/roles.ts';
-  import type { PageProps } from './$types';
+  import { profilePath } from '#lib/navigation.ts'
+  import { favoritesPath } from '#lib/recipes/links.ts'
+  import { roleLabels } from '#lib/roles.ts'
+  import type { PageProps } from './$types'
 
-  let { data, form }: PageProps = $props();
-  const showAccount = $derived(data.signedInEmail && !data.linkFailed && !form);
+  let { data, form }: PageProps = $props()
+  const showAccount = $derived(data.signedInEmail && !data.linkFailed && !form)
 </script>
 
 <svelte:head>
@@ -33,26 +33,40 @@
   {:else if form?.sent}
     <h1 id="account-heading">Check your inbox</h1>
     <p>
-      {data.mailpitInbox ? 'The local Mailpit inbox has a sign-in link for' : 'We sent a sign-in link to'}
+      {data.mailpitInbox
+        ? 'The local Mailpit inbox has a sign-in link for'
+        : 'We sent a sign-in link to'}
       <strong>{form.email}</strong>.
     </p>
     <div class="confirmation-links">
       {#if data.mailpitInbox}
         <a href={data.mailpitInbox}>Open Mailpit inbox</a>
       {/if}
-      <a href={profilePath}>{data.signedInEmail ? 'Back to profile' : 'Use a different email address'}</a>
+      <a href={profilePath}>
+        {data.signedInEmail
+          ? 'Back to profile'
+          : 'Use a different email address'}
+      </a>
     </div>
   {:else}
     <h1 id="account-heading">Sign in to Disher</h1>
     <p>We’ll email you a link to create an account or sign in.</p>
     {#if form?.message || data.linkFailed}
       <p class="error" role="alert">
-        {form?.message ?? 'This link is no longer available. Request a new one below.'}
+        {form?.message ??
+          'This link is no longer available. Request a new one below.'}
       </p>
     {/if}
     <form method="POST" action="?/signIn">
       <label for="email">Email address</label>
-      <input id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} />
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        value={form?.email ?? ''}
+      />
       <button>Send sign-in link</button>
     </form>
   {/if}

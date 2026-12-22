@@ -1,33 +1,61 @@
 <script lang="ts">
-  import { recipeEngagementAnchor, recipeEngagementIntents } from '#lib/recipes/engagement.ts';
-  import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts';
   import {
-    defaultPromotionPriority, maximumPromotionPriority, minimumPromotionPriority, promotionAnchor, promotionIntents
-  } from '#lib/recipes/promotions.ts';
-  import RecipeGallery from '#lib/recipes/RecipeGallery.svelte';
-  import RatingSummary from '#lib/recipes/RatingSummary.svelte';
-  import RatingPicker from '#lib/recipes/RatingPicker.svelte';
-  import type { PageProps } from './$types';
+    recipeEngagementAnchor,
+    recipeEngagementIntents,
+  } from '#lib/recipes/engagement.ts'
+  import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts'
+  import {
+    defaultPromotionPriority,
+    maximumPromotionPriority,
+    minimumPromotionPriority,
+    promotionAnchor,
+    promotionIntents,
+  } from '#lib/recipes/promotions.ts'
+  import RecipeGallery from '#lib/recipes/RecipeGallery.svelte'
+  import RatingSummary from '#lib/recipes/RatingSummary.svelte'
+  import RatingPicker from '#lib/recipes/RatingPicker.svelte'
+  import type { PageProps } from './$types'
 
-  let { data, form }: PageProps = $props();
-  const recipe = $derived(data.recipe);
-  const hasGallery = $derived(recipe.images.length > 0);
-  const choices = $derived(data.personalChoices);
-  const featured = $derived(data.promotion?.priority != null);
-  const ungrouped = $derived(recipe.ingredients.filter(({ groupPosition }) => groupPosition === null));
-  const groups = $derived(recipe.ingredientGroups.map((name, position) => ({
-    name, position, ingredients: recipe.ingredients.filter(({ groupPosition }) => groupPosition === position)
-  })).filter(({ name, ingredients }) => name && ingredients.length));
+  let { data, form }: PageProps = $props()
+  const recipe = $derived(data.recipe)
+  const hasGallery = $derived(recipe.images.length > 0)
+  const choices = $derived(data.personalChoices)
+  const featured = $derived(data.promotion?.priority != null)
+  const ungrouped = $derived(
+    recipe.ingredients.filter(({ groupPosition }) => groupPosition === null),
+  )
+  const groups = $derived(
+    recipe.ingredientGroups
+      .map((name, position) => ({
+        name,
+        position,
+        ingredients: recipe.ingredients.filter(
+          ({ groupPosition }) => groupPosition === position,
+        ),
+      }))
+      .filter(({ name, ingredients }) => name && ingredients.length),
+  )
 
-  function ingredientText({ name, kind, amount, unit }: typeof recipe.ingredients[number]) {
-    return kind === 'qualitative' ? `${name} ${amount}` : [amount, unit, name].filter(Boolean).join(' ');
+  function ingredientText({
+    name,
+    kind,
+    amount,
+    unit,
+  }: (typeof recipe.ingredients)[number]) {
+    return kind === 'qualitative'
+      ? `${name} ${amount}`
+      : [amount, unit, name].filter(Boolean).join(' ')
   }
 </script>
 
 {#snippet ingredientList(ingredients: typeof recipe.ingredients)}
   <ul>
-    {#each ingredients as ingredient}
-      <li class="recipe-text">{ingredientText(ingredient)}{ingredient.annotation ? ` (${ingredient.annotation})` : ''}</li>
+    {#each ingredients as ingredient, position (position)}
+      <li class="recipe-text">
+        {ingredientText(ingredient)}{ingredient.annotation
+          ? ` (${ingredient.annotation})`
+          : ''}
+      </li>
     {/each}
   </ul>
 {/snippet}
@@ -43,7 +71,9 @@
       <h1>{recipe.title}</h1>
       <RatingSummary summary={recipe.ratingSummary} />
       {#if data.editHref}
-        <a href={data.editHref} data-sveltekit-preload-data="false">Edit recipe</a>
+        <a href={data.editHref} data-sveltekit-preload-data="false">
+          Edit recipe
+        </a>
       {/if}
       {#if recipe.description}
         <p class="recipe-text">{recipe.description}</p>
@@ -51,20 +81,31 @@
       {#if recipe.tags.length}
         <ul class="recipe-tags" aria-label="Recipe tags">
           {#each recipe.tags as tag (tag.key)}
-            <li><a href={browseRecipesHref({ tagKey: tag.key })}>{tag.name}</a></li>
+            <li>
+              <a href={browseRecipesHref({ tagKey: tag.key })}>{tag.name}</a>
+            </li>
           {/each}
         </ul>
       {/if}
       {#if recipe.yield || recipe.prepMinutes !== null || recipe.cookMinutes !== null}
         <dl>
           {#if recipe.yield}
-            <div><dt>Yield</dt><dd>{recipe.yield}</dd></div>
+            <div>
+              <dt>Yield</dt>
+              <dd>{recipe.yield}</dd>
+            </div>
           {/if}
           {#if recipe.prepMinutes !== null}
-            <div><dt>Prep time</dt><dd>{recipe.prepMinutes} min</dd></div>
+            <div>
+              <dt>Prep time</dt>
+              <dd>{recipe.prepMinutes} min</dd>
+            </div>
           {/if}
           {#if recipe.cookMinutes !== null}
-            <div><dt>Cook time</dt><dd>{recipe.cookMinutes} min</dd></div>
+            <div>
+              <dt>Cook time</dt>
+              <dd>{recipe.cookMinutes} min</dd>
+            </div>
           {/if}
         </dl>
       {/if}
@@ -90,7 +131,7 @@
     <section aria-labelledby="steps-heading">
       <h2 id="steps-heading">Preparation steps</h2>
       <ol>
-        {#each recipe.steps as step}
+        {#each recipe.steps as step, position (position)}
           <li class="recipe-text">{step}</li>
         {/each}
       </ol>
@@ -107,33 +148,68 @@
             <RatingPicker saved={choices.rating} />
           {/key}
           <div class="action-row">
-            <button name="intent" value={recipeEngagementIntents.saveRating}>Save rating</button>
+            <button name="intent" value={recipeEngagementIntents.saveRating}>
+              Save rating
+            </button>
             {#if choices.rating !== null}
-              <button name="intent" value={recipeEngagementIntents.removeRating} formnovalidate>Remove rating</button>
+              <button
+                name="intent"
+                value={recipeEngagementIntents.removeRating}
+                formnovalidate
+              >
+                Remove rating
+              </button>
             {/if}
           </div>
         </form>
         <form class="action-row favorite-actions" method="POST">
-          <button name="intent" value={choices.favorite ? recipeEngagementIntents.unfavorite : recipeEngagementIntents.favorite}>
+          <button
+            name="intent"
+            value={choices.favorite
+              ? recipeEngagementIntents.unfavorite
+              : recipeEngagementIntents.favorite}
+          >
             {choices.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
           </button>
-          <a href={favoritesPath} data-sveltekit-preload-data="false">View Favorites</a>
+          <a href={favoritesPath} data-sveltekit-preload-data="false">
+            View Favorites
+          </a>
         </form>
       </section>
 
       {#if data.promotion}
         <section id={promotionAnchor} aria-labelledby="promotion-heading">
-          <h2 id="promotion-heading">{featured ? 'Featured on the landing page' : 'Feature on the landing page'}</h2>
-          {#if form?.promotionError}<p class="error" role="alert">{form.promotionError}</p>{/if}
+          <h2 id="promotion-heading">
+            {featured
+              ? 'Featured on the landing page'
+              : 'Feature on the landing page'}
+          </h2>
+          {#if form?.promotionError}<p class="error" role="alert">
+              {form.promotionError}
+            </p>{/if}
           <form method="POST">
             <label for="promotion-priority">Promotion priority</label>
-            <input id="promotion-priority" name="priority" type="number" required
-              min={minimumPromotionPriority} max={maximumPromotionPriority}
-              value={data.promotion.priority ?? defaultPromotionPriority} />
+            <input
+              id="promotion-priority"
+              name="priority"
+              type="number"
+              required
+              min={minimumPromotionPriority}
+              max={maximumPromotionPriority}
+              value={data.promotion.priority ?? defaultPromotionPriority}
+            />
             <div class="action-row">
-              <button name="intent" value={promotionIntents.save}>{featured ? 'Update priority' : 'Promote recipe'}</button>
+              <button name="intent" value={promotionIntents.save}>
+                {featured ? 'Update priority' : 'Promote recipe'}
+              </button>
               {#if featured}
-                <button name="intent" value={promotionIntents.remove} formnovalidate>Remove promotion</button>
+                <button
+                  name="intent"
+                  value={promotionIntents.remove}
+                  formnovalidate
+                >
+                  Remove promotion
+                </button>
               {/if}
             </div>
           </form>
@@ -149,13 +225,17 @@
     --reading-gap: clamp(1.5rem, 4vw, 3.5rem);
   }
 
-  article, .with-cover, .instructions, .reader-actions {
+  article,
+  .with-cover,
+  .instructions,
+  .reader-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--reading-gap);
   }
 
-  .instructions, .reader-actions {
+  .instructions,
+  .reader-actions {
     padding-block-start: var(--reading-gap);
     border-block-start: var(--border-width) solid var(--color-divider);
   }
@@ -174,7 +254,8 @@
       grid-template-columns: var(--ingredient-column) var(--steps-column);
     }
 
-    .reader-actions, .with-cover {
+    .reader-actions,
+    .with-cover {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -233,7 +314,8 @@
     margin-block: var(--space-medium) 0;
   }
 
-  ul, ol {
+  ul,
+  ol {
     margin-block: var(--space-small) 0;
     padding-inline-start: var(--space-large);
   }

@@ -1,18 +1,25 @@
 <script lang="ts">
-  import type { CategoryNode } from '#lib/server/categories/tree.ts';
+  import type { CategoryNode } from '#lib/server/categories/tree.ts'
 
-  let { nodes, hrefFor, selectedId }: {
-    nodes: readonly CategoryNode[];
-    hrefFor: (id: string) => string;
-    selectedId?: string;
-  } = $props();
+  let {
+    nodes,
+    hrefFor,
+    selectedId,
+  }: {
+    nodes: readonly CategoryNode[]
+    hrefFor: (id: string) => string
+    selectedId?: string
+  } = $props()
 </script>
 
 {#snippet categoryList(branches: readonly CategoryNode[])}
   <ul>
     {#each branches as node (node.id)}
       <li>
-        <a href={hrefFor(node.id)} aria-current={selectedId === node.id ? 'page' : undefined}>
+        <a
+          href={hrefFor(node.id)}
+          aria-current={selectedId === node.id ? 'page' : undefined}
+        >
           {node.name}
         </a>
         {#if node.children.length}

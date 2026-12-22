@@ -1,9 +1,9 @@
 <script lang="ts">
-  import LandingPageHero from '#lib/recipes/LandingPageHero.svelte';
-  import RecipePreviews from '#lib/recipes/RecipePreviews.svelte';
-  import type { PageProps } from './$types';
+  import LandingPageHero from '#lib/recipes/LandingPageHero.svelte'
+  import RecipePreviews from '#lib/recipes/RecipePreviews.svelte'
+  import type { PageProps } from './$types'
 
-  let { data }: PageProps = $props();
+  let { data }: PageProps = $props()
 </script>
 
 <svelte:head>
@@ -22,7 +22,9 @@
   {/if}
   {#if data.latest.length}
     <section aria-labelledby="latest-heading">
-      <svelte:element this={data.hero ? 'h2' : 'h1'} id="latest-heading">Latest recipes</svelte:element>
+      <svelte:element this={data.hero ? 'h2' : 'h1'} id="latest-heading">
+        Latest recipes
+      </svelte:element>
       <RecipePreviews recipes={data.latest} />
     </section>
   {:else if !data.hero}
@@ -40,6 +42,7 @@
   section :global(#latest-heading),
   #featured-heading {
     margin-block: 0 var(--space-large);
-    font: var(--font-size-heading) / var(--line-height-heading) var(--font-heading);
+    font: var(--font-size-heading) / var(--line-height-heading)
+      var(--font-heading);
   }
 </style>

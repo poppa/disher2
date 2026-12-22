@@ -1,2 +1,2 @@
-export const homePath = '/';
-export const profilePath = '/profile';
+export const homePath = '/'
+export const profilePath = '/profile'

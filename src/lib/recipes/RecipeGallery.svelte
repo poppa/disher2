@@ -1,24 +1,28 @@
 <script lang="ts">
-  import type { RecipeImage } from '#lib/server/recipes/gallery.ts';
-  import { imageVariants, recipeImageHref, selectCoverImage } from './images.ts';
+  import type { RecipeImage } from '#lib/server/recipes/gallery.ts'
+  import { imageVariants, recipeImageHref, selectCoverImage } from './images.ts'
 
-  let { recipeId, images }: { recipeId: string; images: RecipeImage[] } = $props();
-  let mainPhoto = $derived(selectCoverImage(images));
-  let pendingId = $state<string | null>(null);
-  let loadFailed = $state(false);
-  const hasThumbnails = $derived(images.length > 1);
+  let { recipeId, images }: { recipeId: string; images: RecipeImage[] } =
+    $props()
+  let mainPhoto = $derived(selectCoverImage(images))
+  let pendingId = $state<string | null>(null)
+  let loadFailed = $state(false)
+  const hasThumbnails = $derived(images.length > 1)
 
   function choosePhoto(image: RecipeImage) {
-    loadFailed = false;
-    pendingId = image.id === mainPhoto.id ? null : image.id;
+    loadFailed = false
+    pendingId = image.id === mainPhoto.id ? null : image.id
   }
 
-  function finishLoading(image: RecipeImage, event: Event & { currentTarget: Element }) {
+  function finishLoading(
+    image: RecipeImage,
+    event: Event & { currentTarget: Element },
+  ) {
     // Reselecting a photo can leave an earlier request with the same ID in flight.
-    if (pendingId !== image.id || !event.currentTarget.isConnected) return;
-    pendingId = null;
-    loadFailed = event.type === 'error';
-    if (!loadFailed) mainPhoto = image;
+    if (pendingId !== image.id || !event.currentTarget.isConnected) return
+    pendingId = null
+    loadFailed = event.type === 'error'
+    if (!loadFailed) mainPhoto = image
   }
 </script>
 
@@ -27,9 +31,14 @@
     <!-- Reveal the same image that finished loading so the browser only requests it once. -->
     {#each images as image (image.id)}
       {#if image.id === mainPhoto.id || image.id === pendingId}
-        <img class="main-photo" hidden={image.id !== mainPhoto.id}
-          onload={(event) => finishLoading(image, event)} onerror={(event) => finishLoading(image, event)}
-          src={recipeImageHref(recipeId, image.id, imageVariants.display)} alt={image.altText} />
+        <img
+          class="main-photo"
+          hidden={image.id !== mainPhoto.id}
+          onload={(event) => finishLoading(image, event)}
+          onerror={(event) => finishLoading(image, event)}
+          src={recipeImageHref(recipeId, image.id, imageVariants.display)}
+          alt={image.altText}
+        />
       {/if}
     {/each}
   </div>
@@ -37,10 +46,19 @@
     <ul>
       {#each images as image, index (image.id)}
         <li>
-          <button type="button" aria-pressed={image.id === mainPhoto.id}
-            aria-label={image.altText ? `View ${image.altText}` : `View image ${index + 1}`}
-            onclick={() => choosePhoto(image)}>
-            <img src={recipeImageHref(recipeId, image.id, imageVariants.thumbnail)} alt="" loading="lazy" />
+          <button
+            type="button"
+            aria-pressed={image.id === mainPhoto.id}
+            aria-label={image.altText
+              ? `View ${image.altText}`
+              : `View image ${index + 1}`}
+            onclick={() => choosePhoto(image)}
+          >
+            <img
+              src={recipeImageHref(recipeId, image.id, imageVariants.thumbnail)}
+              alt=""
+              loading="lazy"
+            />
           </button>
         </li>
       {/each}
@@ -109,7 +127,7 @@
     border-color: var(--color-border);
   }
 
-  button[aria-pressed="true"] {
+  button[aria-pressed='true'] {
     border-color: var(--color-primary);
   }
 
@@ -118,6 +136,8 @@
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
-    border-radius: calc(var(--radius-control) - var(--selection-width) - var(--thumbnail-inset));
+    border-radius: calc(
+      var(--radius-control) - var(--selection-width) - var(--thumbnail-inset)
+    );
   }
 </style>

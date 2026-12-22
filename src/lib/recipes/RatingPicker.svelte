@@ -1,24 +1,31 @@
 <script lang="ts">
-  import { ratingMaximum, ratingMinimum, recipeRatingOptions } from './ratings.ts';
-  import RatingStars from './RatingStars.svelte';
+  import {
+    ratingMaximum,
+    ratingMinimum,
+    recipeRatingOptions,
+  } from './ratings.ts'
+  import RatingStars from './RatingStars.svelte'
 
-  let { saved }: { saved: number | null } = $props();
-  let selected = $derived(saved);
-  let preview = $state<number | null>(null);
-  const displayed = $derived(preview ?? selected);
+  let { saved }: { saved: number | null } = $props()
+  let selected = $derived(saved)
+  let preview = $state<number | null>(null)
+  const displayed = $derived(preview ?? selected)
 
   function previewRating(event: PointerEvent, score: number) {
-    if (event.pointerType === 'touch' || event.buttons !== 0) return;
-    preview = score === selected ? null : score;
+    if (event.pointerType === 'touch' || event.buttons !== 0) return
+    preview = score === selected ? null : score
   }
 
   function preventWrap(event: KeyboardEvent, score: number) {
-    const previous = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
-    const next = event.key === 'ArrowRight' || event.key === 'ArrowDown';
-    if ((score === ratingMinimum && previous) || (score === ratingMaximum && next)) {
-      event.preventDefault();
-      preview = null;
-      selected = score;
+    const previous = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+    const next = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+    if (
+      (score === ratingMinimum && previous) ||
+      (score === ratingMaximum && next)
+    ) {
+      event.preventDefault()
+      preview = null
+      selected = score
     }
   }
 </script>
@@ -34,12 +41,18 @@
     <RatingStars score={displayed} />
     <div class="choices">
       {#each recipeRatingOptions as score (score)}
-        <input type="radio" name="rating" value={score} aria-label={`${score} out of ${ratingMaximum}`}
+        <input
+          type="radio"
+          name="rating"
+          value={score}
+          aria-label={`${score} out of ${ratingMaximum}`}
           onpointermove={(event) => previewRating(event, score)}
-          onpointerleave={() => preview = null}
+          onpointerleave={() => (preview = null)}
           onkeydown={(event) => preventWrap(event, score)}
-          oninput={() => preview = null}
-          bind:group={selected} required />
+          oninput={() => (preview = null)}
+          bind:group={selected}
+          required
+        />
       {/each}
     </div>
   </div>
@@ -52,7 +65,11 @@
       Unsaved
     {/if}
     {#if saved !== null}
-      <span>{selected === saved && preview === null ? 'Saved' : `Saved ${saved} / ${ratingMaximum}`}</span>
+      <span>
+        {selected === saved && preview === null
+          ? 'Saved'
+          : `Saved ${saved} / ${ratingMaximum}`}
+      </span>
     {/if}
   </div>
 </fieldset>
@@ -70,7 +87,8 @@
     font-weight: var(--weight-emphasis);
   }
 
-  legend span, .feedback {
+  legend span,
+  .feedback {
     color: var(--color-muted);
     font-variant-numeric: tabular-nums;
   }
