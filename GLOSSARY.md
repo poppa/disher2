@@ -52,6 +52,10 @@ A private **Recipe** that can be edited before publication.
 
 A **Recipe** that anyone can view, including a **Visitor**.
 
+**First publication**
+
+The moment a **Recipe** first becomes public. It stays the same through edits and republication.
+
 **Unpublish**
 
 Return a **Published recipe** to **Draft**.
@@ -88,6 +92,24 @@ The ordered collection of images attached to a **Recipe**.
 
 The image from the **Recipe gallery** used for both the listing thumbnail and the main image on the recipe page.
 
+## Landing page
+
+**Promotion**
+
+An editorial selection of a **Published recipe** for the landing page’s **Featured recipes** section.
+
+**Promotion priority**
+
+The value that ranks a **Promotion** among other promotions. Higher values come first.
+
+**Featured recipes**
+
+All **Published recipes** with an active **Promotion**, in order of **Promotion priority**.
+
+**Latest recipes**
+
+The most recent **Published recipes** by **First publication**, excluding those in **Featured recipes**.
+
 ## People
 
 **Recipe owner**
@@ -104,7 +126,7 @@ The signed-in recipe contributor role.
 
 **Editor**
 
-The contributor role that can also edit other people’s **Published recipes**.
+The contributor role that can also edit other people’s **Published recipes** and manage **Promotions**.
 
 **Admin**
 

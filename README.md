@@ -23,6 +23,35 @@ Admins can create, rename, and reorganize categories. An Admin can delete a cate
 
 Visitors can open published recipes, browse the recipe list and categories, and search by title. A recipe keeps the same public link when its title changes or when it is unpublished and later republished. The link shows the recipe to visitors only while it is published.
 
+## Planned landing page and profile
+
+### Navigation and sign-in
+
+The public landing page at `/` will open for visitors and signed-in accounts alike. The Disher logo links home. The header includes **Browse recipes** for the full catalog at `/recipes` and a link to `/profile` labeled **Sign in** for visitors or **Profile** for signed-in accounts.
+
+The current sign-in and account page moves to `/profile`. Visitors can request an email link there. Successful sign-in links open the account view, and failed links return to the sign-in form with an error. Both views use `/profile`. Signed-out visitors opening **Favorites** also go to `/profile`. Signing out returns to `/`.
+
+### Landing page listings
+
+1. **Featured recipes** shows every promoted recipe, highest priority first. For equal priorities, the recipe first published more recently comes first.
+2. **Latest recipes** shows up to 10 other published recipes, newest first by first publication. Exclude featured recipes before taking the first 10.
+
+Both sections break ties in first publication time alphabetically by title. Each entry uses the same linked title, category, and optional cover thumbnail as **Browse recipes**. Hide empty sections. When there are no published recipes, show “No published recipes yet.”
+
+### First publication
+
+Record when a recipe first goes public. Edits, promotion changes, unpublishing, and republication preserve that time. A draft stays off the landing page until it is published.
+
+Disher currently records only the last saved time. During the upgrade, use that time once to estimate first publication for existing published recipes and drafts that retain a public slug from an earlier publication. A draft with no evidence of past publication gets its first publication time when it goes live.
+
+### Managing promotions
+
+Only Editors and Admins can promote a published recipe, including their own. They can change the priority or remove a promotion created by any Editor or Admin. These controls are on the published recipe page and save independently of recipe edits.
+
+Each recipe can have one active promotion. Priority is a whole number from 1 to 100 and defaults to 1. Only Editors and Admins see the number. **Remove promotion** ends the promotion, and the recipe becomes eligible for **Latest recipes** again.
+
+A promotion stays active until someone removes it or the recipe is unpublished. Republishing restores eligibility for **Latest recipes** at the original first publication time. An Editor or Admin must promote the recipe again for it to appear in **Featured recipes**.
+
 ## Recipe links, images, and ingredient groups
 
 ### Recipe slugs
