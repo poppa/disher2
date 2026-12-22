@@ -109,6 +109,49 @@ Anyone can sign up as a User. Signup and sign-in use a link sent by email. Admin
 
 The long-term goal is to let authors select an ingredient from a shared list, enter a custom ingredient name, or save a custom ingredient to the shared list for reuse.
 
+## Layout and themes
+
+These are the design targets for all pages, including sign-in, recipe editing and Admin tools.
+
+### Brand and palette
+
+The header uses the two-tone symbol from [the favicon](graphics/logo-favicon.svg) in both themes. The outer mark uses Disher’s primary magenta (`#B43F97`) and the inner circle uses pink (`#E770AB`). The **Disher** wordmark uses the theme’s main text color. Use Georgia for headings and the system sans-serif font for body text and controls.
+
+![Light and dark palettes side by side, showing the Disher mark, recipe text, links and primary buttons. The table gives the colors for each role.](docs/palette.svg)
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Page background | Warm paper `#FFF9F5` | Deep plum `#1B141D` |
+| Cards and form panels | White `#FFFFFF` | Plum `#2A202C` |
+| Main text | Ink `#281E28` | Soft white `#FFF7F8` |
+| Secondary text | `#695766` | `#CDBDCB` |
+| Links and focus rings | Herb green `#216951` | Mint `#9CDEC0` |
+| Primary button | Magenta `#B43F97` | Pink `#E770AB` |
+| Primary button text | White `#FFFFFF` | Ink `#281E28` |
+
+### Theme and navigation
+
+Everyone can choose **System**, **Light** or **Dark** in the header. **System** is the default and follows device changes immediately. Remember the choice in the current browser across visits, sign-ins and sign-outs. Apply the theme before the page first appears.
+
+On phones, place the brand and theme selector on the first row. The second row holds **Browse recipes** and either **Sign in** or **Profile**. Keep all controls visible and use one row when they fit.
+
+### Responsive layout
+
+Center the page within a maximum width of `75rem`. Use the same grid for **Featured recipes**, **Latest recipes** and **Browse recipes**, keeping the existing order within each section.
+
+| Viewport width | Cards per row | Recipe instructions |
+| --- | --- | --- |
+| Mobile, below `40rem` | 1 | Ingredients above steps |
+| Tablet, from `40rem` to below `64rem` | 2 | Ingredients above steps |
+| Desktop, `64rem` and wider | 3 | Ingredients on the left, steps on the right |
+
+- **Recipe cards** show a 4:3 crop of the cover above the linked title and category. When a recipe has no photo, use a subtle two-tone Disher symbol on a plain background in the same space.
+- **Browse recipes** keeps title search and active filters visible above the cards. The category tree expands and collapses there.
+- **Recipe pages** show the whole cover image within a height limit. Gallery thumbnails wrap onto additional rows below it. Omit the photo area when there are no images.
+- **Favorites**, draft and management lists stay compact. Keep sign-in and profile panels narrow. Give recipe editing and Admin forms more room, stacking fields and actions on phones.
+
+Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels.
+
 ## Technical stack
 
 | Area | Choice |

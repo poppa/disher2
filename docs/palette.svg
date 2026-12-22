@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="920" height="280" viewBox="0 0 920 280" role="img" aria-labelledby="title description">
+  <title id="title">Disher in light and dark mode</title>
+  <desc id="description">The same recipe on warm paper and deep plum. Links change from herb green
+    to mint. Primary buttons pair white text with magenta and dark ink with pink.</desc>
+  <style>
+    .magenta, .light .button { fill: #B43F97; }
+    .pink, .dark .button { fill: #E770AB; }
+    .light .page { fill: #FFF9F5; }
+    .light .surface, .light .button-text { fill: #FFFFFF; }
+    .light .ink, .dark .button-text { fill: #281E28; }
+    .light .secondary { fill: #695766; }
+    .light .link { fill: #216951; }
+    .dark .page { fill: #1B141D; }
+    .dark .surface { fill: #2A202C; }
+    .dark .ink { fill: #FFF7F8; }
+    .dark .secondary { fill: #CDBDCB; }
+    .dark .link { fill: #9CDEC0; }
+  </style>
+  <defs>
+    <!-- Keep the mark from graphics/logo-favicon.svg inline for standalone rendering. -->
+    <g id="brand">
+      <g transform="translate(30 22) scale(.17)" class="magenta">
+        <path d="M149.6,166.2c-10.7,18.6-29.5,31.2-50.8,33.8h1.2c17.4,0,34.5-4.5,49.6-13.2V166.2z"/>
+        <path d="M90.6,64.5c24.4,0,46.9,13.1,59.1,34.3V13.2C101.9-14.6,40.7,1.6,12.9,49.3c-27.4,47.1-12,107.5,34.6,135.8
+          c-29-23.8-33.3-66.7-9.5-95.7C50.9,73.6,70.2,64.5,90.6,64.5z"/>
+        <path d="M163.6,22.8v154.3C206.2,142,212.3,79,177.2,36.4C173.1,31.5,168.6,26.9,163.6,22.8z"/>
+        <circle class="pink" cx="90.6" cy="132.5" r="55"/>
+      </g>
+      <text x="74" y="47" font-size="24" font-weight="bold">Disher</text>
+    </g>
+    <g id="recipe">
+      <text x="52" y="149" font-family="Georgia, serif" font-size="28" font-weight="bold">Beetroot tartar</text>
+    </g>
+    <g id="browse">
+      <text x="52" y="185" text-decoration="underline">Browse recipes</text>
+    </g>
+    <g id="edit">
+      <text x="350" y="149" text-anchor="middle" font-weight="bold">Edit recipe</text>
+    </g>
+    <rect id="swatch" y="236" width="60" height="20" rx="5"/>
+  </defs>
+  <g font-family="system-ui, sans-serif" font-size="16">
+    <g class="light">
+      <rect class="page" width="460" height="280"/>
+      <use class="ink" xlink:href="#brand"/>
+      <text class="secondary" x="430" y="45" text-anchor="end">Light</text>
+      <rect class="surface" x="30" y="78" width="400" height="134" rx="14"/>
+      <text class="secondary" x="52" y="114">Starter</text>
+      <use class="ink" xlink:href="#recipe"/>
+      <use class="link" xlink:href="#browse"/>
+      <rect class="button" x="292" y="121" width="116" height="44" rx="8"/>
+      <use class="button-text" xlink:href="#edit"/>
+      <use class="magenta" xlink:href="#swatch" x="30"/>
+      <use class="pink" xlink:href="#swatch" x="98"/>
+      <use class="link" xlink:href="#swatch" x="166"/>
+      <use class="ink" xlink:href="#swatch" x="234"/>
+      <use class="secondary" xlink:href="#swatch" x="302"/>
+      <use class="surface" xlink:href="#swatch" x="370"/>
+    </g>
+    <g class="dark" transform="translate(460 0)">
+      <rect class="page" width="460" height="280"/>
+      <use class="ink" xlink:href="#brand"/>
+      <text class="secondary" x="430" y="45" text-anchor="end">Dark</text>
+      <rect class="surface" x="30" y="78" width="400" height="134" rx="14"/>
+      <text class="secondary" x="52" y="114">Starter</text>
+      <use class="ink" xlink:href="#recipe"/>
+      <use class="link" xlink:href="#browse"/>
+      <rect class="button" x="292" y="121" width="116" height="44" rx="8"/>
+      <use class="button-text" xlink:href="#edit"/>
+      <use class="magenta" xlink:href="#swatch" x="30"/>
+      <use class="pink" xlink:href="#swatch" x="98"/>
+      <use class="link" xlink:href="#swatch" x="166"/>
+      <use class="ink" xlink:href="#swatch" x="234"/>
+      <use class="secondary" xlink:href="#swatch" x="302"/>
+      <use class="surface" xlink:href="#swatch" x="370"/>
+    </g>
+  </g>
+</svg>
