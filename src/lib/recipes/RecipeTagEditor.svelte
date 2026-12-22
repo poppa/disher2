@@ -95,4 +95,10 @@
   button:hover {
     background: var(--color-background);
   }
+
+  @media (width < 40rem) {
+    li, button {
+      inline-size: 100%;
+    }
+  }
 </style>

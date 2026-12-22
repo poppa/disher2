@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { saveRecipeDraft } from './support/recipes.ts';
+import { bounds, desktopBreakpoint, expectPageFits, phoneWidth, resize, tabletWidth } from './support/layout.ts';
 
 test('ingredient groups publish in author order and removing a group keeps its ingredients', async ({ page }) => {
   await addCategory(page, 'Grouped ingredients');
@@ -28,6 +29,20 @@ test('ingredient groups publish in author order and removing a group keeps its i
   await page.getByRole('button', { name: 'Publish recipe' }).click();
 
   const ingredients = page.getByRole('region', { name: 'Ingredients', exact: true });
+  const steps = page.getByRole('region', { name: 'Preparation steps' });
+  await expect(page.getByRole('article').getByRole('img')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Recipe gallery' })).toHaveCount(0);
+  for (const width of [phoneWidth, tabletWidth, desktopBreakpoint - 1, desktopBreakpoint]) {
+    await resize(page, width);
+    const list = await bounds(ingredients);
+    const method = await bounds(steps);
+    if (width < desktopBreakpoint) expect(method.y).toBeGreaterThanOrEqual(list.y + list.height);
+    else {
+      expect(method.x).toBeGreaterThanOrEqual(list.x + list.width);
+      expect(method.y).toBe(list.y);
+    }
+    await expectPageFits(page);
+  }
   await expect(ingredients.getByRole('heading', { level: 3 })).toHaveText(['Filling', 'Dough']);
   await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Sugar', '1 Butter (at room temperature)', '1 Flour']);
 

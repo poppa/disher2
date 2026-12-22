@@ -13,7 +13,7 @@
   <title>Manage images · Disher</title>
 </svelte:head>
 
-<section class="form-panel" aria-labelledby="gallery-heading">
+<section class="form-panel management" aria-labelledby="gallery-heading">
   <a href={recipeEditorHref(data.recipeId, data.state)}>Back to recipe editor</a>
   <h1 id="gallery-heading">Manage images</h1>
   <p>{data.title || 'Untitled draft'}</p>
@@ -77,8 +77,10 @@
     gap: var(--space-small);
   }
 
-  .gallery-actions button {
-    inline-size: auto;
+  @media (min-width: 40rem) {
+    .gallery-actions button {
+      inline-size: auto;
+    }
   }
 
 </style>

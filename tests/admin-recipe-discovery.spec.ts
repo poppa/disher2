@@ -69,6 +69,8 @@ test('a Visitor can browse a category and its descendants without seeing drafts'
 
   await publicPage.goto('/recipes');
   const categories = publicPage.getByRole('navigation', { name: 'Recipe categories' });
+  await expect(categories).toBeHidden();
+  await publicPage.getByText('Categories', { exact: true }).click();
   await expect(categories).toBeVisible();
   const results = publicPage.getByRole('region', { name: 'Published recipes' });
   const titles = results.getByRole('link');

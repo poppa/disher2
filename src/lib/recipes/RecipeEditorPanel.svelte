@@ -19,7 +19,7 @@
   <title>{heading} · Disher</title>
 </svelte:head>
 
-<section class="form-panel" aria-labelledby="editor-heading">
+<section class="form-panel management" aria-labelledby="editor-heading">
   <nav aria-label="Recipe navigation">
     {#if data.canManageRecipe}
       <a href="/recipes/drafts">{isDraft ? 'Back to drafts' : 'Back to recipes'}</a>

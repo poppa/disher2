@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { addRecipeTag, saveRecipeDraft } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
+import { expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
 
 test('recipe tags reuse published spelling, keep draft names private, and combine with browse filters', async ({
   page, browser, request
@@ -49,11 +50,25 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await publicPage.getByRole('link', { name: 'Café Dinner', exact: true }).click();
     const results = publicPage.getByRole('region', { name: 'Published recipes' });
     await expect(results.getByRole('link')).toHaveText(['Café pear cake', 'Café pear tart']);
-    await publicPage.getByRole('link', { name: 'Café recipes', exact: true }).click();
+    await resize(publicPage, phoneWidth);
+    const categories = publicPage.getByText('Categories', { exact: true });
+    await expectTapTarget(categories);
+    await categories.press('Enter');
+    await publicPage.getByRole('link', { name: 'Baked pears', exact: true }).click();
     await expect(results.getByRole('link')).toHaveText(['Café pear tart']);
     await publicPage.getByRole('searchbox', { name: 'Search by title' }).fill('cake');
     await publicPage.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(results.getByText('No published recipes match your filters.')).toBeVisible();
+    await categories.press('Space');
+    await expect(publicPage.getByRole('navigation', { name: 'Recipe categories' })).toBeHidden();
+    const filters = publicPage.getByRole('list', { name: 'Active filters' });
+    await expect(filters.getByText('Baked pears', { exact: true })).toBeVisible();
+    await expect(filters.getByText('Café Dinner', { exact: true })).toBeVisible();
+    await expect(publicPage.getByRole('searchbox')).toHaveValue('cake');
+    await publicPage.getByRole('combobox', { name: 'Theme' }).selectOption({ label: 'Dark' });
+    await expect(results.getByText('No published recipes match your filters.')).toBeVisible();
+    await expectPageFits(publicPage);
+    await categories.click();
     await publicPage.getByRole('link', { name: 'All categories', exact: true }).click();
     await expect(results.getByRole('link')).toHaveText(['Café pear cake']);
 

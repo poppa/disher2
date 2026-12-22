@@ -12,45 +12,55 @@
   <title>Browse recipes · Disher</title>
 </svelte:head>
 
-<div class="form-panel" data-sveltekit-preload-data="false">
+<div data-sveltekit-preload-data="false">
   <h1>Browse recipes</h1>
 
-  {#if data.tagKey}
-    <p>
-      {#if data.selectedTag}<strong>Tag</strong> {data.selectedTag.name}{/if}
-      <a href={browseRecipesHref({ ...filters, tagKey: undefined })}>Clear tag filter</a>
-    </p>
-  {/if}
-
-  <form class="recipe-search" method="GET" action={publicRecipesPath} role="search" aria-label="Recipe search">
+  <form method="GET" action={publicRecipesPath} role="search" aria-label="Recipe search">
     {#if data.selectedCategory}
       <input type="hidden" name={recipeBrowseParams.category} value={data.selectedCategory.id} />
     {/if}
     {#if data.tagKey}
       <input type="hidden" name={recipeBrowseParams.tag} value={data.tagKey} />
     {/if}
-    <label for="recipe-search">Search by title</label>
-    <div class="search-fields">
-      <input id="recipe-search" name={recipeBrowseParams.title} type="search" value={data.search} />
-      <button>Search</button>
-    </div>
-    {#if data.search}
-      <a href={browseRecipesHref({ ...filters, search: undefined })}>Clear search</a>
-    {/if}
+    <input aria-label="Search by title" placeholder="Search by title" name={recipeBrowseParams.title}
+      type="search" value={data.search} />
+    <button>Search</button>
   </form>
 
+  {#if data.search || data.tagKey || data.selectedCategory}
+    <ul class="filters" aria-label="Active filters">
+      {#if data.search}
+        <li><a href={browseRecipesHref({ ...filters, search: undefined })}>Clear search</a></li>
+      {/if}
+      {#if data.selectedCategory}
+        <li>
+          <span>{data.selectedCategory.name}</span>
+          <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-label="Clear category filter">×</a>
+        </li>
+      {/if}
+      {#if data.tagKey}
+        <li>
+          <span>{data.selectedTag?.name ?? data.tagKey}</span>
+          <a href={browseRecipesHref({ ...filters, tagKey: undefined })} aria-label="Clear tag filter">×</a>
+        </li>
+      {/if}
+    </ul>
+  {/if}
+
   {#if data.tree.length}
-    <nav class="categories" aria-label="Recipe categories">
-      <h2>Categories</h2>
-      <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-current={data.selectedCategory ? undefined : 'page'}>
-        All categories
-      </a>
-      <CategoryTree
-        nodes={data.tree}
-        selectedId={data.selectedCategory?.id}
-        hrefFor={(categoryId) => browseRecipesHref({ ...filters, categoryId })}
-      />
-    </nav>
+    <details>
+      <summary>Categories</summary>
+      <nav aria-label="Recipe categories">
+        <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-current={data.selectedCategory ? undefined : 'page'}>
+          All categories
+        </a>
+        <CategoryTree
+          nodes={data.tree}
+          selectedId={data.selectedCategory?.id}
+          hrefFor={(categoryId) => browseRecipesHref({ ...filters, categoryId })}
+        />
+      </nav>
+    </details>
   {/if}
 
   <section class="results" aria-labelledby="results-heading">
@@ -70,28 +80,79 @@
 </div>
 
 <style>
-  .results,
-  .recipe-search,
-  .categories {
-    margin-block-start: var(--space-large);
+  h1 {
+    margin: 0;
+    font-size: var(--font-size-heading);
   }
 
-  .search-fields {
+  form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-small);
+    margin-block-start: var(--space-large);
   }
 
-  .recipe-search a {
-    justify-self: start;
+  button {
+    padding-inline: var(--space-large);
   }
 
-  .categories > a[aria-current='page'] {
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+    list-style: none;
+    padding: 0;
+    margin-block: var(--space-medium) 0;
+  }
+
+  .filters li {
+    display: flex;
+    align-items: center;
+    padding-inline-start: var(--space-medium);
+    border: var(--border-width) solid var(--color-divider);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+
+  .filters a {
+    flex-shrink: 0;
+    justify-content: center;
+  }
+
+  .filters a:only-child {
+    padding-inline-end: var(--space-medium);
+  }
+
+  .filters span + a {
+    font-size: var(--font-size-recipe-section);
+    text-decoration: none;
+  }
+
+  details {
+    margin-block-start: var(--space-small);
+  }
+
+  summary, nav > a[aria-current='page'] {
     font-weight: var(--weight-emphasis);
   }
 
+  summary {
+    inline-size: fit-content;
+    color: var(--color-accent);
+  }
+
+  nav {
+    padding: var(--space-medium);
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-divider);
+    border-radius: var(--radius-panel);
+  }
+
+  .results {
+    margin-block-start: var(--space-large);
+  }
+
   h2 {
-    margin-block: 0 var(--space-small);
-    font-size: var(--font-size-recipe-section);
+    margin-block: 0 var(--space-medium);
   }
 </style>

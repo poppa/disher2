@@ -111,7 +111,7 @@ The long-term goal is to let authors select an ingredient from a shared list, en
 
 ## Layout and themes
 
-These are the design targets for all pages, including sign-in, recipe editing and Admin tools.
+The same themes and responsive layout rules apply to all pages, including sign-in, recipe editing and Admin tools.
 
 ### Brand and palette
 
@@ -131,7 +131,7 @@ The header uses the two-tone symbol from [the favicon](graphics/logo-favicon.svg
 
 ### Theme and navigation
 
-Everyone can choose **System**, **Light** or **Dark** in the header. **System** is the default and follows device changes immediately. Remember the choice in the current browser across visits, sign-ins and sign-outs. Apply the theme before the page first appears.
+Everyone can choose **System**, **Light** or **Dark** in the header. **System** is the default and follows device changes immediately. A browser cookie remembers the choice for one year across visits, sign-ins and sign-outs. Disher uses it to render the selected theme before the page first appears.
 
 On phones, place the brand and theme selector on the first row. The second row holds **Browse recipes** and either **Sign in** or **Profile**. Keep all controls visible and use one row when they fit.
 

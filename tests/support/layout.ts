@@ -1,0 +1,31 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export const phoneWidth = 390;
+export const tabletWidth = 768;
+export const desktopWidth = 1440;
+export const tabletBreakpoint = 640;
+export const desktopBreakpoint = 1024;
+const viewportHeight = 900;
+const minimumTarget = 44;
+
+export async function resize(page: Page, width: number) {
+  await page.setViewportSize({ width, height: viewportHeight });
+}
+
+export async function bounds(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`Missing bounds for ${locator}`);
+  return box;
+}
+
+export async function expectTapTarget(locator: Locator) {
+  const box = await bounds(locator);
+  expect(box.height).toBeGreaterThanOrEqual(minimumTarget);
+  expect(box.width).toBeGreaterThanOrEqual(minimumTarget);
+}
+
+export async function expectPageFits(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, page.url()).toBe(0);
+}

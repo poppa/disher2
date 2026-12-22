@@ -18,7 +18,7 @@
   <input type="hidden" name="expectedParentId" value={category.parentId ?? ''} />
 {/snippet}
 
-<section class="form-panel" aria-labelledby="category-heading">
+<section class="form-panel management" aria-labelledby="category-heading">
   <h1 id="category-heading">Manage categories</h1>
 
   {#if data.notice && !form?.message}

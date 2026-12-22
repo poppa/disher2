@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { openRecipeGallery, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
+import { bounds, expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
 
 test('a saved recipe gallery supplies its cover and follows publication visibility', async ({ page, browser }) => {
   const category = 'Gallery recipes';
@@ -11,7 +12,11 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
   const galleryPage = await openRecipeGallery(page);
 
   await uploadRecipeImage(galleryPage, 'Red pears', 'red');
-  await uploadRecipeImage(galleryPage, 'Green pears', 'green');
+  const portrait = { width: 500, height: 1500 };
+  await uploadRecipeImage(galleryPage, 'Green pears', 'green', portrait);
+  for (const stage of ['Peeled', 'Sliced', 'Poached']) {
+    await uploadRecipeImage(galleryPage, `${stage} pears`, 'gold');
+  }
   const second = galleryPage.getByRole('region', { name: 'Image 2' });
   await second.getByRole('button', { name: 'Set as cover' }).click();
   await expect(second.getByText('Cover image', { exact: true })).toBeVisible();
@@ -31,8 +36,15 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     const card = publicPage.getByRole('listitem').filter({ has: publicPage.getByRole('link', { name: 'Gallery pears' }) });
     await expect(card.getByRole('img', { name: 'Green pears' })).toHaveAttribute('src', thumbnail);
     await card.getByRole('link', { name: 'Gallery pears' }).click();
-    await expect(publicPage.getByRole('img', { name: 'Green pears' })).toBeVisible();
+    const hero = await bounds(publicPage.getByRole('article').getByRole('img', { name: 'Green pears' }));
+    expect(hero.height).toBeLessThan(publicPage.viewportSize()!.height);
+    expect(hero.width / hero.height).toBeCloseTo(portrait.width / portrait.height);
+    await resize(publicPage, phoneWidth);
+    await expectPageFits(publicPage);
     const gallery = publicPage.getByRole('region', { name: 'Recipe gallery' });
+    const photos = gallery.getByRole('link');
+    await expectTapTarget(photos.first());
+    expect((await bounds(photos.last())).y).toBeGreaterThan((await bounds(photos.first())).y);
     const largerImage = await gallery.getByRole('link', { name: 'View Green pears' }).getAttribute('href');
     if (!largerImage) throw new Error('Missing larger gallery image.');
     const response = await publicPage.request.get(largerImage);

@@ -9,7 +9,7 @@
   <title>Disher</title>
 </svelte:head>
 
-<div class="form-panel" data-sveltekit-preload-data="false">
+<div data-sveltekit-preload-data="false">
   {#if data.featured.length}
     <section aria-labelledby="featured-heading">
       <h1 id="featured-heading">Featured recipes</h1>
@@ -28,12 +28,12 @@
 
 <style>
   section + section {
-    margin-block-start: var(--space-large);
+    margin-block-start: var(--space-section);
   }
 
   section :global(#latest-heading),
   #featured-heading {
-    margin-block: 0 var(--space-medium);
+    margin-block: 0 var(--space-large);
     font: var(--font-size-heading) / var(--line-height-heading) var(--font-heading);
   }
 </style>

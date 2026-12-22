@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
+import { bounds, desktopBreakpoint, expectPageFits, expectTapTarget, phoneWidth, resize, tabletBreakpoint } from './support/layout.ts';
 import { openRecipeGallery, promoteRecipe, publishRecipe, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
 
 test('Featured orders promotions by priority and leaves ten other places in Latest', async ({ page, browser }) => {
@@ -33,7 +34,30 @@ test('Featured orders promotions by priority and leaves ten other places in Late
     await expect(cakes).toHaveText(['Autumn apple cake', 'Autumn plum cake', 'Autumn pear cake']);
     await expect(latest.getByRole('link')).toHaveCount(10);
     await expect(latest.getByRole('link', { name: /^Autumn/ })).toHaveCount(0);
-    await expect(featured.getByRole('img', { name: 'Plum cake slice' })).toBeVisible();
+    const cover = featured.getByRole('img', { name: 'Plum cake slice' });
+    const coverRatio = 4 / 3;
+    for (const [width, columns] of [
+      [phoneWidth, 1], [tabletBreakpoint - 1, 1], [tabletBreakpoint, 2],
+      [desktopBreakpoint - 1, 2], [desktopBreakpoint, 3]
+    ]) {
+      await resize(visitor, width);
+      await expectPageFits(visitor);
+      for (const section of [featured, latest]) {
+        const cards = section.getByRole('listitem');
+        const firstRow = await cards.evaluateAll(items => {
+          const tops = items.map(item => item.getBoundingClientRect().top);
+          return tops.filter(top => top === tops[0]).length;
+        });
+        expect(firstRow).toBe(columns);
+      }
+      const photo = await bounds(cover);
+      expect(photo.width / photo.height).toBeCloseTo(coverRatio);
+      await expectTapTarget(cakes.first());
+      const apple = await bounds(cakes.first());
+      const plum = await bounds(cakes.nth(1));
+      const cards = featured.getByRole('listitem');
+      expect(apple.y - (await bounds(cards.first())).y).toBeCloseTo(plum.y - (await bounds(cards.nth(1))).y, 0);
+    }
     await cakes.filter({ hasText: 'plum' }).click();
     await expect(visitor).toHaveURL(newest);
     await expect(visitor.getByLabel('Promotion priority')).toHaveCount(0);

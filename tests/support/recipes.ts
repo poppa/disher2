@@ -9,8 +9,8 @@ export async function openRecipeGallery(page: Page) {
   return gallery;
 }
 
-export async function uploadRecipeImage(page: Page, description: string, background: string) {
-  const buffer = await sharp({ create: { width: 40, height: 30, channels: 3, background } }).png().toBuffer();
+export async function uploadRecipeImage(page: Page, description: string, background: string, size = { width: 40, height: 30 }) {
+  const buffer = await sharp({ create: { ...size, channels: 3, background } }).png().toBuffer();
   await page.getByLabel('Upload image').setInputFiles({ name: 'recipe.png', mimeType: 'image/png', buffer });
   await page.getByLabel('Alt text (optional)').fill(description);
   await page.getByRole('button', { name: 'Add image', exact: true }).click();

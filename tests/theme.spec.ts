@@ -1,0 +1,132 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { signInFromForm } from './support/sign-in.ts';
+import { bounds, desktopWidth, expectPageFits, expectTapTarget, phoneWidth, resize, tabletWidth } from './support/layout.ts';
+
+const lightPage = 'rgb(255, 249, 245)';
+const darkPage = 'rgb(27, 20, 29)';
+
+// Relative luminance of the opaque sRGB colors rendered by the browser.
+function luminance(rgb: string) {
+  const [red, green, blue] = rgb.match(/\d+/g)!.map(channel => {
+    const value = Number(channel) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+}
+
+function contrast(first: string, second: string) {
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+test('a direct visit paints the saved theme before client scripts run', async ({ browser, page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Theme' }).selectOption({ label: 'Dark' });
+  const initialPage = await browser.newPage({
+    colorScheme: 'light', javaScriptEnabled: false, storageState: await page.context().storageState()
+  });
+  try {
+    await initialPage.goto('/recipes');
+    await expect(initialPage.locator('html')).toHaveCSS('background-color', darkPage);
+    await expect(initialPage.getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
+  } finally {
+    await initialPage.close();
+  }
+});
+
+test('the header keeps navigation visible and the theme selector keyboard accessible in both palettes', async ({ page }) => {
+  const pageWidthLimit = 1200;
+  const home = page.getByRole('link', { name: 'Disher', exact: true });
+  const theme = page.getByRole('combobox', { name: 'Theme' });
+  const browse = page.getByRole('link', { name: 'Browse recipes' });
+  const signIn = page.getByRole('link', { name: 'Sign in', exact: true });
+  await page.goto('/profile');
+  for (const width of [phoneWidth, tabletWidth, desktopWidth]) {
+    await resize(page, width);
+    for (const target of [home, theme, browse, signIn]) await expectTapTarget(target);
+    const brand = await bounds(home);
+    const selector = await bounds(theme);
+    const navigation = await bounds(browse);
+    expect(Math.abs(brand.y - selector.y)).toBeLessThan(brand.height);
+    expect((await bounds(signIn)).y).toBe(navigation.y);
+    if (width === phoneWidth) expect(navigation.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+    else expect(Math.abs(brand.y - navigation.y)).toBeLessThan(brand.height);
+    expect((await bounds(page.getByRole('main'))).width).toBeLessThanOrEqual(pageWidthLimit);
+    await expectPageFits(page);
+  }
+  await page.keyboard.press('Tab');
+  await expect(home).toBeFocused();
+  for (const target of [browse, signIn, theme]) {
+    await page.keyboard.press('Tab');
+    await expect(target).toBeFocused();
+  }
+  const submit = page.getByRole('button', { name: 'Send sign-in link' });
+  const textContrast = 4.5;
+  const controlContrast = 3;
+  for (const [choice, focus, button, label] of [
+    ['system', 'rgb(33, 105, 81)', 'rgb(180, 63, 151)', 'rgb(255, 255, 255)'],
+    ['dark', 'rgb(156, 222, 192)', 'rgb(231, 112, 171)', 'rgb(40, 30, 40)']
+  ]) {
+    if (choice === 'dark') await theme.press('d');
+    await expect(theme).toHaveValue(choice);
+    await expect(theme).toHaveCSS('outline-style', 'solid');
+    await expect(theme).toHaveCSS('outline-color', focus);
+    await expect(submit).toHaveCSS('background-color', button);
+    await expect(submit).toHaveCSS('color', label);
+    const background = await page.locator('html').evaluate(node => getComputedStyle(node).backgroundColor);
+    const link = await browse.evaluate(node => getComputedStyle(node).color);
+    const field = await page.getByLabel('Email address').evaluate(node => {
+      const { color, backgroundColor, borderTopColor } = getComputedStyle(node);
+      return { color, backgroundColor, borderTopColor };
+    });
+    expect(contrast(link, background)).toBeGreaterThanOrEqual(textContrast);
+    expect(contrast(button, label)).toBeGreaterThanOrEqual(textContrast);
+    expect(contrast(field.color, field.backgroundColor)).toBeGreaterThanOrEqual(textContrast);
+    expect(contrast(field.borderTopColor, field.backgroundColor)).toBeGreaterThanOrEqual(controlContrast);
+    expect(contrast(focus, background)).toBeGreaterThanOrEqual(controlContrast);
+  }
+});
+
+test('System follows the device and manual themes survive navigation and sign-in in this browser', async ({
+  page, browser, request
+}) => {
+  const theme = page.getByRole('combobox', { name: 'Theme' });
+  const canvas = page.locator('html');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/profile');
+  await expect(theme).toHaveValue('system');
+  await expect(canvas).toHaveCSS('background-color', darkPage);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(canvas).toHaveCSS('background-color', lightPage);
+
+  const email = `theme-${randomUUID()}@example.test`;
+  await page.getByLabel('Email address').fill(email);
+  await theme.selectOption({ label: 'Dark' });
+  await expect(canvas).toHaveCSS('background-color', darkPage);
+  await expect(page.getByLabel('Email address')).toHaveValue(email);
+  await page.reload();
+  await expect(theme).toHaveValue('dark');
+  await signInFromForm(page, request, email);
+  await expect(canvas).toHaveCSS('background-color', darkPage);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(theme).toHaveValue('dark');
+  await page.getByRole('link', { name: 'Browse recipes' }).click();
+  await expect(canvas).toHaveCSS('background-color', darkPage);
+
+  const fresh = await browser.newPage({ colorScheme: 'light' });
+  try {
+    await fresh.goto('/recipes');
+    await expect(fresh.getByRole('combobox', { name: 'Theme' })).toHaveValue('system');
+    await expect(fresh.locator('html')).toHaveCSS('background-color', lightPage);
+  } finally {
+    await fresh.close();
+  }
+  await theme.selectOption({ label: 'Light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(canvas).toHaveCSS('background-color', lightPage);
+  await theme.selectOption({ label: 'System' });
+  await expect(canvas).toHaveCSS('background-color', darkPage);
+});

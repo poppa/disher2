@@ -28,12 +28,8 @@
 <style>
   ul {
     margin-block: 0;
-    padding-inline-start: var(--space-large);
-  }
-
-  li {
-    margin-block: var(--space-small);
-    overflow-wrap: anywhere;
+    --branch-indent: 8%;
+    padding-inline-start: min(var(--branch-indent), var(--space-large));
   }
 
   a[aria-current='page'] {

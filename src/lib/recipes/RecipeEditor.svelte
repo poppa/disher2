@@ -54,7 +54,7 @@
 
 {#snippet ingredientRows(rows: typeof ingredients)}
   {#each rows as ingredient, index (ingredient.key)}
-    <fieldset>
+    <fieldset class="ingredient-fields">
       <legend>Ingredient {index + 1}</legend>
       <input type="hidden" name="ingredientGroup"
         value={ingredient.groupKey === null ? '' : groups.findIndex(({ key }) => key === ingredient.groupKey)} />
@@ -86,7 +86,7 @@
       <input id={`ingredient-amount-${ingredient.key}`} name="ingredientAmount" bind:value={ingredient.amount}
         placeholder={ingredient.kind === 'qualitative' ? 'to taste' : '½ or 1.5'} />
 
-      <div hidden={ingredient.kind !== 'measured'}>
+      <div class="unit" hidden={ingredient.kind !== 'measured'}>
         <label for={`ingredient-unit-${ingredient.key}`}>Unit</label>
         <select id={`ingredient-unit-${ingredient.key}`} name="ingredientUnit" bind:value={ingredient.unit}>
           <option value="">Choose a unit</option>
@@ -259,16 +259,11 @@
     padding-block-start: var(--space-medium);
   }
 
+  .ingredient-section,
   .draft-details,
   .times,
   fieldset {
     gap: var(--space-small);
-  }
-
-  .times {
-    --time-field-width: 9rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--time-field-width)), 1fr));
-    column-gap: var(--space-medium);
   }
 
   h2 {
@@ -305,13 +300,7 @@
     gap: var(--space-small);
   }
 
-  .draft-actions button {
-    flex: 1;
-    inline-size: auto;
-  }
-
   button.secondary {
-    inline-size: fit-content;
     border-color: var(--color-border);
     background: var(--color-surface);
     color: var(--color-accent);
@@ -319,6 +308,36 @@
 
   button.secondary:hover {
     background: var(--color-background);
+  }
+
+  @media (min-width: 40rem) {
+    .times {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-medium);
+    }
+
+    .draft-actions button {
+      flex: 1;
+      inline-size: auto;
+    }
+
+    .row-actions button {
+      inline-size: fit-content;
+    }
+
+    .ingredient-fields {
+      --label-width: 12rem;
+      grid-template-columns: var(--label-width) minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .unit:not([hidden]) {
+      display: contents;
+    }
+
+    .row-actions {
+      grid-column: 1 / -1;
+    }
   }
 
 </style>
