@@ -7,6 +7,7 @@ import { canEditOtherRecipes, canManageRecipe, managesAllRecipes, type RecipeAct
 import { readRecipeContent } from './content.ts';
 import { removeRecipeImageFiles } from './image-files.ts';
 import { reserveRecipeSlug } from './slugs.ts';
+import { readRecipeTags, writeRecipeTags } from './tags.ts';
 
 type RecipeTarget = { id: string; state: RecipeState };
 type RecipeVersion = RecipeTarget & { revision: number };
@@ -56,6 +57,7 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
     if (!stored) return;
 
     const { ingredients, ingredientGroups, steps } = await readRecipeContent(tx, id);
+    const tags = await readRecipeTags(tx, id, state === recipeStates.published);
 
     const values: RecipeForm = {
       title: stored.title,
@@ -65,6 +67,7 @@ export function readRecipeForEditing(db: Database, actor: RecipeActor, id: strin
       yield: stored.yield,
       prepMinutes: stored.prepMinutes?.toString() ?? '',
       cookMinutes: stored.cookMinutes?.toString() ?? '',
+      tags: tags.map(({ name }) => name),
       ingredientGroups,
       ingredients: ingredients.map(({ unit, groupPosition, ...ingredient }) => ({
         ...ingredient, unit: unit ?? '', groupPosition: groupPosition?.toString() ?? ''
@@ -86,7 +89,7 @@ export function saveRecipe(
   edit?: { version: RecipeVersion; nextState: RecipeState },
   customSlug?: string
 ) {
-  const { ingredients, ingredientGroups, steps, ...details } = content;
+  const { ingredients, ingredientGroups, steps, tags, ...details } = content;
 
   return db.transaction(async (tx) => {
     const update = edit && {
@@ -140,6 +143,7 @@ export function saveRecipe(
       })));
     }
 
+    await writeRecipeTags(tx, id, tags, edit?.nextState === recipeStates.published);
     return { status: 'saved', id, slug } as const;
   }).catch((error: unknown) => {
     if (isRecipeCategoryConflict(error)) return { status: 'category-not-found' } as const;

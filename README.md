@@ -46,7 +46,7 @@ Visitors can open published recipes, browse the recipe list and categories, and 
 - Ungrouped ingredients appear first. Authors can order the named groups and the ingredients within each section. Existing recipes start with their ingredients ungrouped in the same order. Removing a group returns its ingredients to the ungrouped list in their relative order.
 - Drafts can contain empty groups. Published recipes display named groups that contain ingredients. The publication requirement of at least one ingredient applies across the whole recipe.
 
-## Planned tags, ingredient annotations, favorites, and ratings
+## Tags, ingredient annotations, favorites, and ratings
 
 ### Recipe tags
 

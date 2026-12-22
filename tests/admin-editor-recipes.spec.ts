@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { openRecipeGallery, publishRecipe, uploadRecipeImage } from './support/recipes.ts';
+import { addRecipeTag, openRecipeGallery, publishRecipe, uploadRecipeImage } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
 
 const test = base.extend<{ accounts: { owner: Page; editor: Page } }>({
@@ -50,6 +50,8 @@ test('an Editor’s valid correction goes live at the original recipe link', asy
   await edit.click();
   await editor.getByRole('textbox', { name: 'Recipe title' }).fill('Orchard pears for two');
   await editor.getByRole('textbox', { name: 'Step 1 instructions' }).fill('Remove the cores and slice the pears.');
+  await editor.getByLabel('Annotation (optional)').fill('firm but ripe');
+  await addRecipeTag(editor, 'Orchard fruit');
   await expect(editor.getByRole('button', { name: 'Unpublish recipe' })).toHaveCount(0);
   await editor.getByRole('button', { name: 'Save changes' }).click();
   await expect(editor).toHaveURL(publicUrl);
@@ -57,6 +59,8 @@ test('an Editor’s valid correction goes live at the original recipe link', asy
   await owner.reload();
   await expect(owner.getByRole('heading', { name: 'Orchard pears for two' })).toBeVisible();
   await expect(owner.getByText('Remove the cores and slice the pears.')).toBeVisible();
+  await expect(owner.getByText('2 Pears (firm but ripe)', { exact: true })).toBeVisible();
+  await expect(owner.getByRole('link', { name: 'Orchard fruit', exact: true })).toBeVisible();
 
   await editor.getByRole('link', { name: 'Edit recipe' }).click();
   await editor.getByRole('textbox', { name: 'Recipe title' }).fill('Incomplete correction');

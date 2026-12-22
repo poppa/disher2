@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { measurementUnits, quantityKinds, quantityLabels, recipeEditorIntents, recipeStates, type RecipeForm, type RecipeState } from './draft.ts';
   import { maxRecipeSlugLength, recipeSlugSuggestion } from './slugs.ts';
+  import RecipeTagEditor from './RecipeTagEditor.svelte';
 
   let { values, revision, stale, categories, recipeState, canManageRecipe, slug }: {
     values: RecipeForm;
@@ -95,6 +96,9 @@
         </select>
       </div>
 
+      <label for={`ingredient-annotation-${ingredient.key}`}>Annotation (optional)</label>
+      <input id={`ingredient-annotation-${ingredient.key}`} name="ingredientAnnotation" bind:value={ingredient.annotation} />
+
       <div class="row-actions">
         <button type="button" class="secondary" disabled={index === 0} onclick={() => moveIngredient(rows, index, -1)}>
           Move ingredient up
@@ -151,6 +155,11 @@
       </div>
     </div>
   </div>
+
+  <section class="recipe-part" aria-labelledby="recipe-tags-heading">
+    <h2 id="recipe-tags-heading">Recipe tags</h2>
+    <RecipeTagEditor names={values.tags ?? []} />
+  </section>
 
   <section class="recipe-part" aria-labelledby="ingredients-heading">
     <h2 id="ingredients-heading">Ingredients</h2>

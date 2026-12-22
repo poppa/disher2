@@ -1,25 +1,27 @@
 <script lang="ts">
   import { imageVariants, recipeImageHref, selectCoverImage } from '#lib/recipes/images.ts';
+  import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts';
+  import { recipeRatingOptions } from '#lib/recipes/ratings.ts';
   import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props();
+  let { data, form }: PageProps = $props();
   const recipe = $derived(data.recipe);
   const cover = $derived(selectCoverImage(recipe.images));
+  const choices = $derived(data.personalChoices);
   const ungrouped = $derived(recipe.ingredients.filter(({ groupPosition }) => groupPosition === null));
   const groups = $derived(recipe.ingredientGroups.map((name, position) => ({
     name, position, ingredients: recipe.ingredients.filter(({ groupPosition }) => groupPosition === position)
   })).filter(({ name, ingredients }) => name && ingredients.length));
 
   function ingredientText({ name, kind, amount, unit }: typeof recipe.ingredients[number]) {
-    if (kind === 'qualitative') return `${name} ${amount}`;
-    return [amount, unit, name].filter(Boolean).join(' ');
+    return kind === 'qualitative' ? `${name} ${amount}` : [amount, unit, name].filter(Boolean).join(' ');
   }
 </script>
 
 {#snippet ingredientList(ingredients: typeof recipe.ingredients)}
   <ul>
     {#each ingredients as ingredient}
-      <li class="recipe-text">{ingredientText(ingredient)}</li>
+      <li class="recipe-text">{ingredientText(ingredient)}{ingredient.annotation ? ` (${ingredient.annotation})` : ''}</li>
     {/each}
   </ul>
 {/snippet}
@@ -41,6 +43,13 @@
     {#if recipe.description}
       <p class="recipe-text">{recipe.description}</p>
     {/if}
+    {#if recipe.tags.length}
+      <ul class="recipe-tags" aria-label="Recipe tags">
+        {#each recipe.tags as tag (tag.key)}
+          <li><a href={browseRecipesHref({ tagKey: tag.key })}>{tag.name}</a></li>
+        {/each}
+      </ul>
+    {/if}
     {#if recipe.yield || recipe.prepMinutes !== null || recipe.cookMinutes !== null}
       <dl>
         {#if recipe.yield}
@@ -55,6 +64,42 @@
       </dl>
     {/if}
   </header>
+
+  <section id="favorites-and-ratings" aria-labelledby="ratings-heading">
+    <h2 id="ratings-heading">Ratings</h2>
+    <p>
+      {#if recipe.ratingSummary.count}
+        {recipe.ratingSummary.average} out of 5 · {recipe.ratingSummary.count}
+        {recipe.ratingSummary.count === 1 ? 'rating' : 'ratings'}
+      {:else}
+        No ratings yet
+      {/if}
+    </p>
+    {#if choices}
+      {#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
+      <form method="POST">
+        <label for="recipe-rating">Your rating</label>
+        <select id="recipe-rating" name="rating" required>
+          <option value="" selected={choices.rating === null}>Choose a rating</option>
+          {#each recipeRatingOptions as rating (rating)}
+            <option value={rating} selected={rating === choices.rating}>{rating}</option>
+          {/each}
+        </select>
+        <div class="rating-actions">
+          <button name="intent" value="save-rating">Save rating</button>
+          {#if choices.rating !== null}
+            <button name="intent" value="remove-rating" formnovalidate>Remove rating</button>
+          {/if}
+        </div>
+      </form>
+      <form class="favorite-actions" method="POST">
+        <button name="intent" value={choices.favorite ? 'unfavorite' : 'favorite'}>
+          {choices.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
+        </button>
+        <a href={favoritesPath} data-sveltekit-preload-data="false">View Favorites</a>
+      </form>
+    {/if}
+  </section>
 
   {#if recipe.images.length}
     <section aria-labelledby="gallery-heading">
@@ -121,6 +166,35 @@
 
   .gallery li {
     margin: 0;
+  }
+
+  .recipe-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small) var(--space-medium);
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+
+  .recipe-tags li {
+    margin: 0;
+  }
+
+  .rating-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+  }
+
+  .rating-actions button,
+  .favorite-actions button {
+    inline-size: fit-content;
+  }
+
+  .favorite-actions {
+    margin-block-start: var(--space-medium);
+    justify-items: start;
   }
 
   .gallery img {

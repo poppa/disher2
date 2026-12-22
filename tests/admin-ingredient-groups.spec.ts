@@ -17,6 +17,7 @@ test('ingredient groups publish in author order and removing a group keeps its i
     await row.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
     await row.getByLabel('Quantity type').selectOption('count');
     await row.getByLabel('Amount').fill('1');
+    if (name === 'Butter') await row.getByLabel('Annotation (optional)').fill('at room temperature');
     await row.getByLabel('Ingredient group').selectOption({ label: group });
   }
   await page.getByRole('region', { name: 'Dough' }).getByRole('group', { name: 'Ingredient 2' })
@@ -28,11 +29,22 @@ test('ingredient groups publish in author order and removing a group keeps its i
 
   const ingredients = page.getByRole('region', { name: 'Ingredients', exact: true });
   await expect(ingredients.getByRole('heading', { level: 3 })).toHaveText(['Filling', 'Dough']);
-  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Sugar', '1 Butter', '1 Flour']);
+  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Sugar', '1 Butter (at room temperature)', '1 Flour']);
 
   await page.getByRole('link', { name: 'Edit recipe' }).click();
   await page.getByRole('region', { name: 'Dough' }).getByRole('button', { name: 'Remove group' }).click();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(ingredients.getByRole('heading', { level: 3 })).toHaveText(['Filling']);
-  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Butter', '1 Flour', '1 Sugar']);
+  await expect(ingredients.getByRole('listitem')).toHaveText(['2 Pears', '1 Butter (at room temperature)', '1 Flour', '1 Sugar']);
+
+  await page.getByRole('link', { name: 'Edit recipe' }).click();
+  const butter = page.getByRole('region', { name: 'Ungrouped ingredients' }).getByRole('group', { name: 'Ingredient 2', exact: true });
+  await expect(butter.getByLabel('Name', { exact: true })).toHaveValue('Butter');
+  await butter.getByLabel('Annotation (optional)').fill('softened');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(ingredients.getByText('1 Butter (softened)', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Edit recipe' }).click();
+  await butter.getByLabel('Annotation (optional)').clear();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(ingredients.getByText('1 Butter', { exact: true })).toBeVisible();
 });

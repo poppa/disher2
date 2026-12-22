@@ -1,5 +1,6 @@
 import { roles, roleValues } from '#lib/roles.ts';
 import { initialRecipeRevision, measurementUnits, quantityKinds, recipeStates } from '#lib/recipes/draft.ts';
+import { halfPointsPerRatingPoint, ratingMaximum, ratingMinimum } from '#lib/recipes/ratings.ts';
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
@@ -130,6 +131,7 @@ export const recipeIngredient = pgTable('recipe_ingredient', {
   name: text('name').notNull(),
   kind: ingredientQuantityKind('quantity_kind').notNull(),
   amount: text('amount').notNull(),
+  annotation: text('annotation').notNull().default(''),
   unit: text('unit', { enum: measurementUnits })
 }, (table) => [
   primaryKey({ columns: [table.recipeId, table.position] }),
@@ -145,3 +147,37 @@ export const recipeStep = pgTable('recipe_step', {
   position: integer('position').notNull(),
   instruction: text('instruction').notNull()
 }, (table) => [primaryKey({ columns: [table.recipeId, table.position] })]);
+
+export const recipeTag = pgTable('recipe_tag', {
+  key: text('key').primaryKey(),
+  publishedName: text('published_name')
+});
+
+export const recipeTagAssignment = pgTable('recipe_tag_assignment', {
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
+  tagKey: text('tag_key').notNull().references(() => recipeTag.key),
+  name: text('name').notNull(),
+  position: integer('position').notNull()
+}, (table) => [
+  primaryKey({ columns: [table.recipeId, table.tagKey] }),
+  index('recipe_tag_assignment_tag_key_idx').on(table.tagKey)
+]);
+
+export const recipeFavorite = pgTable('recipe_favorite', {
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' })
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.recipeId] }),
+  index('recipe_favorite_recipe_id_idx').on(table.recipeId)
+]);
+
+export const recipeRating = pgTable('recipe_rating', {
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  recipeId: uuid('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' }),
+  halfPoints: integer('half_points').notNull()
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.recipeId] }),
+  index('recipe_rating_recipe_id_idx').on(table.recipeId),
+  check('recipe_rating_half_points_in_range', sql`${table.halfPoints} between
+    ${sql.raw(String(ratingMinimum * halfPointsPerRatingPoint))} and ${sql.raw(String(ratingMaximum * halfPointsPerRatingPoint))}`)
+]);

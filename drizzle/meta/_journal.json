@@ -50,6 +50,27 @@
       "when": 1797860158588,
       "tag": "0006_recipe_images",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797921572852,
+      "tag": "0007_ingredient_annotations",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797921710644,
+      "tag": "0008_recipe_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797921829861,
+      "tag": "0009_recipe_favorites_and_ratings",
+      "breakpoints": true
     }
   ]
 }

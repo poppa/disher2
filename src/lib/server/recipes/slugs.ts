@@ -1,7 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { numberedRecipeSlug, recipeSlugSuggestion } from '#lib/recipes/slugs.ts';
+import { isUuid } from '#lib/uuid.ts';
 import type { Database } from '../db/connect.ts';
-import { recipeSlug } from '../db/schema.ts';
+import { recipe, recipeSlug } from '../db/schema.ts';
+
+export function recipeByReference(db: Pick<Database, 'select'>, reference: string) {
+  return isUuid(reference) ? eq(recipe.id, reference)
+    : inArray(recipe.id, db.select({ id: recipeSlug.recipeId }).from(recipeSlug).where(eq(recipeSlug.slug, reference)));
+}
 
 export async function reserveRecipeSlug(
   db: Pick<Database, 'insert' | 'select'>, recipeId: string, title: string, custom: string | null

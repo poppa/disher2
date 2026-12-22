@@ -1,4 +1,5 @@
 import { isUuid } from '#lib/uuid.ts';
+import { maxRecipeTagLength, recipeTags, type RecipeTag } from './tags.ts';
 
 export const recipeStates = { draft: 'draft', published: 'published' } as const;
 export type RecipeState = (typeof recipeStates)[keyof typeof recipeStates];
@@ -17,7 +18,9 @@ export const quantityLabels: Record<QuantityKind, string> = {
   qualitative: 'Qualitative'
 };
 
-export type IngredientForm = { name: string; kind: string; amount: string; unit: string; groupPosition?: string };
+export type IngredientForm = {
+  name: string; kind: string; amount: string; unit: string; groupPosition?: string; annotation?: string;
+};
 
 export type RecipeForm = {
   title: string;
@@ -27,18 +30,21 @@ export type RecipeForm = {
   yield: string;
   prepMinutes: string;
   cookMinutes: string;
+  tags?: string[];
   ingredientGroups?: string[];
   ingredients: IngredientForm[];
   steps: string[];
 };
 
-export type RecipeDetails = Omit<RecipeForm, 'customSlug' | 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients' | 'ingredientGroups'> & {
+export type RecipeDetails = Omit<RecipeForm, 'customSlug' | 'categoryId' | 'prepMinutes' | 'cookMinutes' | 'ingredients' | 'ingredientGroups' | 'tags'> & {
   categoryId: string | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
+  tags: RecipeTag[];
   ingredientGroups: string[];
   ingredients: {
     name: string; kind: QuantityKind; amount: string; unit: MeasurementUnit | null; groupPosition: number | null;
+    annotation: string;
   }[];
 };
 
@@ -55,6 +61,7 @@ export function readRecipeForm(form: FormData): RecipeForm {
   const amounts = form.getAll('ingredientAmount');
   const units = form.getAll('ingredientUnit');
   const groupPositions = form.getAll('ingredientGroup');
+  const annotations = form.getAll('ingredientAnnotation');
 
   return {
     title: text(form.get('title')),
@@ -64,10 +71,11 @@ export function readRecipeForm(form: FormData): RecipeForm {
     yield: text(form.get('yield')),
     prepMinutes: text(form.get('prepMinutes')),
     cookMinutes: text(form.get('cookMinutes')),
+    tags: form.getAll('tag').map(text),
     ingredientGroups: form.getAll('ingredientGroupName').map(text),
     ingredients: form.getAll('ingredientName').map((name, index) => ({
       name: text(name), kind: text(kinds[index]), amount: text(amounts[index]), unit: text(units[index]),
-      groupPosition: text(groupPositions[index])
+      groupPosition: text(groupPositions[index]), annotation: text(annotations[index])
     })),
     steps: form.getAll('step').map(text)
   };
@@ -112,6 +120,11 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
   const categoryId = values.categoryId || null;
   if (categoryId && !isUuid(categoryId)) return { ok: false, message: invalidCategoryMessage };
 
+  const tags = recipeTags(values.tags ?? []);
+  if (tags.some(({ name }) => name.length > maxRecipeTagLength)) {
+    return { ok: false, message: `Enter tag names with at most ${maxRecipeTagLength} characters.` };
+  }
+
   const prepMinutes = minutes(values.prepMinutes);
   const cookMinutes = minutes(values.cookMinutes);
   if (Number.isNaN(prepMinutes) || Number.isNaN(cookMinutes)) {
@@ -137,7 +150,9 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
       return { ok: false, message: `${label} needs an existing ingredient group.` };
     }
 
-    ingredients.push({ name: entry.name.trim(), kind, amount, unit, groupPosition });
+    ingredients.push({
+      name: entry.name.trim(), kind, amount, unit, groupPosition, annotation: entry.annotation?.replaceAll('\0', '').trim() ?? ''
+    });
   }
 
   return {
@@ -149,6 +164,7 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
       yield: values.yield.trim(),
       prepMinutes,
       cookMinutes,
+      tags,
       ingredientGroups,
       ingredients,
       steps: values.steps.map((step) => step.trim())

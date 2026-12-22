@@ -1,12 +1,14 @@
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, or, sql } from 'drizzle-orm';
 import { recipeStates } from '#lib/recipes/draft.ts';
-import { isUuid } from '#lib/uuid.ts';
 import { listCategories } from '../categories/manage.ts';
 import { categoryBranchIds, categoryTree, findCategoryBranch } from '../categories/tree.ts';
 import type { Database } from '../db/connect.ts';
-import { category, recipe, recipeImage, recipeSlug } from '../db/schema.ts';
+import { category, recipe, recipeImage, recipeTagAssignment } from '../db/schema.ts';
 import { readRecipeContent } from './content.ts';
+import { readPersonalRecipeChoices, readRecipeRatingSummary } from './engagement.ts';
 import { listRecipeImages } from './gallery.ts';
+import { recipeByReference } from './slugs.ts';
+import { listPublishedRecipeTags, readRecipeTags } from './tags.ts';
 
 const isPublished = eq(recipe.state, recipeStates.published);
 
@@ -18,15 +20,17 @@ function recipeTitleMatches(search: string) {
   );
 }
 
-export function browsePublishedRecipes(db: Database, filters: { search: string; categoryId: string | null }) {
+export function browsePublishedRecipes(db: Database, filters: { search: string; categoryId: string | null; tagKey: string }) {
   return db.transaction(async (tx) => {
-    const { search, categoryId } = filters;
+    const { search, categoryId, tagKey } = filters;
     const tree = categoryTree(await listCategories(tx));
     const selected = categoryId ? findCategoryBranch(tree, categoryId) : undefined;
     if (categoryId && !selected) return;
 
     const titleMatches = search ? recipeTitleMatches(search) : undefined;
     const categoryMatches = selected ? inArray(recipe.categoryId, categoryBranchIds(selected)) : undefined;
+    const tagMatches = tagKey ? exists(tx.select({ key: recipeTagAssignment.tagKey }).from(recipeTagAssignment)
+      .where(and(eq(recipeTagAssignment.recipeId, recipe.id), eq(recipeTagAssignment.tagKey, tagKey)))) : undefined;
     const recipes = await tx.select({
       id: recipe.id,
       slug: recipe.slug,
@@ -39,18 +43,17 @@ export function browsePublishedRecipes(db: Database, filters: { search: string; 
         select ${recipeImage.id} from ${recipeImage} where ${recipeImage.recipeId} = ${recipe.id}
         order by ${recipeImage.isCover} desc, ${recipeImage.position}, ${recipeImage.id} limit 1
       )`))
-      .where(and(isPublished, titleMatches, categoryMatches))
+      .where(and(isPublished, titleMatches, categoryMatches, tagMatches))
       .orderBy(sql`lower(${recipe.title})`, asc(recipe.id));
 
     const selectedCategory = selected ? { id: selected.id, name: selected.name } : null;
-    return { tree, selectedCategory, recipes };
+    const [selectedTag] = tagKey ? await listPublishedRecipeTags(tx, tagKey) : [];
+    return { tree, selectedCategory, selectedTag, recipes };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
-export function readPublishedRecipe(db: Database, reference: string) {
+export function readPublishedRecipe(db: Database, reference: string, userId?: string) {
   return db.transaction(async (tx) => {
-    const target = isUuid(reference) ? eq(recipe.id, reference)
-      : inArray(recipe.id, tx.select({ id: recipeSlug.recipeId }).from(recipeSlug).where(eq(recipeSlug.slug, reference)));
     const [details] = await tx.select({
       id: recipe.id,
       slug: recipe.slug,
@@ -62,11 +65,14 @@ export function readPublishedRecipe(db: Database, reference: string) {
       cookMinutes: recipe.cookMinutes,
       categoryName: category.name
     }).from(recipe).innerJoin(category, eq(recipe.categoryId, category.id))
-      .where(and(target, isPublished));
+      .where(and(recipeByReference(tx, reference), isPublished));
     if (!details) return;
 
     const content = await readRecipeContent(tx, details.id);
     const images = await listRecipeImages(tx, details.id);
-    return { ...details, ...content, images };
+    const tags = await readRecipeTags(tx, details.id, true);
+    const ratingSummary = await readRecipeRatingSummary(tx, details.id);
+    const personalChoices = userId ? await readPersonalRecipeChoices(tx, details.id, userId) : null;
+    return { ...details, ...content, images, tags, ratingSummary, personalChoices };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }

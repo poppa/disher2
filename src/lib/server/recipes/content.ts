@@ -5,7 +5,8 @@ import { recipeIngredient, recipeIngredientGroup, recipeStep } from '../db/schem
 export async function readRecipeContent(db: Pick<Database, 'select'>, id: string) {
   const ingredients = await db.select({
     name: recipeIngredient.name, kind: recipeIngredient.kind,
-    amount: recipeIngredient.amount, unit: recipeIngredient.unit, groupPosition: recipeIngredient.groupPosition
+    amount: recipeIngredient.amount, unit: recipeIngredient.unit, groupPosition: recipeIngredient.groupPosition,
+    annotation: recipeIngredient.annotation
   }).from(recipeIngredient).where(eq(recipeIngredient.recipeId, id)).orderBy(recipeIngredient.position);
   const steps = await db.select({ instruction: recipeStep.instruction }).from(recipeStep)
     .where(eq(recipeStep.recipeId, id)).orderBy(recipeStep.position);

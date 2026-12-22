@@ -39,3 +39,8 @@ export async function publishRecipe(page: Page, title: string, category: string)
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   return page.url();
 }
+
+export async function addRecipeTag(page: Page, name: string) {
+  await page.getByLabel('Tag name').fill(name);
+  await page.getByRole('button', { name: `Add “${name}”`, exact: true }).click();
+}

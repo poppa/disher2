@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { favoritesPath } from '#lib/recipes/links.ts';
   import { roleLabels } from '#lib/roles.ts';
   import type { PageProps } from './$types';
 
@@ -18,6 +19,7 @@
     {/if}
     <div class="account-actions">
       <a href="/recipes/drafts">Recipe drafts</a>
+      <a href={favoritesPath} data-sveltekit-preload-data="false">Favorites</a>
       {#if data.isAdmin}
         <a href="/admin/accounts">Manage account roles</a>
         <a href="/admin/categories">Manage categories</a>

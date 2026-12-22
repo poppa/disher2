@@ -14,9 +14,19 @@
 <div class="form-panel" data-sveltekit-preload-data="false">
   <h1>Browse recipes</h1>
 
+  {#if data.tagKey}
+    <p>
+      {#if data.selectedTag}<strong>Tag</strong> {data.selectedTag.name}{/if}
+      <a href={browseRecipesHref({ search: data.search, categoryId: data.selectedCategory?.id })}>Clear tag filter</a>
+    </p>
+  {/if}
+
   <form class="recipe-search" method="GET" action={publicRecipesPath} role="search" aria-label="Recipe search">
     {#if data.selectedCategory}
       <input type="hidden" name={recipeBrowseParams.category} value={data.selectedCategory.id} />
+    {/if}
+    {#if data.tagKey}
+      <input type="hidden" name={recipeBrowseParams.tag} value={data.tagKey} />
     {/if}
     <label for="recipe-search">Search by title</label>
     <div class="search-fields">
@@ -24,20 +34,20 @@
       <button>Search</button>
     </div>
     {#if data.search}
-      <a href={browseRecipesHref({ categoryId: data.selectedCategory?.id })}>Clear search</a>
+      <a href={browseRecipesHref({ categoryId: data.selectedCategory?.id, tagKey: data.tagKey })}>Clear search</a>
     {/if}
   </form>
 
   {#if data.tree.length}
     <nav class="categories" aria-label="Recipe categories">
       <h2>Categories</h2>
-      <a href={browseRecipesHref({ search: data.search })} aria-current={data.selectedCategory ? undefined : 'page'}>
+      <a href={browseRecipesHref({ search: data.search, tagKey: data.tagKey })} aria-current={data.selectedCategory ? undefined : 'page'}>
         All categories
       </a>
       <CategoryTree
         nodes={data.tree}
         selectedId={data.selectedCategory?.id}
-        hrefFor={(categoryId) => browseRecipesHref({ search: data.search, categoryId })}
+        hrefFor={(categoryId) => browseRecipesHref({ search: data.search, categoryId, tagKey: data.tagKey })}
       />
     </nav>
   {/if}
@@ -57,6 +67,8 @@
           </li>
         {/each}
       </ul>
+    {:else if data.tagKey}
+      <p>No published recipes match your filters.</p>
     {:else if data.search}
       <p>No published recipes match your search.</p>
     {:else if data.selectedCategory}
