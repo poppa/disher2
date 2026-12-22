@@ -1,18 +1,29 @@
 <script lang="ts">
-  import logo from '../../../graphics/logo-favicon.svg';
-  import type { LandingPageHero } from '#lib/server/recipes/published.ts';
-  import { imageVariants, recipeImageHref } from './images.ts';
-  import { publicRecipeHref } from './links.ts';
-  import RatingSummary from './RatingSummary.svelte';
+  import logo from '../../../graphics/logo-favicon.svg'
+  import type { LandingPageHero } from '#lib/server/recipes/published.ts'
+  import { imageVariants, recipeImageHref } from './images.ts'
+  import { publicRecipeHref } from './links.ts'
+  import RatingSummary from './RatingSummary.svelte'
 
-  let { recipe }: { recipe: LandingPageHero } = $props();
+  let { recipe }: { recipe: LandingPageHero } = $props()
 </script>
 
 <section aria-label="Featured recipe">
-  <a href={publicRecipeHref(recipe.slug ?? recipe.id)} aria-labelledby="hero-title">
+  <a
+    href={publicRecipeHref(recipe.slug ?? recipe.id)}
+    aria-labelledby="hero-title"
+  >
     {#if recipe.coverImageId}
-      <img class="cover" src={recipeImageHref(recipe.id, recipe.coverImageId, imageVariants.display)}
-        alt={recipe.coverAltText ?? ''} fetchpriority="high" />
+      <img
+        class="cover"
+        src={recipeImageHref(
+          recipe.id,
+          recipe.coverImageId,
+          imageVariants.display,
+        )}
+        alt={recipe.coverAltText ?? ''}
+        fetchpriority="high"
+      />
     {:else}
       <img class="symbol" src={logo} alt="" />
     {/if}
@@ -28,22 +39,40 @@
       {/if}
       <span class="cue">
         View recipe
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
       </span>
     </div>
   </a>
 </section>
 
 <style>
+  section {
+    margin-inline: calc(-1 * var(--space-page));
+  }
+
   a {
     position: relative;
     display: block;
     inline-size: 100%;
     overflow: hidden;
-    border-radius: var(--radius-panel);
     background: var(--cover-placeholder);
     text-decoration: none;
     color: var(--color-text);
+    border: var(--border-width) solid var(--color-divider);
+    border-inline: 0;
+  }
+
+  @media screen and (min-width: 40rem) {
+    section {
+      margin-inline: 0;
+    }
+
+    a {
+      border-inline: var(--border-width) solid var(--color-divider);
+      border-radius: var(--radius-panel);
+    }
   }
 
   .cover {
@@ -74,7 +103,8 @@
     padding: var(--content-inset);
   }
 
-  .eyebrow, .cue {
+  .eyebrow,
+  .cue {
     display: flex;
     gap: var(--space-medium);
     align-items: center;
@@ -159,7 +189,12 @@
       --shade-end: rgb(24 9 23 / 65%);
       --clear-photo: 86%;
       --color-rating: var(--color-bright-gold);
-      background: linear-gradient(to right, var(--shade-start), var(--shade-end) var(--text-width), transparent var(--clear-photo));
+      background: linear-gradient(
+        to right,
+        var(--shade-start),
+        var(--shade-end) var(--text-width),
+        transparent var(--clear-photo)
+      );
       color: var(--white);
     }
   }

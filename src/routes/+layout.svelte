@@ -1,30 +1,37 @@
 <script lang="ts">
-  import '../app.css';
-  import { onMount, untrack } from 'svelte';
-  import { homePath, profilePath } from '#lib/navigation.ts';
-  import { publicRecipesPath } from '#lib/recipes/links.ts';
-  import { themeCookie, themeLifetimeSeconds, themes } from '#lib/theme.ts';
-  import logo from '../../graphics/logo-favicon.svg';
-  import type { LayoutProps } from './$types';
+  import '../app.css'
+  import { onMount, untrack } from 'svelte'
+  import { homePath, profilePath } from '#lib/navigation.ts'
+  import { publicRecipesPath } from '#lib/recipes/links.ts'
+  import { themeCookie, themeLifetimeSeconds, themes } from '#lib/theme.ts'
+  import logo from '../../graphics/logo-favicon.svg'
+  import type { LayoutProps } from './$types'
 
-  let { data, children }: LayoutProps = $props();
+  let { data, children }: LayoutProps = $props()
 
   // A preloaded page may carry an older preference than the live button.
-  let theme = $state(untrack(() => data.theme));
-  const current = $derived(themes[theme]);
-  const themeLabel = $derived(`${current.name} theme. Switch to ${themes[current.next].name}`);
-  let interactive = $state(false);
-  onMount(() => { interactive = true; });
+  let theme = $state(untrack(() => data.theme))
+  const current = $derived(themes[theme])
+  const themeLabel = $derived(
+    `${current.name} theme. Switch to ${themes[current.next].name}`,
+  )
+  let interactive = $state(false)
+  onMount(() => {
+    interactive = true
+  })
 
   $effect(() => {
     // Renew manual choices on each visit. System needs no stored override.
-    const lifetime = theme === 'system' ? 0 : themeLifetimeSeconds;
-    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=${lifetime}; SameSite=Lax`;
-  });
+    const lifetime = theme === 'system' ? 0 : themeLifetimeSeconds
+    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=${lifetime}; SameSite=Lax`
+  })
 </script>
 
 <svelte:head>
-  <meta name="color-scheme" content={theme === 'system' ? 'light dark' : theme} />
+  <meta
+    name="color-scheme"
+    content={theme === 'system' ? 'light dark' : theme}
+  />
   <link rel="icon" href={logo} />
 </svelte:head>
 
@@ -49,15 +56,23 @@
         {data.signedIn ? 'Profile' : 'Sign in'}
       </a>
     </nav>
-    <button class="theme" type="button" title={themeLabel} aria-label={themeLabel}
-      disabled={!interactive} onclick={() => theme = current.next}>
+    <button
+      class="theme"
+      type="button"
+      title={themeLabel}
+      aria-label={themeLabel}
+      disabled={!interactive}
+      onclick={() => (theme = current.next)}
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {#if theme === 'system'}
           <rect x="2" y="4" width="20" height="14" rx="2" />
           <path d="M12 18v3m-4 0h8" />
         {:else if theme === 'light'}
           <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+          />
         {:else}
           <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
         {/if}
@@ -73,7 +88,7 @@
     max-inline-size: var(--page-width);
     margin-inline: auto;
     padding-inline: var(--space-page);
-    padding-block-end: var(--space-section);
+    padding-block-end: var(--space-page);
   }
 
   header {
@@ -83,8 +98,6 @@
     align-items: center;
     gap: var(--space-small) var(--nav-gap);
     padding-block: var(--space-medium) var(--space-small);
-    border-block-end: var(--border-width) solid var(--color-divider);
-    margin-block-end: var(--space-section);
   }
 
   nav {

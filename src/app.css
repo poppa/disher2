@@ -19,7 +19,11 @@
   --color-rating: light-dark(#996400, var(--color-bright-gold));
   --cover-ratio: 4 / 3;
   --cover-tint: 10%;
-  --cover-placeholder: color-mix(in srgb, var(--brand-pink) var(--cover-tint), var(--color-surface));
+  --cover-placeholder: color-mix(
+    in srgb,
+    var(--brand-pink) var(--cover-tint),
+    var(--color-surface)
+  );
   --cover-symbol-opacity: 0.4;
   --font-body: system-ui, sans-serif;
   --font-heading: Georgia, serif;
@@ -38,7 +42,7 @@
   --radius-control: 0.5rem;
   --radius-panel: 1rem;
   --compact-panel: 32rem;
-  --management-panel: 54rem;
+  --management-panel: 100%;
   --weight-emphasis: 650;
   --line-height-body: 1.5;
   --line-height-heading: 1.12;
@@ -49,15 +53,17 @@
 }
 
 /* Explicit schemes also drive the production CSS fallback for light-dark(). */
-:root:has(meta[name="color-scheme"][content="light"]) {
+:root:has(meta[name='color-scheme'][content='light']) {
   color-scheme: light;
 }
 
-:root:has(meta[name="color-scheme"][content="dark"]) {
+:root:has(meta[name='color-scheme'][content='dark']) {
   color-scheme: dark;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -71,7 +77,9 @@ body {
   outline-offset: var(--focus-offset);
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   font-family: var(--font-heading);
   line-height: var(--line-height-heading);
 }
@@ -86,19 +94,33 @@ a {
   max-inline-size: 100%;
 }
 
-a, input, select, textarea, button, summary {
+a,
+input,
+select,
+textarea,
+button,
+summary {
   min-block-size: var(--tap-target);
   min-inline-size: var(--tap-target);
 }
 
 .form-panel {
   --card-padding: clamp(1rem, 5vw, 2.5rem);
-  max-inline-size: var(--panel-width, var(--compact-panel));
-  margin-inline: auto;
+  /* max-inline-size: var(--panel-width, var(--compact-panel)); */
+  margin-inline: calc(-1 * var(--space-page));
   padding: var(--card-padding);
   border: var(--border-width) solid var(--color-divider);
-  border-radius: var(--radius-panel);
+  border-inline: none;
+  /* border-radius: var(--radius-panel); */
   background: var(--color-surface);
+}
+
+@media screen and (min-width: 40rem) {
+  .form-panel {
+    border-inline: var(--border-width) solid var(--color-divider);
+    border-radius: var(--radius-panel);
+    margin-inline: 0;
+  }
 }
 
 .management {
@@ -111,7 +133,8 @@ a, input, select, textarea, button, summary {
 
 .form-panel h1 {
   margin: 0;
-  font: var(--font-size-heading) / var(--line-height-heading) var(--font-heading);
+  font: var(--font-size-heading) / var(--line-height-heading)
+    var(--font-heading);
 }
 
 .form-panel p {
@@ -145,7 +168,10 @@ a, input, select, textarea, button, summary {
   font-weight: var(--weight-emphasis);
 }
 
-input, select, textarea, button {
+input,
+select,
+textarea,
+button {
   --pad-block: 0.7rem;
   --pad-inline: 0.85rem;
   inline-size: 100%;
@@ -161,7 +187,9 @@ input, select, textarea, button {
   opacity: 1;
 }
 
-input, select, textarea {
+input,
+select,
+textarea {
   background: var(--color-surface);
   color: var(--color-text);
 }
