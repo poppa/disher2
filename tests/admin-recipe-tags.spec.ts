@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
 import { addRecipeTag, saveRecipeDraft } from './support/recipes.ts';
 import { signIn } from './support/sign-in.ts';
-import { expectPageFits, expectTapTarget, phoneWidth, resize, switchFromSystemToDark } from './support/layout.ts';
+import { chooseTheme, expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
 
 test('recipe tags reuse published spelling, keep draft names private, and combine with browse filters', async ({
   page, browser, request
@@ -62,10 +62,14 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await categories.press('Space');
     await expect(publicPage.getByRole('navigation', { name: 'Recipe categories' })).toBeHidden();
     const filters = publicPage.getByRole('list', { name: 'Active filters' });
-    await expect(filters.getByText('Category Café recipes › Baked pears', { exact: true })).toBeVisible();
-    await expect(filters.getByText('Tag Café Dinner', { exact: true })).toBeVisible();
-    await expect(publicPage.getByRole('searchbox')).toHaveValue('cake');
-    await switchFromSystemToDark(publicPage);
+    async function expectActiveFilters() {
+      await expect(filters.getByText('Category Café recipes › Baked pears', { exact: true })).toBeVisible();
+      await expect(filters.getByText('Tag Café Dinner', { exact: true })).toBeVisible();
+      await expect(publicPage.getByRole('searchbox')).toHaveValue('cake');
+    }
+    await expectActiveFilters();
+    await chooseTheme(publicPage, 'Dark');
+    await expectActiveFilters();
     await expect(results.getByText('No published recipes match your filters.')).toBeVisible();
     await expectPageFits(publicPage);
     await categories.click();

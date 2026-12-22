@@ -42,9 +42,9 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     const preview = await bounds(crop);
     expect(preview.width / preview.height).toBeCloseTo(coverRatio);
     await card.getByRole('link', { name: 'Gallery pears' }).click();
-    const hero = await bounds(publicPage.getByRole('article').getByRole('img', { name: 'Green pears' }));
-    expect(hero.height).toBeLessThan(publicPage.viewportSize()!.height);
-    expect(hero.width / hero.height).toBeCloseTo(portrait.width / portrait.height);
+    const mainPhoto = await bounds(publicPage.getByRole('article').getByRole('img', { name: 'Green pears' }));
+    expect(mainPhoto.height).toBeLessThan(publicPage.viewportSize()!.height);
+    expect(mainPhoto.width / mainPhoto.height).toBeCloseTo(portrait.width / portrait.height);
     await resize(publicPage, phoneWidth);
     await expectPageFits(publicPage);
     const gallery = publicPage.getByRole('region', { name: 'Recipe gallery' });
@@ -58,9 +58,9 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await expect(selected).toHaveAccessibleName('View Green pears');
     await expectTapTarget(photos.first());
     expect((await bounds(photos.last())).y).toBeGreaterThan((await bounds(photos.first())).y);
-    const largerImage = await gallery.getByRole('img', { name: 'Green pears' }).getAttribute('src');
-    if (!largerImage) throw new Error('Missing larger gallery image.');
-    const response = await publicPage.request.get(largerImage);
+    const mainPhotoUrl = await gallery.getByRole('img', { name: 'Green pears' }).getAttribute('src');
+    if (!mainPhotoUrl) throw new Error('Missing main photo URL.');
+    const response = await publicPage.request.get(mainPhotoUrl);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/webp');
 
@@ -98,7 +98,7 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     const remaining = await publicPage.getByRole('img', { name: 'Red pears' }).getAttribute('src');
     if (!remaining) throw new Error('Missing fallback cover.');
     await expect(selected).toHaveAccessibleName('View Red pears');
-    expect((await publicPage.request.get(largerImage)).status()).toBe(404);
+    expect((await publicPage.request.get(mainPhotoUrl)).status()).toBe(404);
 
     await page.goto(publicUrl);
     await page.getByRole('link', { name: 'Edit recipe' }).click();
@@ -163,5 +163,12 @@ test('only the latest photo choice can replace the main photo or report a loadin
   await expect(choice('Whole')).toBeFocused();
   await choice('Whole').click();
   await expectPhoto('Whole');
+  await expect(error).toHaveCount(0);
+
+  const reselected = await holdPhoto('Peeled');
+  await choice('Whole').click();
+  await choice('Peeled').click();
+  await reselected.continue();
+  await expectPhoto('Peeled');
   await expect(error).toHaveCount(0);
 });

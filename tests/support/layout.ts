@@ -35,8 +35,13 @@ export function themeButton(page: Page) {
   return page.getByRole('button', { name: /theme\. Switch to/ });
 }
 
-export async function switchFromSystemToDark(page: Page) {
-  await page.getByRole('button', { name: 'System theme. Switch to Light' }).click();
-  await page.getByRole('button', { name: 'Light theme. Switch to Dark' }).click();
-  await expect(themeButton(page)).toHaveAccessibleName('Dark theme. Switch to System');
+export async function chooseTheme(page: Page, preference: 'System' | 'Light' | 'Dark') {
+  const button = themeButton(page);
+  const target = new RegExp(`^${preference} theme`);
+  const maxPresses = 2;
+  for (let press = 0; press < maxPresses; press++) {
+    if (target.test(await button.getAttribute('title') ?? '')) break;
+    await button.click();
+  }
+  await expect(button).toHaveAccessibleName(target);
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addCategory } from './support/categories.ts';
-import { bounds, desktopWidth, expectPageFits, expectTapTarget, phoneWidth, resize, switchFromSystemToDark } from './support/layout.ts';
+import { bounds, chooseTheme, desktopWidth, expectPageFits, expectTapTarget, phoneWidth, resize } from './support/layout.ts';
 import { openRecipeGallery, saveRecipeDraft, uploadRecipeImage } from './support/recipes.ts';
 
 test('editing and Admin forms have room on desktop and stack on phones without losing long content', async ({ page }) => {
@@ -20,7 +20,7 @@ test('editing and Admin forms have room on desktop and stack on phones without l
   const cook = page.getByLabel('Cook time (minutes)');
   expect((await bounds(cook)).y).toBeGreaterThan((await bounds(prep)).y);
   await page.getByLabel('Annotation (optional)').fill(longWord);
-  await switchFromSystemToDark(page);
+  await chooseTheme(page, 'Dark');
   await expect(page.getByLabel('Annotation (optional)')).toHaveValue(longWord);
   await expectPageFits(page);
   await resize(page, desktopWidth);

@@ -13,16 +13,12 @@
     pendingId = image.id === mainPhoto.id ? null : image.id;
   }
 
-  function showLoadedPhoto(image: RecipeImage) {
-    if (pendingId !== image.id) return;
-    mainPhoto = image;
+  function finishLoading(image: RecipeImage, event: Event & { currentTarget: Element }) {
+    // Reselecting a photo can leave an earlier request with the same ID in flight.
+    if (pendingId !== image.id || !event.currentTarget.isConnected) return;
     pendingId = null;
-  }
-
-  function reportFailure(image: RecipeImage) {
-    if (pendingId !== image.id) return;
-    pendingId = null;
-    loadFailed = true;
+    loadFailed = event.type === 'error';
+    if (!loadFailed) mainPhoto = image;
   }
 </script>
 
@@ -32,7 +28,7 @@
     {#each images as image (image.id)}
       {#if image.id === mainPhoto.id || image.id === pendingId}
         <img class="main-photo" hidden={image.id !== mainPhoto.id}
-          onload={() => showLoadedPhoto(image)} onerror={() => reportFailure(image)}
+          onload={(event) => finishLoading(image, event)} onerror={(event) => finishLoading(image, event)}
           src={recipeImageHref(recipeId, image.id, imageVariants.display)} alt={image.altText} />
       {/if}
     {/each}

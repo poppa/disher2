@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { signInFromForm } from './support/sign-in.ts';
 import {
-  bounds, desktopWidth, expectPageFits, expectTapTarget, phoneWidth, resize, switchFromSystemToDark, tabletWidth, themeButton
+  bounds, chooseTheme, desktopWidth, expectPageFits, expectTapTarget, phoneWidth, resize, tabletWidth, themeButton
 } from './support/layout.ts';
 
 const lightPage = 'rgb(255, 249, 245)';
@@ -56,7 +56,7 @@ test.describe('Theme button', () => {
 
 test('a direct visit paints the saved theme before client scripts run', async ({ browser, page }) => {
   await page.goto('/');
-  await switchFromSystemToDark(page);
+  await chooseTheme(page, 'Dark');
   const initialPage = await browser.newPage({
     colorScheme: 'light', javaScriptEnabled: false, storageState: await page.context().storageState()
   });
@@ -140,7 +140,7 @@ test('System follows the device and manual themes survive navigation and sign-in
 
   const email = `theme-${randomUUID()}@example.test`;
   await page.getByLabel('Email address').fill(email);
-  await switchFromSystemToDark(page);
+  await chooseTheme(page, 'Dark');
   await expect(canvas).toHaveCSS('background-color', darkPage);
   await expect(page.getByLabel('Email address')).toHaveValue(email);
   await page.reload();
@@ -153,14 +153,13 @@ test('System follows the device and manual themes survive navigation and sign-in
     page.waitForResponse(response => new URL(response.url()).pathname.startsWith('/recipes/drafts/')),
     drafts.hover()
   ]);
-  await theme.click();
-  await theme.click();
+  await chooseTheme(page, 'Light');
   await drafts.click();
   await expect(page).toHaveURL('/recipes/drafts');
   await expect(theme).toHaveAccessibleName('Light theme. Switch to Dark');
   await expect(canvas).toHaveCSS('background-color', lightPage);
   await page.getByRole('link', { name: 'Profile' }).click();
-  await theme.click();
+  await chooseTheme(page, 'Dark');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/');
   await expect(theme).toHaveAccessibleName('Dark theme. Switch to System');
@@ -175,13 +174,10 @@ test('System follows the device and manual themes survive navigation and sign-in
   } finally {
     await fresh.close();
   }
-  await theme.click();
-  await theme.click();
+  await chooseTheme(page, 'Light');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(canvas).toHaveCSS('background-color', lightPage);
-  await theme.click();
-  await theme.click();
-  await expect(theme).toHaveAccessibleName('System theme. Switch to Light');
+  await chooseTheme(page, 'System');
   await page.reload();
   await expect(theme).toHaveAccessibleName('System theme. Switch to Light');
   await expect(canvas).toHaveCSS('background-color', darkPage);
