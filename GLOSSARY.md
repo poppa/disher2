@@ -28,6 +28,10 @@ An optional named section of ingredients within one **Recipe**, such as Dough or
 
 The amount of an **Ingredient** a **Recipe** calls for. It can be a measurement, a count, or a qualitative amount such as “to taste.”
 
+**Ingredient annotation**
+
+Optional text on an **Ingredient** entry in a **Recipe**, such as “at room temperature.”
+
 **Measurement unit**
 
 The unit used to express a measured **Ingredient quantity**, such as grams, deciliters, or teaspoons.
@@ -55,6 +59,22 @@ Return a **Published recipe** to **Draft**.
 **Category**
 
 A classification for **Recipes**, such as Starter, Main course, or Dessert. A category can contain subcategories.
+
+**Recipe tag**
+
+A reusable label for a **Recipe**, such as Weeknight dinner or Gluten free. A recipe can have several tags.
+
+**Favorite**
+
+A private bookmark for a **Recipe** saved by a signed-in account.
+
+**Recipe rating**
+
+One account’s current score for a **Recipe**, from 1 to 5 in half-point increments.
+
+**Rating summary**
+
+The public average and count of **Recipe ratings** for a **Published recipe**.
 
 **Yield**
 

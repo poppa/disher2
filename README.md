@@ -46,6 +46,25 @@ Visitors can open published recipes, browse the recipe list and categories, and 
 - Ungrouped ingredients appear first. Authors can order the named groups and the ingredients within each section. Existing recipes start with their ingredients ungrouped in the same order. Removing a group returns its ingredients to the ungrouped list in their relative order.
 - Drafts can contain empty groups. Published recipes display named groups that contain ingredients. The publication requirement of at least one ingredient applies across the whole recipe.
 
+## Planned tags, ingredient annotations, favorites, and ratings
+
+### Recipe tags
+
+- Recipes can have optional, reusable tags, including names with more than one word. Matching ignores case and accents, trims surrounding whitespace, and treats runs of whitespace as a single space. The first published use sets the tag's displayed spelling and capitalization. Entering `cafe` can reuse a tag displayed as `Café`.
+- Disher reuses exact matches and suggests closely similar existing tags for possible typos. An author can choose a suggestion or explicitly create a distinct tag. Shared suggestions draw from tags currently used on published recipes. Draft-only tags are visible in their drafts under the existing draft permissions.
+- Visitors can select a tag on a published recipe to browse other published recipes with that tag. Browse recipes can combine one tag filter with title search and category. Authors correct tags by editing the tags assigned to the recipe.
+
+### Ingredient annotations
+
+Each ingredient entry can have an optional plain-text annotation, such as “at room temperature” for 200 g of butter. Published recipes show the annotation alongside that entry’s name and quantity. Tags and annotations follow the existing recipe editing rules, including Editor access on other people’s published recipes.
+
+### Favorites and ratings
+
+- Signed-in accounts can favorite and unfavorite published recipes, including their own. Each account has a private **Favorites** list. Favoriting and rating are separate actions.
+- A signed-in account can give a published recipe one current rating from 1 to 5 in half-point increments, including its own recipes. The person can change or remove their rating and see their own score.
+- The published recipe page shows the average to one decimal place and the rating count. It shows “No ratings yet” when the count is zero. Individual ratings are private to the accounts that submitted them.
+- Unpublishing hides the recipe from Favorites lists and public view. Previously saved favorites and ratings become visible again when the recipe is republished. Permanent deletion removes both.
+
 ## Access
 
 Anyone can sign up as a User. Signup and sign-in use a link sent by email. Admins assign Editor and Admin roles to existing accounts.
