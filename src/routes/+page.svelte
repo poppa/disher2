@@ -1,74 +1,39 @@
 <script lang="ts">
-  import { favoritesPath } from '#lib/recipes/links.ts';
-  import { roleLabels } from '#lib/roles.ts';
+  import RecipePreviews from '#lib/recipes/RecipePreviews.svelte';
   import type { PageProps } from './$types';
 
-  let { data, form }: PageProps = $props();
+  let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
   <title>Disher</title>
 </svelte:head>
 
-<section class="form-panel" aria-labelledby="account-heading">
-  {#if data.signedInEmail}
-    <h1 id="account-heading">Your account</h1>
-    <p class="account-email">{data.signedInEmail}</p>
-    {#if data.signedInRole}
-      <p>Role <strong>{roleLabels[data.signedInRole]}</strong></p>
-    {/if}
-    <div class="account-actions">
-      <a href="/recipes/drafts">Recipe drafts</a>
-      <a href={favoritesPath} data-sveltekit-preload-data="false">Favorites</a>
-      {#if data.isAdmin}
-        <a href="/admin/accounts">Manage account roles</a>
-        <a href="/admin/categories">Manage categories</a>
-      {/if}
-      <form method="POST" action="?/signOut">
-        <button>Sign out</button>
-      </form>
-    </div>
-  {:else if form?.sent}
-    <h1 id="account-heading">Check your inbox</h1>
-    <p>
-      {data.mailpitInbox ? 'The local Mailpit inbox has a sign-in link for' : 'We sent a sign-in link to'}
-      <strong>{form.email}</strong>.
-    </p>
-    <div class="confirmation-links">
-      {#if data.mailpitInbox}
-        <a href={data.mailpitInbox}>Open Mailpit inbox</a>
-      {/if}
-      <a href="/">Use a different email address</a>
-    </div>
-  {:else}
-    <h1 id="account-heading">Sign in to Disher</h1>
-    <p>We’ll email you a link to create an account or sign in.</p>
-    {#if form?.message || data.linkFailed}
-      <p class="error" role="alert">
-        {form?.message ?? 'This link is no longer available. Request a new one below.'}
-      </p>
-    {/if}
-    <form method="POST" action="?/signIn">
-      <label for="email">Email address</label>
-      <input id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} />
-      <button>Send sign-in link</button>
-    </form>
+<div class="form-panel" data-sveltekit-preload-data="false">
+  {#if data.featured.length}
+    <section aria-labelledby="featured-heading">
+      <h1 id="featured-heading">Featured recipes</h1>
+      <RecipePreviews recipes={data.featured} />
+    </section>
   {/if}
-</section>
+  {#if data.latest.length}
+    <section aria-labelledby="latest-heading">
+      <svelte:element this={data.featured.length ? 'h2' : 'h1'} id="latest-heading">Latest recipes</svelte:element>
+      <RecipePreviews recipes={data.latest} />
+    </section>
+  {:else if !data.featured.length}
+    <p>No published recipes yet.</p>
+  {/if}
+</div>
 
 <style>
-  .account-email {
-    color: var(--color-text);
+  section + section {
+    margin-block-start: var(--space-large);
   }
 
-  .account-actions {
-    display: grid;
-    gap: var(--space-medium);
-  }
-
-  .confirmation-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-medium);
+  section :global(#latest-heading),
+  #featured-heading {
+    margin-block: 0 var(--space-medium);
+    font: var(--font-size-heading) / var(--line-height-heading) var(--font-heading);
   }
 </style>

@@ -46,6 +46,7 @@ test('favorites and individual ratings are private and follow publication change
     await expect(readerPage.getByText('4.0 out of 5 · 2 ratings', { exact: true })).toBeVisible();
 
     await publicPage.goto('/favorites');
+    await expect(publicPage).toHaveURL('/profile');
     await expect(publicPage.getByRole('heading', { name: 'Sign in to Disher' })).toBeVisible();
     await publicPage.goto(publishedUrl);
     await expect(publicPage.getByText('4.0 out of 5 · 2 ratings', { exact: true })).toBeVisible();

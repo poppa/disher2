@@ -71,6 +71,20 @@
       "when": 1797921829861,
       "tag": "0009_recipe_favorites_and_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797924620514,
+      "tag": "0010_first_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797924737002,
+      "tag": "0011_recipe_promotions",
+      "breakpoints": true
     }
   ]
 }

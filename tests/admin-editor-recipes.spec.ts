@@ -39,6 +39,52 @@ async function readRecipeSubmission(page: Page) {
   return new URLSearchParams(fields);
 }
 
+test('Editors and Admins share promotions while owners control publication', async ({ page, accounts }) => {
+  const { owner, editor } = accounts;
+  const category = 'Editorial selections';
+  await addCategory(page, category);
+  const url = await publishRecipe(owner, 'Editor selection soup', category);
+  const headers = { origin: new URL(url).origin };
+  await expect(owner.getByLabel('Promotion priority')).toHaveCount(0);
+  const save = { intent: 'save-promotion', priority: '25' };
+  expect((await owner.request.post(url, { headers, form: save })).status()).toBe(403);
+  await owner.getByRole('link', { name: 'Edit recipe' }).click();
+  await owner.getByLabel('Description').fill('A revised soup.');
+
+  await editor.goto(url);
+  await editor.getByLabel('Promotion priority').fill('25');
+  await editor.getByRole('button', { name: 'Promote recipe' }).click();
+  await expect(editor.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+  await owner.getByRole('button', { name: 'Save changes' }).click();
+  await expect(owner.getByText('A revised soup.')).toBeVisible();
+  await expect(owner.getByLabel('Promotion priority')).toHaveCount(0);
+  const remove = { intent: 'remove-promotion' };
+  expect((await owner.request.post(url, { headers, form: remove })).status()).toBe(403);
+
+  const invalid = await editor.request.post(url, { headers, form: { ...save, priority: '1.5' } });
+  expect(invalid.status()).toBe(400);
+  await page.goto(url);
+  await expect(page.getByLabel('Promotion priority')).toHaveValue('25');
+  await page.getByLabel('Promotion priority').fill('60');
+  await page.getByRole('button', { name: 'Update priority' }).click();
+  await editor.reload();
+  await expect(editor.getByLabel('Promotion priority')).toHaveValue('60');
+  await editor.getByRole('button', { name: 'Remove promotion' }).click();
+  await expect(editor.getByRole('button', { name: 'Promote recipe' })).toBeVisible();
+
+  await owner.getByRole('link', { name: 'Edit recipe' }).click();
+  await owner.getByRole('button', { name: 'Unpublish recipe' }).click();
+  await expect(owner.getByRole('status')).toHaveText('Recipe unpublished.');
+  expect((await editor.request.post(url, { headers, form: save })).status()).toBe(404);
+
+  const ownRecipe = await publishRecipe(editor, 'Editor selection salad', category);
+  await editor.getByRole('button', { name: 'Promote recipe' }).click();
+  await expect(editor.getByRole('button', { name: 'Remove promotion' })).toBeVisible();
+  await page.goto(ownRecipe);
+  await page.getByRole('button', { name: 'Remove promotion' }).click();
+  await expect(page.getByRole('button', { name: 'Promote recipe' })).toBeVisible();
+});
+
 test('an Editor’s valid correction goes live at the original recipe link', async ({ page, accounts }) => {
   const { owner, editor } = accounts;
   await addCategory(page, 'Editor corrections');

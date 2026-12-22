@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { recipeStates } from '#lib/recipes/draft.ts';
 import { listCategories } from '../categories/manage.ts';
 import { categoryBranchIds, categoryTree, findCategoryBranch } from '../categories/tree.ts';
@@ -11,6 +11,44 @@ import { recipeByReference } from './slugs.ts';
 import { listPublishedRecipeTags, readRecipeTags } from './tags.ts';
 
 const isPublished = eq(recipe.state, recipeStates.published);
+const latestRecipeLimit = 10;
+const titleOrder = [sql`lower(${recipe.title})`, asc(recipe.id)];
+
+function recipePreviews(db: Pick<Database, 'select'>, filter: SQL | undefined) {
+  return db.select({
+    id: recipe.id,
+    slug: recipe.slug,
+    title: recipe.title,
+    categoryName: category.name,
+    coverImageId: recipeImage.id,
+    coverAltText: recipeImage.altText
+  }).from(recipe).innerJoin(category, eq(recipe.categoryId, category.id))
+    .leftJoin(recipeImage, eq(recipeImage.id, sql`(
+      select ${recipeImage.id} from ${recipeImage} where ${recipeImage.recipeId} = ${recipe.id}
+      order by ${recipeImage.isCover} desc, ${recipeImage.position}, ${recipeImage.id} limit 1
+    )`))
+    .where(and(isPublished, filter));
+}
+
+export type RecipePreview = Awaited<ReturnType<typeof recipePreviews>>[number];
+
+export function landingPageRecipes(db: Database) {
+  return db.transaction(async (tx) => {
+    const newestFirst = [desc(recipe.firstPublishedAt), ...titleOrder];
+    const featured = await recipePreviews(tx, isNotNull(recipe.promotionPriority))
+      .orderBy(desc(recipe.promotionPriority), ...newestFirst);
+    const latest = await recipePreviews(tx, isNull(recipe.promotionPriority))
+      .orderBy(...newestFirst).limit(latestRecipeLimit);
+    return { featured, latest };
+  }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+}
+
+export async function setRecipePromotion(db: Database, reference: string, priority: number | null) {
+  const [updated] = await db.update(recipe).set({ promotionPriority: priority })
+    .where(and(recipeByReference(db, reference), isPublished))
+    .returning({ id: recipe.id, slug: recipe.slug });
+  return updated;
+}
 
 function recipeTitleMatches(search: string) {
   // Some letters, such as the two lowercase forms of Greek sigma, only match in uppercase.
@@ -31,20 +69,7 @@ export function browsePublishedRecipes(db: Database, filters: { search: string; 
     const categoryMatches = selected ? inArray(recipe.categoryId, categoryBranchIds(selected)) : undefined;
     const tagMatches = tagKey ? exists(tx.select({ key: recipeTagAssignment.tagKey }).from(recipeTagAssignment)
       .where(and(eq(recipeTagAssignment.recipeId, recipe.id), eq(recipeTagAssignment.tagKey, tagKey)))) : undefined;
-    const recipes = await tx.select({
-      id: recipe.id,
-      slug: recipe.slug,
-      title: recipe.title,
-      categoryName: category.name,
-      coverImageId: recipeImage.id,
-      coverAltText: recipeImage.altText
-    }).from(recipe).innerJoin(category, eq(recipe.categoryId, category.id))
-      .leftJoin(recipeImage, eq(recipeImage.id, sql`(
-        select ${recipeImage.id} from ${recipeImage} where ${recipeImage.recipeId} = ${recipe.id}
-        order by ${recipeImage.isCover} desc, ${recipeImage.position}, ${recipeImage.id} limit 1
-      )`))
-      .where(and(isPublished, titleMatches, categoryMatches, tagMatches))
-      .orderBy(sql`lower(${recipe.title})`, asc(recipe.id));
+    const recipes = await recipePreviews(tx, and(titleMatches, categoryMatches, tagMatches)).orderBy(...titleOrder);
 
     const selectedCategory = selected ? { id: selected.id, name: selected.name } : null;
     const [selectedTag] = tagKey ? await listPublishedRecipeTags(tx, tagKey) : [];
@@ -58,6 +83,7 @@ export function readPublishedRecipe(db: Database, reference: string, userId?: st
       id: recipe.id,
       slug: recipe.slug,
       ownerId: recipe.ownerId,
+      promotionPriority: recipe.promotionPriority,
       title: recipe.title,
       description: recipe.description,
       yield: recipe.yield,

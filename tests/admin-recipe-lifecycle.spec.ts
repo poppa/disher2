@@ -104,7 +104,7 @@ test('an Admin manages another owner’s recipe while a different User cannot', 
     await otherPage.goto(publicUrl);
     await expect(otherPage.getByRole('link', { name: 'Edit recipe' })).toHaveCount(0);
 
-    await page.goto('/');
+    await page.goto('/profile');
     await page.getByRole('link', { name: 'Recipe drafts' }).click();
     const published = page.getByRole('region', { name: 'Published recipes' });
     const publishedEntry = published.getByRole('listitem').filter({ hasText: 'Honey pears' });
@@ -144,7 +144,7 @@ test('an Admin manages another owner’s recipe while a different User cannot', 
     await page.getByRole('button', { name: 'Publish recipe' }).click();
     await expect(page).toHaveURL(publicUrl);
 
-    await ownerPage.goto('/');
+    await ownerPage.goto('/profile');
     await ownerPage.getByRole('link', { name: 'Recipe drafts' }).click();
     await ownerPage.getByRole('region', { name: 'Published recipes' }).getByRole('link', { name: 'Pears with honey' }).click();
     await expect(ownerPage.getByRole('button', { name: 'Unpublish recipe' })).toBeVisible();

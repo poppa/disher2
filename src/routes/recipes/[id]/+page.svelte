@@ -2,6 +2,9 @@
   import { recipeEngagementAnchor, recipeEngagementIntents } from '#lib/recipes/engagement.ts';
   import { imageVariants, recipeImageHref, selectCoverImage } from '#lib/recipes/images.ts';
   import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts';
+  import {
+    defaultPromotionPriority, maximumPromotionPriority, minimumPromotionPriority, promotionAnchor, promotionIntents
+  } from '#lib/recipes/promotions.ts';
   import { ratingMaximum, recipeRatingOptions } from '#lib/recipes/ratings.ts';
   import type { PageProps } from './$types';
 
@@ -9,6 +12,7 @@
   const recipe = $derived(data.recipe);
   const cover = $derived(selectCoverImage(recipe.images));
   const choices = $derived(data.personalChoices);
+  const featured = $derived(data.promotion?.priority != null);
   const ungrouped = $derived(recipe.ingredients.filter(({ groupPosition }) => groupPosition === null));
   const groups = $derived(recipe.ingredientGroups.map((name, position) => ({
     name, position, ingredients: recipe.ingredients.filter(({ groupPosition }) => groupPosition === position)
@@ -66,6 +70,25 @@
     {/if}
   </header>
 
+  {#if data.promotion}
+    <section id={promotionAnchor} aria-labelledby="promotion-heading">
+      <h2 id="promotion-heading">{featured ? 'Featured on the landing page' : 'Feature on the landing page'}</h2>
+      {#if form?.promotionError}<p class="error" role="alert">{form.promotionError}</p>{/if}
+      <form class="promotion" method="POST">
+        <label for="promotion-priority">Promotion priority</label>
+        <input id="promotion-priority" name="priority" type="number" required
+          min={minimumPromotionPriority} max={maximumPromotionPriority}
+          value={data.promotion.priority ?? defaultPromotionPriority} />
+        <div class="recipe-actions">
+          <button name="intent" value={promotionIntents.save}>{featured ? 'Update priority' : 'Promote recipe'}</button>
+          {#if featured}
+            <button name="intent" value={promotionIntents.remove} formnovalidate>Remove promotion</button>
+          {/if}
+        </div>
+      </form>
+    </section>
+  {/if}
+
   <section id={recipeEngagementAnchor} aria-labelledby="ratings-heading">
     <h2 id="ratings-heading">Ratings</h2>
     <p>
@@ -86,7 +109,7 @@
             <option value={rating} selected={rating === choices.rating}>{rating}</option>
           {/each}
         </select>
-        <div class="rating-actions">
+        <div class="recipe-actions">
           <button name="intent" value={recipeEngagementIntents.saveRating}>Save rating</button>
           {#if choices.rating !== null}
             <button name="intent" value={recipeEngagementIntents.removeRating} formnovalidate>Remove rating</button>
@@ -182,13 +205,17 @@
     margin: 0;
   }
 
-  .rating-actions {
+  .promotion {
+    margin-block-start: var(--space-medium);
+  }
+
+  .recipe-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-small);
   }
 
-  .rating-actions button,
+  .recipe-actions button,
   .favorite-actions button {
     inline-size: fit-content;
   }

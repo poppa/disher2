@@ -117,8 +117,11 @@ export function saveRecipe(
         }
         pendingSlug = null;
       }
-      await tx.update(recipe).set({ ...details, ...recipeChanged(), state: update.nextState, slug, pendingSlug })
-        .where(eq(recipe.id, id));
+      const firstPublication = update.nextState === recipeStates.published && !current.firstPublishedAt;
+      await tx.update(recipe).set({
+        ...details, ...recipeChanged(), state: update.nextState, slug, pendingSlug,
+        firstPublishedAt: firstPublication ? sql`statement_timestamp()` : undefined
+      }).where(eq(recipe.id, id));
       await tx.delete(recipeIngredient).where(eq(recipeIngredient.recipeId, id));
       await tx.delete(recipeIngredientGroup).where(eq(recipeIngredientGroup.recipeId, id));
       await tx.delete(recipeStep).where(eq(recipeStep.recipeId, id));
@@ -153,7 +156,7 @@ export function saveRecipe(
 
 export async function unpublishRecipe(db: Database, actor: RecipeActor, target: RecipeRevision) {
   const scope = managedRecipe(actor, { id: target.id, state: recipeStates.published });
-  const [unpublished] = await db.update(recipe).set({ ...recipeChanged(), state: recipeStates.draft })
+  const [unpublished] = await db.update(recipe).set({ ...recipeChanged(), state: recipeStates.draft, promotionPriority: null })
     .where(atRevision(scope, target.revision)).returning({ id: recipe.id });
   return unpublished ? { status: 'changed' } as const : missingOrStale(db, scope);
 }

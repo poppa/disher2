@@ -17,6 +17,10 @@ export function canManageRecipe(actor: RecipeActor | null, ownerId: string) {
   return actor !== null && (actor.id === ownerId || managesAllRecipes(actor));
 }
 
+export function canPromoteRecipes(actor: RecipeActor | null) {
+  return actor?.role === roles.editor || actor?.role === roles.admin;
+}
+
 export function canEditOtherRecipes(actor: RecipeActor, state: RecipeState) {
   return managesAllRecipes(actor) || (actor.role === roles.editor && state === recipeStates.published);
 }

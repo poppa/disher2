@@ -1,0 +1,75 @@
+<script lang="ts">
+  import { profilePath } from '#lib/navigation.ts';
+  import { favoritesPath } from '#lib/recipes/links.ts';
+  import { roleLabels } from '#lib/roles.ts';
+  import type { PageProps } from './$types';
+
+  let { data, form }: PageProps = $props();
+</script>
+
+<svelte:head>
+  <title>{data.signedInEmail ? 'Profile' : 'Sign in'} · Disher</title>
+</svelte:head>
+
+<section class="form-panel" aria-labelledby="account-heading">
+  {#if data.signedInEmail}
+    <h1 id="account-heading">Your account</h1>
+    <p class="account-email">{data.signedInEmail}</p>
+    {#if data.signedInRole}
+      <p>Role <strong>{roleLabels[data.signedInRole]}</strong></p>
+    {/if}
+    <div class="account-actions">
+      <a href="/recipes/drafts">Recipe drafts</a>
+      <a href={favoritesPath} data-sveltekit-preload-data="false">Favorites</a>
+      {#if data.isAdmin}
+        <a href="/admin/accounts">Manage account roles</a>
+        <a href="/admin/categories">Manage categories</a>
+      {/if}
+      <form method="POST" action="?/signOut">
+        <button>Sign out</button>
+      </form>
+    </div>
+  {:else if form?.sent}
+    <h1 id="account-heading">Check your inbox</h1>
+    <p>
+      {data.mailpitInbox ? 'The local Mailpit inbox has a sign-in link for' : 'We sent a sign-in link to'}
+      <strong>{form.email}</strong>.
+    </p>
+    <div class="confirmation-links">
+      {#if data.mailpitInbox}
+        <a href={data.mailpitInbox}>Open Mailpit inbox</a>
+      {/if}
+      <a href={profilePath}>Use a different email address</a>
+    </div>
+  {:else}
+    <h1 id="account-heading">Sign in to Disher</h1>
+    <p>We’ll email you a link to create an account or sign in.</p>
+    {#if form?.message || data.linkFailed}
+      <p class="error" role="alert">
+        {form?.message ?? 'This link is no longer available. Request a new one below.'}
+      </p>
+    {/if}
+    <form method="POST" action="?/signIn">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} />
+      <button>Send sign-in link</button>
+    </form>
+  {/if}
+</section>
+
+<style>
+  .account-email {
+    color: var(--color-text);
+  }
+
+  .account-actions {
+    display: grid;
+    gap: var(--space-medium);
+  }
+
+  .confirmation-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-medium);
+  }
+</style>

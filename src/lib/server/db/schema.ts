@@ -1,6 +1,7 @@
 import { roles, roleValues } from '#lib/roles.ts';
 import { initialRecipeRevision, measurementUnits, quantityKinds, recipeStates } from '#lib/recipes/draft.ts';
 import { halfPointsPerRatingPoint, ratingMaximum, ratingMinimum } from '#lib/recipes/ratings.ts';
+import { maximumPromotionPriority, minimumPromotionPriority } from '#lib/recipes/promotions.ts';
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
@@ -79,6 +80,8 @@ export const recipe = pgTable('recipe', {
   slug: text('slug').unique(),
   pendingSlug: text('pending_slug'),
   state: recipeState('state').notNull().default(recipeStates.draft),
+  firstPublishedAt: timestamp('first_published_at', { withTimezone: true }),
+  promotionPriority: integer('promotion_priority'),
   title: text('title').notNull(),
   description: text('description').notNull(),
   yield: text('yield_text').notNull(),
@@ -98,6 +101,12 @@ export const recipe = pgTable('recipe', {
     sql`${table.state} <> ${sql.raw(`'${recipeStates.published}'`)} or ${table.categoryId} is not null`),
   check('published_recipe_needs_slug',
     sql`${table.state} <> ${sql.raw(`'${recipeStates.published}'`)} or ${table.slug} is not null`),
+  check('published_recipe_needs_first_publication',
+    sql`${table.state} <> ${sql.raw(`'${recipeStates.published}'`)} or ${table.firstPublishedAt} is not null`),
+  check('promotion_requires_publication',
+    sql`${table.promotionPriority} is null or ${table.state} = ${sql.raw(`'${recipeStates.published}'`)}`),
+  check('promotion_priority_in_range', sql`${table.promotionPriority} between
+    ${sql.raw(String(minimumPromotionPriority))} and ${sql.raw(String(maximumPromotionPriority))}`),
   check('recipe_prep_minutes_nonnegative', sql`${table.prepMinutes} >= 0`),
   check('recipe_cook_minutes_nonnegative', sql`${table.cookMinutes} >= 0`)
 ]);

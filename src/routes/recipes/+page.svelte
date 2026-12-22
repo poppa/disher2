@@ -1,7 +1,7 @@
 <script lang="ts">
   import CategoryTree from '#lib/categories/CategoryTree.svelte';
-  import { imageVariants, recipeImageHref } from '#lib/recipes/images.ts';
-  import { browseRecipesHref, publicRecipeHref, publicRecipesPath, recipeBrowseParams } from '#lib/recipes/links.ts';
+  import RecipePreviews from '#lib/recipes/RecipePreviews.svelte';
+  import { browseRecipesHref, publicRecipesPath, recipeBrowseParams } from '#lib/recipes/links.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -56,18 +56,7 @@
   <section class="results" aria-labelledby="results-heading">
     <h2 id="results-heading">Published recipes</h2>
     {#if data.recipes.length}
-      <ul>
-        {#each data.recipes as recipe (recipe.id)}
-          <li>
-            {#if recipe.coverImageId}
-              <img class="recipe-thumbnail" src={recipeImageHref(recipe.id, recipe.coverImageId, imageVariants.thumbnail)}
-                alt={recipe.coverAltText ?? ''} loading="lazy" />
-            {/if}
-            <a href={publicRecipeHref(recipe.slug ?? recipe.id)}>{recipe.title}</a>
-            <span class="category">{recipe.categoryName}</span>
-          </li>
-        {/each}
-      </ul>
+      <RecipePreviews recipes={data.recipes} />
     {:else if data.tagKey}
       <p>No published recipes match your filters.</p>
     {:else if data.search}
@@ -104,37 +93,5 @@
   h2 {
     margin-block: 0 var(--space-small);
     font-size: var(--font-size-recipe-section);
-  }
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    padding-block: var(--space-small);
-    border-block-start: var(--border-width) solid var(--color-border);
-    overflow-wrap: anywhere;
-    display: flow-root;
-  }
-
-  .recipe-thumbnail {
-    --listing-thumbnail-width: 5rem;
-    float: inline-start;
-    inline-size: var(--listing-thumbnail-width);
-    block-size: var(--listing-thumbnail-width);
-    object-fit: cover;
-    margin-inline-end: var(--space-medium);
-    border-radius: var(--radius-control);
-  }
-
-  li a {
-    font-weight: var(--weight-emphasis);
-  }
-
-  .category {
-    display: block;
-    color: var(--color-muted);
   }
 </style>

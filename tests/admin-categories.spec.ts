@@ -17,7 +17,7 @@ async function editCategory(page: Page, name: string) {
 }
 
 test('an Admin can move and rename nested categories and delete empty ones', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/profile');
   await page.getByRole('link', { name: 'Manage categories' }).click();
   await expect(page.getByRole('heading', { name: 'Manage categories' })).toBeVisible();
 
@@ -92,7 +92,7 @@ test('category management is restricted to Admins', async ({ page, browser, requ
     await page.getByRole('button', { name: 'Assign role' }).click();
     await expect(page.getByRole('status')).toContainText('Editor');
 
-    await cookPage.goto('/');
+    await cookPage.goto('/profile');
     await expect(cookPage.getByText('Role Editor', { exact: true })).toBeVisible();
     expect((await cookPage.goto('/admin/categories'))?.status()).toBe(403);
 

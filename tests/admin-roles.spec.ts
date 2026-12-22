@@ -8,7 +8,7 @@ const runCommand = promisify(execFile);
 
 test('an Admin can assign roles that persist across sign-ins', async ({ page, browser, request }) => {
   const memberEmail = `member-${randomUUID()}@example.test`;
-  await page.goto('/');
+  await page.goto('/profile');
   const firstAdmin = await signedInAccount(page);
   await expect(page.getByText('Role Admin', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Manage account roles' }).click();
@@ -42,9 +42,9 @@ test('an Admin can assign roles that persist across sign-ins', async ({ page, br
     await page.getByRole('button', { name: 'Assign role' }).click();
     await expect(page.getByRole('status')).toContainText('Editor');
 
-    await memberPage.goto('/');
+    await memberPage.goto('/profile');
     await memberPage.getByRole('button', { name: 'Sign out' }).click();
-    await expect(memberPage.getByRole('heading', { name: 'Sign in to Disher' })).toBeVisible();
+    await expect(memberPage).toHaveURL('/');
     const editorMessage = await signIn(memberPage, request, memberEmail, firstMessage);
     await expect(memberPage.getByText('Role Editor', { exact: true })).toBeVisible();
 
@@ -53,7 +53,7 @@ test('an Admin can assign roles that persist across sign-ins', async ({ page, br
     await expect(page.getByRole('status')).toContainText('Admin');
 
     await memberPage.getByRole('button', { name: 'Sign out' }).click();
-    await expect(memberPage.getByRole('heading', { name: 'Sign in to Disher' })).toBeVisible();
+    await expect(memberPage).toHaveURL('/');
     await signIn(memberPage, request, memberEmail, editorMessage);
     await expect(memberPage.getByText('Role Admin', { exact: true })).toBeVisible();
     await memberPage.getByRole('link', { name: 'Manage account roles' }).click();

@@ -1,10 +1,12 @@
 <script lang="ts">
   import '../app.css';
+  import { homePath, profilePath } from '#lib/navigation.ts';
   import { publicRecipesPath } from '#lib/recipes/links.ts';
   import favicon from '../../graphics/logo-favicon.svg';
   import logo from '../../graphics/logo.svg';
+  import type { LayoutProps } from './$types';
 
-  let { children } = $props();
+  let { data, children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
@@ -12,13 +14,14 @@
 </svelte:head>
 
 <main>
-  <header class="site-header">
-    <a class="brand" href="/">
+  <header class="site-header" data-sveltekit-preload-data="false">
+    <a class="brand" href={homePath}>
       <img src={logo} alt="" />
       <span>Disher</span>
     </a>
     <nav aria-label="Main navigation">
-      <a href={publicRecipesPath} data-sveltekit-preload-data="false">Browse recipes</a>
+      <a href={publicRecipesPath}>Browse recipes</a>
+      <a href={profilePath}>{data.signedIn ? 'Profile' : 'Sign in'}</a>
     </nav>
   </header>
   {@render children()}
@@ -39,6 +42,12 @@
     justify-content: space-between;
     gap: var(--space-small) var(--space-medium);
     margin-block-end: var(--space-large);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small) var(--space-medium);
   }
 
   nav a {

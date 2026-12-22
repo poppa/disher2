@@ -23,26 +23,26 @@ Admins can create, rename, and reorganize categories. An Admin can delete a cate
 
 Visitors can open published recipes, browse the recipe list and categories, and search by title. A recipe keeps the same public link when its title changes or when it is unpublished and later republished. The link shows the recipe to visitors only while it is published.
 
-## Planned landing page and profile
+## Landing page and profile
 
 ### Navigation and sign-in
 
-The public landing page at `/` will open for visitors and signed-in accounts alike. The Disher logo links home. The header includes **Browse recipes** for the full catalog at `/recipes` and a link to `/profile` labeled **Sign in** for visitors or **Profile** for signed-in accounts.
+The public landing page at `/` shows the same recipes to visitors and signed-in accounts. The Disher logo links home. The header includes **Browse recipes** for the full catalog at `/recipes` and a link to `/profile` labeled **Sign in** for visitors or **Profile** for signed-in accounts.
 
-The current sign-in and account page moves to `/profile`. Visitors can request an email link there. Successful sign-in links open the account view, and failed links return to the sign-in form with an error. Both views use `/profile`. Signed-out visitors opening **Favorites** also go to `/profile`. Signing out returns to `/`.
+Visitors can request an email link at `/profile`. Successful sign-in links open the account view, and failed links return to the sign-in form with an error. Both views use `/profile`. Signed-out visitors opening **Favorites** also go to `/profile`. Signing out returns to `/`.
 
 ### Landing page listings
 
 1. **Featured recipes** shows every promoted recipe, highest priority first. For equal priorities, the recipe first published more recently comes first.
-2. **Latest recipes** shows up to 10 other published recipes, newest first by first publication. Exclude featured recipes before taking the first 10.
+2. **Latest recipes** shows the 10 most recent first publications among the remaining published recipes, or fewer if there are fewer available.
 
-Both sections break ties in first publication time alphabetically by title. Each entry uses the same linked title, category, and optional cover thumbnail as **Browse recipes**. Hide empty sections. When there are no published recipes, show “No published recipes yet.”
+Both sections break ties in first publication time alphabetically by title. Each entry uses the same linked title, category, and optional cover thumbnail as **Browse recipes**. Empty sections are hidden. When there are no published recipes, the page shows “No published recipes yet.”
 
 ### First publication
 
-Record when a recipe first goes public. Edits, promotion changes, unpublishing, and republication preserve that time. A draft stays off the landing page until it is published.
+Disher records when a recipe first goes public. Edits, promotion changes, unpublishing, and republication preserve that time. A draft stays off the landing page until it is published.
 
-Disher currently records only the last saved time. During the upgrade, use that time once to estimate first publication for existing published recipes and drafts that retain a public slug from an earlier publication. A draft with no evidence of past publication gets its first publication time when it goes live.
+Earlier versions recorded only the last saved time. The upgrade uses that time once to estimate first publication for existing published recipes and drafts that retain a public slug from an earlier publication. A draft with no evidence of past publication gets its first publication time when it goes live.
 
 ### Managing promotions
 
@@ -102,7 +102,7 @@ Anyone can sign up as a User. Signup and sign-in use a link sent by email. Admin
 | --- | --- |
 | Visitor | Browse, search, and view published recipes without signing in. |
 | User | Create, edit, publish, and unpublish their own recipes, and delete their own drafts. |
-| Editor | Use all User capabilities and edit other people’s published recipes. |
+| Editor | Use all User capabilities, edit other people’s published recipes, and manage promotions for any published recipe. |
 | Admin | Access every feature, including managing roles and categories. |
 
 ## Shared ingredient list
@@ -131,7 +131,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Open [Disher](http://127.0.0.1:5177), request a sign-in link, and open the email in the [Mailpit inbox](http://127.0.0.1:8025). The first sign-in creates a User account. PostgreSQL uses port `55432` on the host. Hosting decisions can wait until a public release is planned.
+Open [Disher](http://127.0.0.1:5177), select **Sign in**, request a sign-in link, and open the email in the [Mailpit inbox](http://127.0.0.1:8025). The first sign-in creates a User account. PostgreSQL uses port `55432` on the host. Hosting decisions can wait until a public release is planned.
 
 Open **Browse recipes** to explore the public list without signing in. Search matches partial titles using the database's case rules. Choose a category to include its recipes and those in its subcategories. Searching within a category keeps that category selected.
 
@@ -164,7 +164,7 @@ Sign in through Mailpit, then promote that account using its email address:
 npm run admin:bootstrap -- you@example.test
 ```
 
-Reload Disher and open **Manage account roles**. Find another account by its email address and assign Editor or Admin. The bootstrap command applies while the database has zero Admins. Use the role management page for subsequent assignments.
+Open **Profile** and reload the page to see **Manage account roles**. Find another account by its email address and assign Editor or Admin. The bootstrap command applies while the database has zero Admins. Use the role management page for subsequent assignments.
 
 Open **Manage categories** to create a top-level category or choose a parent for a subcategory. Select a category in the tree to rename it, move it, or delete it once it is empty.
 

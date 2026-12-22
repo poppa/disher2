@@ -10,17 +10,25 @@ if (!testDatabaseUrl || process.env.DATABASE_URL !== testDatabaseUrl) {
 const testHost = '127.0.0.1';
 const testPort = 4173;
 const testOrigin = `http://${testHost}:${testPort}`;
+const upgradeTests = '**/recipe-upgrade.spec.ts';
 
 export default defineConfig({
   testDir: './tests',
   use: { baseURL: testOrigin },
   projects: [
-    { name: 'chromium', testIgnore: '**/admin-*.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', testIgnore: ['**/admin-*.spec.ts', upgradeTests], use: { ...devices['Desktop Chrome'] } },
     { name: 'admin setup', testMatch: '**/admin.setup.ts', use: { ...devices['Desktop Chrome'] } },
+    // Verify the whole landing page before other tests start publishing recipes.
+    {
+      name: 'recipe upgrade',
+      testMatch: upgradeTests,
+      dependencies: ['admin setup'],
+      use: { ...devices['Desktop Chrome'] }
+    },
     {
       name: 'admin',
       testMatch: '**/admin-*.spec.ts',
-      dependencies: ['admin setup'],
+      dependencies: ['recipe upgrade'],
       use: { ...devices['Desktop Chrome'], storageState: adminStorageState }
     }
   ],
