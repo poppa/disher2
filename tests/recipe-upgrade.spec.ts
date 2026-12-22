@@ -16,11 +16,14 @@ test('the upgrade preserves a published recipe UUID link and its ingredient orde
 test('Latest preserves publication order across the upgrade, edits and republication', async ({ page, browser }) => {
   const admin = await browser.newPage({ storageState: adminStorageState });
   const latest = page.getByRole('region', { name: 'Latest recipes' });
+  const hero = page.getByRole('region', { name: 'Featured recipe', exact: true });
+  const more = page.getByRole('region', { name: 'More featured recipes' });
   try {
     await page.goto('/');
     await expect(latest.getByRole('link')).toHaveText([legacyRecipe.title]);
     await expect(latest.getByText('Archived recipes')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Featured recipes' })).toHaveCount(0);
+    await expect(hero).toHaveCount(0);
+    await expect(more).toHaveCount(0);
     await latest.getByRole('link').click();
     await expect(page).toHaveURL('/recipes/archived-artsoppa');
 
@@ -28,8 +31,11 @@ test('Latest preserves publication order across the upgrade, edits and republica
     await expect(admin.getByLabel('Promotion priority')).toHaveValue('1');
     await promoteRecipe(admin);
     await page.getByRole('link', { name: 'Disher', exact: true }).click();
-    const featured = page.getByRole('region', { name: 'Featured recipes' });
-    await expect(featured.getByRole('link')).toHaveText([legacyRecipe.title]);
+    await expect(hero.getByRole('heading', { name: legacyRecipe.title })).toBeVisible();
+    await expect(hero.getByRole('link')).toHaveCount(1);
+    await expect(hero.getByText('No ratings yet')).toBeVisible();
+    await expect(hero.getByText('Archived recipes')).toBeVisible();
+    await expect(more).toHaveCount(0);
     await expect(latest).toHaveCount(0);
 
     await admin.getByRole('link', { name: 'Edit recipe' }).click();
@@ -37,6 +43,7 @@ test('Latest preserves publication order across the upgrade, edits and republica
     await expect(admin.getByRole('status')).toHaveText('Recipe unpublished.');
     await page.goto('/');
     await expect(page.getByText('No published recipes yet.')).toBeVisible();
+    await expect(hero).toHaveCount(0);
     await expect(latest).toHaveCount(0);
 
     for (const recipe of [neverPublishedStew, legacyRecipe, unpublishedBarley, unpublishedBroth]) {
@@ -49,16 +56,30 @@ test('Latest preserves publication order across the upgrade, edits and republica
     await admin.getByRole('button', { name: 'Save changes' }).click();
     await expect(admin.getByText('Revised broth.')).toBeVisible();
     await page.reload();
-    await expect(featured).toHaveCount(0);
+    await expect(hero).toHaveCount(0);
     const expectedOrder = [neverPublishedStew.title, legacyRecipe.title, unpublishedBarley.title, unpublishedBroth.title];
     await expect(latest.getByRole('link')).toHaveText(expectedOrder);
 
     await promoteRecipe(admin);
     await page.reload();
-    await expect(featured.getByRole('link')).toHaveText([unpublishedBroth.title]);
+    await expect(hero.getByRole('heading', { name: unpublishedBroth.title })).toBeVisible();
+    await expect(hero.getByText('Revised broth.')).toBeVisible();
+    await expect(more).toHaveCount(0);
+
+    // Both recipes have the same first publication date from the upgrade.
+    await admin.goto(`/recipes/${unpublishedBarley.id}`);
+    await promoteRecipe(admin);
+    await page.reload();
+    await expect(hero.getByRole('heading')).toHaveText(unpublishedBarley.title);
+    await expect(more.getByRole('link')).toHaveText([unpublishedBroth.title]);
     await admin.getByRole('button', { name: 'Remove promotion' }).click();
     await page.reload();
-    await expect(featured).toHaveCount(0);
+    await expect(hero.getByRole('heading')).toHaveText(unpublishedBroth.title);
+    await expect(more).toHaveCount(0);
+    await admin.goto(`/recipes/${unpublishedBroth.id}`);
+    await admin.getByRole('button', { name: 'Remove promotion' }).click();
+    await page.reload();
+    await expect(hero).toHaveCount(0);
     await expect(latest.getByRole('link')).toHaveText(expectedOrder);
   } finally {
     await admin.close();

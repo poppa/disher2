@@ -15,6 +15,12 @@
   --color-primary-hover: light-dark(#96317e, #f594c5);
   --color-on-primary: light-dark(var(--white), var(--ink));
   --color-error: light-dark(#a32936, #ffa1a8);
+  --color-bright-gold: #ffd166;
+  --color-rating: light-dark(#996400, var(--color-bright-gold));
+  --cover-ratio: 4 / 3;
+  --cover-tint: 10%;
+  --cover-placeholder: color-mix(in srgb, var(--brand-pink) var(--cover-tint), var(--color-surface));
+  --cover-symbol-opacity: 0.4;
   --font-body: system-ui, sans-serif;
   --font-heading: Georgia, serif;
   --font-size-body: 1rem;

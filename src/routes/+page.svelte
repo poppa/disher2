@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LandingPageHero from '#lib/recipes/LandingPageHero.svelte';
   import RecipePreviews from '#lib/recipes/RecipePreviews.svelte';
   import type { PageProps } from './$types';
 
@@ -10,25 +11,30 @@
 </svelte:head>
 
 <div data-sveltekit-preload-data="false">
-  {#if data.featured.length}
+  {#if data.hero}
+    <LandingPageHero recipe={data.hero} />
+  {/if}
+  {#if data.moreFeatured.length}
     <section aria-labelledby="featured-heading">
-      <h1 id="featured-heading">Featured recipes</h1>
-      <RecipePreviews recipes={data.featured} />
+      <h2 id="featured-heading">More featured recipes</h2>
+      <RecipePreviews recipes={data.moreFeatured} />
     </section>
   {/if}
   {#if data.latest.length}
     <section aria-labelledby="latest-heading">
-      <svelte:element this={data.featured.length ? 'h2' : 'h1'} id="latest-heading">Latest recipes</svelte:element>
+      <svelte:element this={data.hero ? 'h2' : 'h1'} id="latest-heading">Latest recipes</svelte:element>
       <RecipePreviews recipes={data.latest} />
     </section>
-  {:else if !data.featured.length}
+  {:else if !data.hero}
     <p>No published recipes yet.</p>
   {/if}
 </div>
 
 <style>
-  section + section {
-    margin-block-start: var(--space-section);
+  div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-section);
   }
 
   section :global(#latest-heading),

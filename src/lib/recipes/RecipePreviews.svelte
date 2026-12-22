@@ -56,7 +56,6 @@
   }
 
   .cover {
-    --cover-ratio: 4 / 3;
     display: block;
     inline-size: 100%;
     aspect-ratio: var(--cover-ratio);
@@ -66,17 +65,15 @@
   }
 
   .placeholder {
-    --placeholder-tint: 10%;
     display: grid;
     place-items: center;
-    background: color-mix(in srgb, var(--brand-pink) var(--placeholder-tint), var(--color-surface));
+    background: var(--cover-placeholder);
   }
 
   .placeholder img {
     --symbol-width: 23%;
-    --symbol-opacity: 0.4;
     inline-size: var(--symbol-width);
-    opacity: var(--symbol-opacity);
+    opacity: var(--cover-symbol-opacity);
   }
 
   a {

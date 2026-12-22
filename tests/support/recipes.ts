@@ -50,3 +50,14 @@ export async function addRecipeTag(page: Page, name: string) {
   await page.getByLabel('Tag name').fill(name);
   await page.getByRole('button', { name: `Add “${name}”`, exact: true }).click();
 }
+
+export function ratingOption(page: Page, rating: string) {
+  return page.getByRole('radio', { name: `${rating} out of 5`, exact: true });
+}
+
+export async function saveRating(page: Page, rating: string) {
+  await ratingOption(page, rating).check();
+  await page.getByRole('button', { name: 'Save rating', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove rating', exact: true })).toBeVisible();
+  await expect(ratingOption(page, rating)).toBeChecked();
+}

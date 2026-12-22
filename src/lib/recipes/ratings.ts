@@ -8,6 +8,14 @@ export const recipeRatingOptions = Array.from({
   length: (ratingMaximum - ratingMinimum) * halfPointsPerRatingPoint + 1
 }, (_, index) => ratingMinimum + index / halfPointsPerRatingPoint);
 
+export function ratingStars(score: number | null) {
+  const rounded = Math.round((score ?? 0) * halfPointsPerRatingPoint) / halfPointsPerRatingPoint;
+  return Array.from({ length: ratingMaximum }, (_, index) => {
+    if (rounded >= index + 1) return 'full';
+    return rounded > index ? 'half' : 'outline';
+  });
+}
+
 export function parseRecipeRatingHalfPoints(value: unknown) {
   if (typeof value !== 'string' || !/^\d+(?:\.(?:0+|50*))?$/.test(value)) return;
   const score = Number(value);

@@ -31,6 +31,8 @@ export function updateRecipeEngagement(db: Database, userId: string, reference: 
   });
 }
 
+export type RatingSummary = Awaited<ReturnType<typeof readRecipeRatingSummary>>;
+
 export async function readRecipeRatingSummary(db: Pick<Database, 'select'>, recipeId: string) {
   const [summary] = await db.select({
     average: sql<string | null>`round(avg(${recipeRating.halfPoints}) / ${halfPointsPerRatingPoint}, ${ratingSummaryDecimalPlaces})::text`,

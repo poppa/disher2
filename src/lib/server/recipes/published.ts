@@ -32,14 +32,23 @@ function recipePreviews(db: Pick<Database, 'select'>, filter: SQL | undefined) {
 
 export type RecipePreview = Awaited<ReturnType<typeof recipePreviews>>[number];
 
+async function landingPageHero(db: Pick<Database, 'select'>, preview: RecipePreview) {
+  const [details] = await db.select({ description: recipe.description }).from(recipe).where(eq(recipe.id, preview.id));
+  const ratingSummary = await readRecipeRatingSummary(db, preview.id);
+  return { ...preview, description: details.description, ratingSummary };
+}
+
+export type LandingPageHero = Awaited<ReturnType<typeof landingPageHero>>;
+
 export function landingPageRecipes(db: Database) {
   return db.transaction(async (tx) => {
     const newestFirst = [desc(recipe.firstPublishedAt), ...titleOrder];
-    const featured = await recipePreviews(tx, isNotNull(recipe.promotionPriority))
+    const [lead, ...moreFeatured] = await recipePreviews(tx, isNotNull(recipe.promotionPriority))
       .orderBy(desc(recipe.promotionPriority), ...newestFirst);
+    const hero = lead ? await landingPageHero(tx, lead) : null;
     const latest = await recipePreviews(tx, isNull(recipe.promotionPriority))
       .orderBy(...newestFirst).limit(latestRecipeLimit);
-    return { featured, latest };
+    return { hero, moreFeatured, latest };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 

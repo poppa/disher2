@@ -5,7 +5,8 @@
   import {
     defaultPromotionPriority, maximumPromotionPriority, minimumPromotionPriority, promotionAnchor, promotionIntents
   } from '#lib/recipes/promotions.ts';
-  import { ratingMaximum, recipeRatingOptions } from '#lib/recipes/ratings.ts';
+  import RatingSummary from '#lib/recipes/RatingSummary.svelte';
+  import RatingPicker from '#lib/recipes/RatingPicker.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -40,6 +41,7 @@
     <div>
       <p class="category">{recipe.categoryName}</p>
       <h1>{recipe.title}</h1>
+      <RatingSummary summary={recipe.ratingSummary} />
       {#if data.editHref}
         <a href={data.editHref} data-sveltekit-preload-data="false">Edit recipe</a>
       {/if}
@@ -105,27 +107,15 @@
     </section>
   </div>
 
-  <div class="reader-actions">
-    <section id={recipeEngagementAnchor} aria-labelledby="ratings-heading">
-      <h2 id="ratings-heading">Ratings</h2>
-      <p>
-        {#if recipe.ratingSummary.count}
-          {recipe.ratingSummary.average} out of {ratingMaximum} · {recipe.ratingSummary.count}
-          {recipe.ratingSummary.count === 1 ? 'rating' : 'ratings'}
-        {:else}
-          No ratings yet
-        {/if}
-      </p>
-      {#if choices}
+  {#if choices}
+    <div class="reader-actions">
+      <section id={recipeEngagementAnchor} aria-labelledby="ratings-heading">
+        <h2 id="ratings-heading">Ratings</h2>
         {#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
         <form method="POST">
-          <label for="recipe-rating">Your rating</label>
-          <select id="recipe-rating" name="rating" required>
-            <option value="" selected={choices.rating === null}>Choose a rating</option>
-            {#each recipeRatingOptions as rating (rating)}
-              <option value={rating} selected={rating === choices.rating}>{rating}</option>
-            {/each}
-          </select>
+          {#key data.recipeId}
+            <RatingPicker saved={choices.rating} />
+          {/key}
           <div class="action-row">
             <button name="intent" value={recipeEngagementIntents.saveRating}>Save rating</button>
             {#if choices.rating !== null}
@@ -139,28 +129,28 @@
           </button>
           <a href={favoritesPath} data-sveltekit-preload-data="false">View Favorites</a>
         </form>
-      {/if}
-    </section>
-
-    {#if data.promotion}
-      <section id={promotionAnchor} aria-labelledby="promotion-heading">
-        <h2 id="promotion-heading">{featured ? 'Featured on the landing page' : 'Feature on the landing page'}</h2>
-        {#if form?.promotionError}<p class="error" role="alert">{form.promotionError}</p>{/if}
-        <form class="promotion" method="POST">
-          <label for="promotion-priority">Promotion priority</label>
-          <input id="promotion-priority" name="priority" type="number" required
-            min={minimumPromotionPriority} max={maximumPromotionPriority}
-            value={data.promotion.priority ?? defaultPromotionPriority} />
-          <div class="action-row">
-            <button name="intent" value={promotionIntents.save}>{featured ? 'Update priority' : 'Promote recipe'}</button>
-            {#if featured}
-              <button name="intent" value={promotionIntents.remove} formnovalidate>Remove promotion</button>
-            {/if}
-          </div>
-        </form>
       </section>
-    {/if}
-  </div>
+
+      {#if data.promotion}
+        <section id={promotionAnchor} aria-labelledby="promotion-heading">
+          <h2 id="promotion-heading">{featured ? 'Featured on the landing page' : 'Feature on the landing page'}</h2>
+          {#if form?.promotionError}<p class="error" role="alert">{form.promotionError}</p>{/if}
+          <form method="POST">
+            <label for="promotion-priority">Promotion priority</label>
+            <input id="promotion-priority" name="priority" type="number" required
+              min={minimumPromotionPriority} max={maximumPromotionPriority}
+              value={data.promotion.priority ?? defaultPromotionPriority} />
+            <div class="action-row">
+              <button name="intent" value={promotionIntents.save}>{featured ? 'Update priority' : 'Promote recipe'}</button>
+              {#if featured}
+                <button name="intent" value={promotionIntents.remove} formnovalidate>Remove promotion</button>
+              {/if}
+            </div>
+          </form>
+        </section>
+      {/if}
+    </div>
+  {/if}
 </article>
 
 <style>
@@ -197,6 +187,10 @@
     .reader-actions, .with-cover {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  header h1 {
+    margin-block-end: var(--space-medium);
   }
 
   .category {
@@ -254,8 +248,8 @@
     margin: 0;
   }
 
-  .promotion {
-    margin-block-start: var(--space-medium);
+  .reader-actions h2 {
+    margin-block-end: var(--space-medium);
   }
 
   .favorite-actions {
