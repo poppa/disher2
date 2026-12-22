@@ -33,10 +33,19 @@ Visitors can request an email link at `/profile`. Successful sign-in links open 
 
 ### Landing page listings
 
-1. **Featured recipes** shows every promoted recipe, highest priority first. For equal priorities, the recipe first published more recently comes first.
-2. **Latest recipes** shows the 10 most recent first publications among the remaining published recipes, or fewer if there are fewer available.
+1. **Featured recipes** includes every promoted recipe, highest priority first. For equal priorities, the recipe first published more recently comes first. The top recipe appears as the [landing page hero](#landing-page-hero). Any remaining promotions appear in order under **More featured recipes**.
+2. **Latest recipes** shows up to 10 recipes in descending order of first publication. It excludes all featured recipes, including the hero.
 
-Both sections break ties in first publication time alphabetically by title. Each entry uses the same linked title, category, and optional cover thumbnail as **Browse recipes**. Empty sections are hidden. When there are no published recipes, the page shows “No published recipes yet.”
+Both sections break ties in first publication time alphabetically by title. Each recipe appears only once. Hide empty sections and their headings. With no promotions, the page starts with **Latest recipes**. With no published recipes, it shows “No published recipes yet.”
+
+### Landing page hero
+
+The hero sits directly below the header and spans the full content width, aligned with the recipe grid. It carries a small **Featured** label, the category, full recipe title, description preview and [public rating summary](#public-rating-summary). The entire hero is one link to the recipe, with a visible **View recipe** cue and a single keyboard focus stop.
+
+- Show up to three lines of the description, ending with an ellipsis if truncated. Omit an empty description. The recipe page shows the full text.
+- At `40rem` and wider, fill a wide banner with a centered crop of the web-sized cover image. Place the text on the left over a dark gradient that keeps the text and stars legible even on bright photos.
+- Below `40rem`, show a 4:3 crop above a separate text panel.
+- A recipe without a cover keeps its place. Use a full-width panel with the two-tone Disher symbol and the same recipe details.
 
 ### First publication
 
@@ -65,7 +74,7 @@ A promotion stays active until someone removes it or the recipe is unpublished. 
 
 - Images are optional. Disher accepts JPEG, PNG, and WebP uploads of up to 10 MiB per file, with up to 12 images per recipe.
 - Open **Manage images** from the editor of a saved recipe. The gallery opens in a separate tab so the recipe editor stays open. Recipe owners and Admins can manage images, and Editors can manage images on other people’s published recipes. Uploading, reordering, setting the cover, editing alt text, and removing images are gallery actions that save on success.
-- One cover image serves as both the listing thumbnail and the recipe hero. The first image in gallery order serves as the cover when there is no selection or the selected cover is removed. Thumbnails appear in the chosen gallery order and open larger views.
+- The same cover image supplies the card thumbnail, the main photo on the recipe page and the landing page hero when the recipe leads **Featured recipes**. The first image in gallery order serves as the cover when there is no selection or the selected cover is removed. Thumbnails appear in the chosen gallery order and open larger views.
 - The local image directory defaults to `.data/recipe-images`. Set `RECIPE_IMAGE_DIR` to configure another directory outside the public static assets. PostgreSQL holds each image’s recipe association, order, optional alt text, and cover selection. Disher serves generated thumbnail and web-sized images with embedded metadata removed. Image access follows the recipe’s permissions, including draft privacy after unpublishing.
 - The Node startup command sets a request body limit that accommodates a 10 MiB file and multipart form overhead. Set `BODY_SIZE_LIMIT` to override it. [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node#BODY_SIZE_LIMIT)
 
@@ -91,8 +100,22 @@ Each ingredient entry can have an optional plain-text annotation, such as “at 
 
 - Signed-in accounts can favorite and unfavorite published recipes, including their own. Each account has a private **Favorites** list. Favoriting and rating are separate actions.
 - A signed-in account can give a published recipe one current rating from 1 to 5 in half-point increments, including its own recipes. The person can change or remove their rating and see their own score.
-- The published recipe page shows the average to one decimal place and the rating count. It shows “No ratings yet” when the count is zero. Individual ratings are private to the accounts that submitted them.
+- Individual ratings are private to the accounts that submitted them. Everyone can see the rating summary for a published recipe.
 - Unpublishing hides the recipe from Favorites lists and public view. Previously saved favorites and ratings become visible again when the recipe is republished. Permanent deletion removes both.
+
+#### Public rating summary
+
+Show the same read-only summary in the landing page hero and near the title on the published recipe page. Keep ordinary recipe cards free of ratings.
+
+Display five gold stars alongside the one-decimal average and rating count. Round the displayed average to the nearest half star for the graphic only. Fill stars from the left and outline the unfilled stars. For example, 4.2 shows four full stars and one outline, while 4.3 shows four full stars and one half-filled star. With no ratings, show five outlines and **No ratings yet**.
+
+#### Your rating
+
+Signed-in readers choose their own score with five interactive stars in the **Ratings** section below the instructions. Start with their saved rating or five outlines if they have none. Show the selected number beside **Your rating**.
+
+- Clicking or tapping the left half of the fourth star selects 3.5 and the right half selects 4. Apply this pattern across the row, with the entire first star selecting the minimum score of 1. Arrow keys move in half-point steps between 1 and 5.
+- Hovering previews a score. When the pointer leaves, restore the current selection, including any unsaved change.
+- **Save rating** commits the selection. **Remove rating** clears a saved rating and returns the control to five outlines. Only saving or removing a rating updates the public summary.
 
 ## Access
 
@@ -128,6 +151,9 @@ The header uses the two-tone symbol from [the favicon](graphics/logo-favicon.svg
 | Links and focus rings | Herb green `#216951` | Mint `#9CDEC0` |
 | Primary button | Magenta `#B43F97` | Pink `#E770AB` |
 | Primary button text | White `#FFFFFF` | Ink `#281E28` |
+| Rating star fills and outlines | Deep gold `#996400` | Bright gold `#FFD166` |
+
+Use bright gold `#FFD166` over the hero’s dark photo gradient in both themes. Maintain at least 3:1 contrast between the stars and the background immediately behind them.
 
 ### Theme and navigation
 
@@ -137,7 +163,7 @@ On phones, place the brand and theme selector on the first row. The second row h
 
 ### Responsive layout
 
-Center the page within a maximum width of `75rem`. Use the same grid for **Featured recipes**, **Latest recipes** and **Browse recipes**, keeping the existing order within each section.
+Center the page within a maximum width of `75rem`. The landing page hero spans the full content width. Use the same card grid for **More featured recipes**, **Latest recipes** and **Browse recipes**, keeping the existing order within each section.
 
 | Viewport width | Cards per row | Recipe instructions |
 | --- | --- | --- |

@@ -90,13 +90,13 @@ The ordered collection of images attached to a **Recipe**.
 
 **Cover image**
 
-The image from the **Recipe gallery** used for both the listing thumbnail and the main image on the recipe page.
+The image from the **Recipe gallery** used for the listing thumbnail, the main photo on the recipe page and, when applicable, the **Landing page hero**.
 
 ## Landing page
 
 **Promotion**
 
-An editorial selection of a **Published recipe** for the landing page’s **Featured recipes** section.
+An editorial selection of a **Published recipe** for the landing page’s **Featured recipes**.
 
 **Promotion priority**
 
@@ -105,6 +105,10 @@ The value that ranks a **Promotion** among other promotions. Higher values come 
 **Featured recipes**
 
 All **Published recipes** with an active **Promotion**, in order of **Promotion priority**.
+
+**Landing page hero**
+
+The full-width preview of the first recipe in **Featured recipes**. It includes the recipe’s **Rating summary** and any available **Cover image** and description.
 
 **Latest recipes**
 
