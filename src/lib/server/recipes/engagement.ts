@@ -5,7 +5,7 @@ import type { Database } from '../db/connect.ts';
 import { recipe, recipeFavorite, recipeRating } from '../db/schema.ts';
 import { recipeByReference } from './slugs.ts';
 
-type RecipeEngagementChange = { favorite: boolean } | { rating: number | null };
+export type RecipeEngagementChange = { favorite: boolean } | { ratingHalfPoints: number | null };
 
 export function updateRecipeEngagement(db: Database, userId: string, reference: string, change: RecipeEngagementChange) {
   return db.transaction(async (tx) => {
@@ -20,10 +20,10 @@ export function updateRecipeEngagement(db: Database, userId: string, reference: 
       } else {
         await tx.delete(recipeFavorite).where(and(eq(recipeFavorite.recipeId, target.id), eq(recipeFavorite.userId, userId)));
       }
-    } else if (change.rating === null) {
+    } else if (change.ratingHalfPoints === null) {
       await tx.delete(recipeRating).where(and(eq(recipeRating.recipeId, target.id), eq(recipeRating.userId, userId)));
     } else {
-      const halfPoints = change.rating;
+      const halfPoints = change.ratingHalfPoints;
       await tx.insert(recipeRating).values({ ...identity, halfPoints })
         .onConflictDoUpdate({ target: [recipeRating.userId, recipeRating.recipeId], set: { halfPoints } });
     }

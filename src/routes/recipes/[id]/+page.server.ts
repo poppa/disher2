@@ -1,11 +1,12 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { recipeStates } from '#lib/recipes/draft.ts';
+import { recipeEngagementAnchor, recipeEngagementIntents } from '#lib/recipes/engagement.ts';
 import { publicRecipeHref, recipeEditorHref } from '#lib/recipes/links.ts';
-import { invalidRecipeRatingMessage, parseRecipeRating } from '#lib/recipes/ratings.ts';
+import { invalidRecipeRatingMessage, parseRecipeRatingHalfPoints } from '#lib/recipes/ratings.ts';
 import { isRecipeSlug } from '#lib/recipes/slugs.ts';
 import { db } from '#lib/server/db/index.ts';
 import { canEditRecipe } from '#lib/server/recipes/access.ts';
-import { updateRecipeEngagement } from '#lib/server/recipes/engagement.ts';
+import { updateRecipeEngagement, type RecipeEngagementChange } from '#lib/server/recipes/engagement.ts';
 import { readPublishedRecipe } from '#lib/server/recipes/published.ts';
 import { isUuid } from '#lib/uuid.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -37,21 +38,21 @@ export const actions: Actions = {
     const reference = requireRecipeReference(params.id);
     const form = await request.formData();
     const intent = form.get('intent');
-    let change: Parameters<typeof updateRecipeEngagement>[3];
+    let change: RecipeEngagementChange;
 
     switch (intent) {
-      case 'favorite':
-      case 'unfavorite':
-        change = { favorite: intent === 'favorite' };
+      case recipeEngagementIntents.favorite:
+      case recipeEngagementIntents.unfavorite:
+        change = { favorite: intent === recipeEngagementIntents.favorite };
         break;
-      case 'save-rating': {
-        const rating = parseRecipeRating(form.get('rating'));
-        if (rating === undefined) return fail(400, { message: invalidRecipeRatingMessage });
-        change = { rating };
+      case recipeEngagementIntents.saveRating: {
+        const ratingHalfPoints = parseRecipeRatingHalfPoints(form.get('rating'));
+        if (ratingHalfPoints === undefined) return fail(400, { message: invalidRecipeRatingMessage });
+        change = { ratingHalfPoints };
         break;
       }
-      case 'remove-rating':
-        change = { rating: null };
+      case recipeEngagementIntents.removeRating:
+        change = { ratingHalfPoints: null };
         break;
       default:
         return fail(400, { message: 'Choose a favorite or rating action.' });
@@ -59,6 +60,6 @@ export const actions: Actions = {
 
     const updated = await updateRecipeEngagement(db, locals.user.id, reference, change);
     if (!updated) error(404, 'Recipe not found.');
-    redirect(303, `${publicRecipeHref(updated.slug ?? updated.id)}#favorites-and-ratings`);
+    redirect(303, `${publicRecipeHref(updated.slug ?? updated.id)}#${recipeEngagementAnchor}`);
   }
 };

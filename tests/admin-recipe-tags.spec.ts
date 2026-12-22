@@ -24,9 +24,13 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await expect(other.getByRole('button', { name: 'Remove cafe dinner', exact: true })).toBeVisible();
 
     await saveRecipeDraft(page, 'Café pear cake', 'Cold pears');
-    await addRecipeTag(page, 'Café Dinner');
+    await page.getByLabel('Tag name').fill('Café Dinner');
+    const addCafeTag = page.getByRole('button', { name: 'Add “Café Dinner”', exact: true });
+    await expect(addCafeTag).toBeVisible();
     await expect(page.getByRole('list', { name: 'Suggested tags' })).toHaveCount(0);
+    await addCafeTag.click();
     await addRecipeTag(page, 'Gluten free');
+    await addRecipeTag(page, 'STRAẞE');
     await page.getByRole('button', { name: 'Publish recipe' }).click();
     await expect(page.getByRole('link', { name: 'Café Dinner', exact: true })).toBeVisible();
     const cakeUrl = page.url();
@@ -58,6 +62,9 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await other.getByRole('button', { name: 'Save changes' }).click();
     await expect(other.getByRole('link', { name: 'Café Dinner', exact: true })).toHaveCount(0);
     await publicPage.goto(cakeUrl);
+    await publicPage.getByRole('link', { name: 'STRAẞE', exact: true }).click();
+    await expect(results.getByRole('link')).toHaveText(['Café pear cake']);
+    await publicPage.getByRole('link', { name: 'Café pear cake', exact: true }).click();
     await publicPage.getByRole('link', { name: 'Café Dinner', exact: true }).click();
     await expect(results.getByRole('link')).toHaveText(['Café pear cake']);
 

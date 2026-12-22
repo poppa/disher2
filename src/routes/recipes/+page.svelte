@@ -5,6 +5,7 @@
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
+  const filters = $derived({ search: data.search, tagKey: data.tagKey, categoryId: data.selectedCategory?.id });
 </script>
 
 <svelte:head>
@@ -17,7 +18,7 @@
   {#if data.tagKey}
     <p>
       {#if data.selectedTag}<strong>Tag</strong> {data.selectedTag.name}{/if}
-      <a href={browseRecipesHref({ search: data.search, categoryId: data.selectedCategory?.id })}>Clear tag filter</a>
+      <a href={browseRecipesHref({ ...filters, tagKey: undefined })}>Clear tag filter</a>
     </p>
   {/if}
 
@@ -34,20 +35,20 @@
       <button>Search</button>
     </div>
     {#if data.search}
-      <a href={browseRecipesHref({ categoryId: data.selectedCategory?.id, tagKey: data.tagKey })}>Clear search</a>
+      <a href={browseRecipesHref({ ...filters, search: undefined })}>Clear search</a>
     {/if}
   </form>
 
   {#if data.tree.length}
     <nav class="categories" aria-label="Recipe categories">
       <h2>Categories</h2>
-      <a href={browseRecipesHref({ search: data.search, tagKey: data.tagKey })} aria-current={data.selectedCategory ? undefined : 'page'}>
+      <a href={browseRecipesHref({ ...filters, categoryId: undefined })} aria-current={data.selectedCategory ? undefined : 'page'}>
         All categories
       </a>
       <CategoryTree
         nodes={data.tree}
         selectedId={data.selectedCategory?.id}
-        hrefFor={(categoryId) => browseRecipesHref({ search: data.search, categoryId, tagKey: data.tagKey })}
+        hrefFor={(categoryId) => browseRecipesHref({ ...filters, categoryId })}
       />
     </nav>
   {/if}

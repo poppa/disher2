@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { recipeEngagementAnchor, recipeEngagementIntents } from '#lib/recipes/engagement.ts';
   import { imageVariants, recipeImageHref, selectCoverImage } from '#lib/recipes/images.ts';
   import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts';
-  import { recipeRatingOptions } from '#lib/recipes/ratings.ts';
+  import { ratingMaximum, recipeRatingOptions } from '#lib/recipes/ratings.ts';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -65,11 +66,11 @@
     {/if}
   </header>
 
-  <section id="favorites-and-ratings" aria-labelledby="ratings-heading">
+  <section id={recipeEngagementAnchor} aria-labelledby="ratings-heading">
     <h2 id="ratings-heading">Ratings</h2>
     <p>
       {#if recipe.ratingSummary.count}
-        {recipe.ratingSummary.average} out of 5 · {recipe.ratingSummary.count}
+        {recipe.ratingSummary.average} out of {ratingMaximum} · {recipe.ratingSummary.count}
         {recipe.ratingSummary.count === 1 ? 'rating' : 'ratings'}
       {:else}
         No ratings yet
@@ -86,14 +87,14 @@
           {/each}
         </select>
         <div class="rating-actions">
-          <button name="intent" value="save-rating">Save rating</button>
+          <button name="intent" value={recipeEngagementIntents.saveRating}>Save rating</button>
           {#if choices.rating !== null}
-            <button name="intent" value="remove-rating" formnovalidate>Remove rating</button>
+            <button name="intent" value={recipeEngagementIntents.removeRating} formnovalidate>Remove rating</button>
           {/if}
         </div>
       </form>
       <form class="favorite-actions" method="POST">
-        <button name="intent" value={choices.favorite ? 'unfavorite' : 'favorite'}>
+        <button name="intent" value={choices.favorite ? recipeEngagementIntents.unfavorite : recipeEngagementIntents.favorite}>
           {choices.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
         </button>
         <a href={favoritesPath} data-sveltekit-preload-data="false">View Favorites</a>

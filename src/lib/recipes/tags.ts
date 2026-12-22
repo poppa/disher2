@@ -3,15 +3,22 @@ export type RecipeTag = { key: string; name: string };
 export const maxRecipeTagLength = 120;
 const maxTagSuggestions = 5;
 const minPrefixLength = 2;
-const minTypoLength = 4;
+const minTypoLength = 3;
 const twiceEditableLength = 8;
+const shortTagMaxEdits = 1;
+const longTagMaxEdits = 2;
 
 export function recipeTagName(value: string) {
   return value.replaceAll('\0', '').trim().replace(/\s+/gu, ' ').normalize('NFC');
 }
 
 export function recipeTagKey(value: string) {
-  return recipeTagName(value).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().toLowerCase();
+  // Strip accents from cased letters while preserving marks such as other scripts' vowel signs.
+  const unaccented = recipeTagName(value).normalize('NFD').replace(/(\p{Cased_Letter})(\p{M}+)/gu,
+    (_, letter: string, marks: string) => letter + marks.replace(/\p{Diacritic}/gu, '')
+  );
+  // Lowercase before expanding case pairs such as ẞ/ß and ς/σ.
+  return unaccented.toLowerCase().toUpperCase().toLowerCase().normalize('NFC');
 }
 
 export function recipeTags(names: string[]): RecipeTag[] {
@@ -49,7 +56,7 @@ function suggestionRank(query: string, key: string) {
   if (query.length >= minPrefixLength && key.startsWith(query)) return 1;
   const length = Math.min(query.length, key.length);
   if (length < minTypoLength) return Infinity;
-  const maxEdits = length >= twiceEditableLength ? 2 : 1;
+  const maxEdits = length >= twiceEditableLength ? longTagMaxEdits : shortTagMaxEdits;
   if (Math.abs(query.length - key.length) > maxEdits) return Infinity;
   const distance = spellingDistance(query, key);
   return distance <= maxEdits ? distance + 1 : Infinity;
