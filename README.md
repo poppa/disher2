@@ -74,9 +74,18 @@ A promotion stays active until someone removes it or the recipe is unpublished. 
 
 - Images are optional. Disher accepts JPEG, PNG, and WebP uploads of up to 10 MiB per file, with up to 12 images per recipe.
 - Open **Manage images** from the editor of a saved recipe. The gallery opens in a separate tab so the recipe editor stays open. Recipe owners and Admins can manage images, and Editors can manage images on other people’s published recipes. Uploading, reordering, setting the cover, editing alt text, and removing images are gallery actions that save on success.
-- The same cover image supplies the card thumbnail, the main photo on the recipe page and the landing page hero when the recipe leads **Featured recipes**. The first image in gallery order serves as the cover when there is no selection or the selected cover is removed. Thumbnails appear in the chosen gallery order and open larger views.
+- The cover image supplies the card thumbnail, the initial main photo on the recipe page and the landing page hero when the recipe leads **Featured recipes**. The first image in gallery order serves as the cover when no cover is set or the selected cover is removed.
 - The local image directory defaults to `.data/recipe-images`. Set `RECIPE_IMAGE_DIR` to configure another directory outside the public static assets. PostgreSQL holds each image’s recipe association, order, optional alt text, and cover selection. Disher serves generated thumbnail and web-sized images with embedded metadata removed. Image access follows the recipe’s permissions, including draft privacy after unpublishing.
 - The Node startup command sets a request body limit that accommodates a 10 MiB file and multipart form overhead. Set `BODY_SIZE_LIMIT` to override it. [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node#BODY_SIZE_LIMIT)
+
+#### Viewing the recipe gallery
+
+Each visit to a published recipe starts with its cover as the main photo. With no images, omit the photo area. With one image, show just the main photo.
+
+- With two or more images, show every thumbnail, including the cover, in the saved gallery order. Let the thumbnails wrap below the main photo. Fit each photo in full within the same height-limited viewing area so switching between portrait and landscape photos keeps the thumbnails in place.
+- Clicking or tapping a thumbnail replaces the main photo in place. The choice lasts only for the current page view. The recipe URL, saved cover, gallery order, listing cards and landing page hero stay unchanged. The main photo has no separate larger view.
+- Use a button for each thumbnail. Readers can Tab between buttons and select one with Enter or Space. Keep focus on the activated button. Give each button an accessible name using the image description or its position in the gallery. Mark the displayed photo’s thumbnail with a distinct border and expose its selected state to screen readers.
+- Keep the current photo visible while another loads. Only the most recent choice may replace it. Update the main photo, its alt text and the selected thumbnail together when the image is ready. If loading fails, keep the current photo and selection, show a short message and let the reader try again.
 
 ### Ingredient groups
 
@@ -157,9 +166,17 @@ Use bright gold `#FFD166` over the hero’s dark photo gradient in both themes. 
 
 ### Theme and navigation
 
-Everyone can choose **System**, **Light** or **Dark** in the header. **System** is the default and follows device changes immediately. A browser cookie remembers a manual choice across visits, sign-ins and sign-outs. Disher renders the selected theme before the page first appears and renews the cookie for a year on each visit. Choosing **System** clears the override.
+The header has one circular, icon-only theme button with a subtle outline and a minimum target of 44 × 44 CSS pixels. Each click, tap, Enter or Space press advances one step through **System → Light → Dark → System**. The icon shows the current preference. The button’s `title` attribute and accessible name identify both the current preference and the next choice.
 
-On phones, place the brand and theme selector on the first row. The second row holds **Browse recipes** and either **Sign in** or **Profile**. Keep all controls visible and use one row when they fit.
+| Preference | Icon | Title and accessible name |
+| --- | --- | --- |
+| System | Monitor | System theme. Switch to Light |
+| Light | Sun | Light theme. Switch to Dark |
+| Dark | Moon | Dark theme. Switch to System |
+
+**System** is the default. It follows device changes immediately and keeps the monitor icon in either palette. A browser cookie remembers a manual choice across visits, sign-ins and sign-outs. Disher renders the selected theme before the page first appears and renews the cookie for a year on each visit. Choosing **System** clears the override.
+
+On phones, place the brand and theme button on the first row. The second row holds **Browse recipes** and either **Sign in** or **Profile**. Keep all controls visible and use one row when they fit.
 
 ### Responsive layout
 
@@ -173,7 +190,7 @@ Center the page within a maximum width of `75rem`. The landing page hero spans t
 
 - **Recipe cards** show a 4:3 crop of the cover above the linked title and category. When a recipe has no photo, use a subtle two-tone Disher symbol on a plain background in the same space.
 - **Browse recipes** keeps title search and active filters visible above the cards. The category tree expands and collapses there.
-- **Recipe pages** show the whole cover image within a height limit. Gallery thumbnails wrap onto additional rows below it. Omit the photo area when there are no images.
+- **Recipe pages** show the whole main photo in a stable, height-limited area. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for thumbnail layout and selection.
 - **Favorites**, draft and management lists stay compact. Keep sign-in and profile panels narrow. Give recipe editing and Admin forms more room, stacking fields and actions on phones.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels.

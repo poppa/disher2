@@ -90,7 +90,11 @@ The ordered collection of images attached to a **Recipe**.
 
 **Cover image**
 
-The image from the **Recipe gallery** used for the listing thumbnail, the main photo on the recipe page and, when applicable, the **Landing page hero**.
+The image from the **Recipe gallery** used for the listing thumbnail, the initial main photo on the recipe page and, when applicable, the **Landing page hero**.
+
+**Main photo**
+
+The image from the **Recipe gallery** that a reader is currently viewing on a recipe page. It starts as the **Cover image** and can differ from it as the reader browses the gallery.
 
 ## Landing page
 
