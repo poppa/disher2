@@ -50,8 +50,14 @@ test.describe('Your rating', () => {
     await save.click();
     await expect(page.getByText('4.0 out of 5 · 1 rating')).toBeVisible();
     await first.click();
+    const half = ratingOption(page, '2.5');
+    await half.dispatchEvent('pointermove', { pointerType: 'pen', buttons: 0 });
+    await expect(picker.getByText('Preview 2.5 / 5')).toBeVisible();
     await expect(picker.getByText('1 / 5', { exact: true })).toBeVisible();
     await expect(picker.getByText('Saved 4 / 5')).toBeVisible();
+    await half.dispatchEvent('pointerleave', { pointerType: 'pen' });
+    await expect(picker.getByText(/Preview/)).toHaveCount(0);
+    await expect(first).toBeChecked();
     await page.reload();
     await expect(ratingOption(page, '4')).toBeChecked();
     await ratingOption(page, '5').click();

@@ -4,7 +4,7 @@ import {
   bounds, coverRatio, desktopBreakpoint, desktopWidth, expectPageFits, expectTapTarget, phoneWidth, resize, tabletBreakpoint
 } from './support/layout.ts';
 import {
-  openRecipeGallery, promoteRecipe, publishRecipe, saveRating, saveRecipeDraft, uploadRecipeImage
+  landingPageHero, openRecipeGallery, promoteRecipe, publishRecipe, saveRating, saveRecipeDraft, uploadRecipeImage
 } from './support/recipes.ts';
 
 test('Featured orders promotions by priority and leaves ten other places in Latest', async ({ page, browser }) => {
@@ -31,7 +31,7 @@ test('Featured orders promotions by priority and leaves ten other places in Late
 
   const visitor = await browser.newPage({ storageState: { cookies: [], origins: [] } });
   try {
-    const hero = visitor.getByRole('region', { name: 'Featured recipe', exact: true });
+    const hero = landingPageHero(visitor);
     const featured = visitor.getByRole('region', { name: 'More featured recipes' });
     const latest = visitor.getByRole('region', { name: 'Latest recipes' });
     const cakes = featured.getByRole('link', { name: /^Autumn/ });
@@ -117,7 +117,7 @@ test('the hero previews the selected cover, description and public score in one 
   if (!cover) throw new Error('Missing cover.');
   const visitor = await browser.newPage({ storageState: { cookies: [], origins: [] } });
   try {
-    const hero = visitor.getByRole('region', { name: 'Featured recipe', exact: true });
+    const hero = landingPageHero(visitor);
     const link = hero.getByRole('link', { name: title });
     const image = hero.getByRole('img', { name: 'Pear tart' });
     await visitor.goto('/');

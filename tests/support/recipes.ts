@@ -51,6 +51,10 @@ export async function addRecipeTag(page: Page, name: string) {
   await page.getByRole('button', { name: `Add “${name}”`, exact: true }).click();
 }
 
+export function landingPageHero(page: Page) {
+  return page.getByRole('region', { name: 'Featured recipe', exact: true });
+}
+
 export function ratingOption(page: Page, rating: string) {
   return page.getByRole('radio', { name: `${rating} out of 5`, exact: true });
 }

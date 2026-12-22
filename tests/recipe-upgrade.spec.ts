@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { adminStorageState } from './support/admin-state.ts';
 import { legacyRecipe, neverPublishedStew, unpublishedBarley, unpublishedBroth } from './support/legacy-recipe.ts';
-import { promoteRecipe } from './support/recipes.ts';
+import { landingPageHero, promoteRecipe } from './support/recipes.ts';
 
 test('the upgrade preserves a published recipe UUID link and its ingredient order', async ({ page }) => {
   const response = await page.goto(`/recipes/${legacyRecipe.id}`);
@@ -16,7 +16,7 @@ test('the upgrade preserves a published recipe UUID link and its ingredient orde
 test('Latest preserves publication order across the upgrade, edits and republication', async ({ page, browser }) => {
   const admin = await browser.newPage({ storageState: adminStorageState });
   const latest = page.getByRole('region', { name: 'Latest recipes' });
-  const hero = page.getByRole('region', { name: 'Featured recipe', exact: true });
+  const hero = landingPageHero(page);
   const more = page.getByRole('region', { name: 'More featured recipes' });
   try {
     await page.goto('/');
@@ -67,11 +67,26 @@ test('Latest preserves publication order across the upgrade, edits and republica
     await expect(more).toHaveCount(0);
 
     // Both recipes have the same first publication date from the upgrade.
+    const brothPath = new URL(admin.url()).pathname;
     await admin.goto(`/recipes/${unpublishedBarley.id}`);
     await promoteRecipe(admin);
+    const barleyPath = new URL(admin.url()).pathname;
     await page.reload();
     await expect(hero.getByRole('heading')).toHaveText(unpublishedBarley.title);
     await expect(more.getByRole('link')).toHaveText([unpublishedBroth.title]);
+
+    // With identical titles, the broth's lower recipe ID wins.
+    async function renameBarley(title: string) {
+      await admin.getByRole('link', { name: 'Edit recipe' }).click();
+      await admin.getByRole('textbox', { name: 'Recipe title' }).fill(title);
+      await admin.getByRole('button', { name: 'Save changes' }).click();
+      await expect(admin.getByRole('heading', { name: title })).toBeVisible();
+    }
+    await renameBarley(unpublishedBroth.title);
+    await page.reload();
+    await expect(hero.getByRole('link')).toHaveAttribute('href', brothPath);
+    await expect(more.getByRole('link')).toHaveAttribute('href', barleyPath);
+    await renameBarley(unpublishedBarley.title);
     await admin.getByRole('button', { name: 'Remove promotion' }).click();
     await page.reload();
     await expect(hero.getByRole('heading')).toHaveText(unpublishedBroth.title);
