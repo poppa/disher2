@@ -22,7 +22,7 @@
 
 <style>
   div {
-    --star-size: 1.375rem;
+    --icon-size: 1.375rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

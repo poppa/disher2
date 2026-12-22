@@ -108,6 +108,7 @@ Each ingredient entry can have an optional plain-text annotation, such as “at 
 ### Favorites and ratings
 
 - Signed-in accounts can favorite and unfavorite published recipes, including their own. Each account has a private **Favorites** list. Favoriting and rating are separate actions.
+- The recipe button shows an outlined heart with **Add to Favorites** and a filled heart with **Remove from Favorites**.
 - A signed-in account can give a published recipe one current rating from 1 to 5 in half-point increments, including its own recipes. The person can change or remove their rating and see their own score.
 - Individual ratings are private to the accounts that submitted them. Everyone can see the rating summary for a published recipe.
 - Unpublishing hides the recipe from Favorites lists and public view. Previously saved favorites and ratings become visible again when the recipe is republished. Permanent deletion removes both.
@@ -164,9 +165,17 @@ The header uses the two-tone symbol from [the favicon](graphics/logo-favicon.svg
 
 Use bright gold `#FFD166` over the hero’s dark photo gradient in both themes. Maintain at least 3:1 contrast between the stars and the background immediately behind them.
 
+### Icons
+
+Use [Lucide for Svelte](https://lucide.dev/guide/svelte) (`@lucide/svelte`) for interface icons. Keep the two-tone Disher symbol for the logo, favicon, and recipe placeholders. Icons inherit the surrounding text color. Shared `--icon-size` and `--icon-stroke` properties in `src/app.css` keep icons consistent across themes. Components can override these values locally.
+
+Keep the accessible name on the link or button when an icon is decorative. `RatingStars.svelte` draws the public score and the personal rating using the same full, half-filled, and outlined stars.
+
 ### Theme and navigation
 
-The header has one circular, icon-only theme button with a subtle outline and a minimum target of 44 × 44 CSS pixels. Each click, tap, Enter or Space press advances one step through **System → Light → Dark → System**. The icon shows the current preference. The button’s `title` attribute and accessible name identify both the current preference and the next choice.
+The header keeps the Disher brand, **Browse recipes**, **Sign in** or **Profile**, and the theme button on one row. Below `40rem`, the two navigation links and the theme button appear as three outlined circles, each 36 × 36 CSS pixels. From `40rem`, the links expand to include their labels beside the icons inside the same rounded border. Each link keeps its title and accessible name at every width.
+
+The theme button stays circular and icon-only. Each click, tap, Enter or Space press advances one step through **System → Light → Dark → System**. The icon shows the current preference. The button’s `title` attribute and accessible name identify both the current preference and the next choice.
 
 | Preference | Icon | Title and accessible name |
 | --- | --- | --- |
@@ -175,8 +184,6 @@ The header has one circular, icon-only theme button with a subtle outline and a 
 | Dark | Moon | Dark theme. Switch to System |
 
 **System** is the default. It follows device changes immediately and keeps the monitor icon in either palette. A browser cookie remembers a manual choice across visits, sign-ins and sign-outs. Disher renders the selected theme before the page first appears and renews the cookie for a year on each visit. Choosing **System** clears the override.
-
-On phones, place the brand and theme button on the first row. The second row holds **Browse recipes** and either **Sign in** or **Profile**. Keep all controls visible and use one row when they fit.
 
 ### Responsive layout
 
@@ -193,13 +200,14 @@ Center the page within a maximum width of `75rem`. The landing page hero spans t
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
 - **Favorites**, draft and management lists stay compact. Keep sign-in and profile panels narrow. Give recipe editing and Admin forms more room, stacking fields and actions on phones.
 
-Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels.
+Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.
 
 ## Technical stack
 
 | Area | Choice |
 | --- | --- |
 | Application | One full-stack SvelteKit app in TypeScript, using SvelteKit’s Node adapter. |
+| Interface icons | [Lucide for Svelte](#icons) with individual icon imports. |
 | Runtime and dependencies | Node.js LTS and npm with a checked-in lockfile. |
 | Formatting and linting | Prettier with the Svelte plugin formats the code. ESLint checks JavaScript, TypeScript, and Svelte. |
 | Data | PostgreSQL with Drizzle and versioned SQL migrations checked into Git. |

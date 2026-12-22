@@ -26,7 +26,8 @@ test.describe('Your rating', () => {
     await expectTapTarget(first)
     await first.scrollIntoViewIfNeeded()
     const star = await bounds(first)
-    const fourthStar = star.x + 3 * star.width
+    const fourthStarIndex = 3
+    const fourthStar = star.x + fourthStarIndex * star.width
     const center = star.y + star.height / 2
     await page.touchscreen.tap(star.x + star.width / 4, center)
     await expect(first).toBeChecked()
@@ -38,6 +39,14 @@ test.describe('Your rating', () => {
     await expect(first).toBeChecked()
     await page.touchscreen.tap(fourthStar + star.width / 4, center)
     await expect(ratingOption(page, '3.5')).toBeChecked()
+    // The half fill must share the fourth star's outline and tap area.
+    const fourth = picker.locator('.star').nth(fourthStarIndex)
+    const outline = await bounds(fourth.locator('svg[fill="none"]'))
+    expect(await bounds(fourth.locator('svg[fill="currentColor"]'))).toEqual(
+      outline,
+    )
+    expect(outline.x).toBe(fourthStar)
+    expect(outline.width).toBe(star.width)
     await page.touchscreen.tap(fourthStar + (3 * star.width) / 4, center)
     await expect(ratingOption(page, '4')).toBeChecked()
     await ratingOption(page, '2.5').hover()
@@ -112,15 +121,21 @@ test('favorites and individual ratings are private and follow publication change
     await addCategory(page, category)
     const publishedUrl = await publishRecipe(ownerPage, title, category)
 
-    await ownerPage
-      .getByRole('button', { name: 'Add to Favorites', exact: true })
-      .click()
-    await expect(
-      ownerPage.getByRole('button', {
-        name: 'Remove from Favorites',
-        exact: true,
-      }),
-    ).toBeVisible()
+    const addFavorite = ownerPage.getByRole('button', {
+      name: 'Add to Favorites',
+      exact: true,
+    })
+    const removeFavorite = ownerPage.getByRole('button', {
+      name: 'Remove from Favorites',
+      exact: true,
+    })
+    await expect(addFavorite.locator('svg')).toHaveCSS('fill', 'none')
+    await addFavorite.click()
+    await expect(removeFavorite).toBeVisible()
+    const heartColor = await removeFavorite.evaluate(
+      (button) => getComputedStyle(button).color,
+    )
+    await expect(removeFavorite.locator('svg')).toHaveCSS('fill', heartColor)
     const unrated = await bounds(
       ownerPage.getByText('No ratings yet', { exact: true }),
     )
@@ -191,12 +206,8 @@ test('favorites and individual ratings are private and follow publication change
 
     await ownerPage.reload()
     await expect(ratingOption(ownerPage, '3.5')).toBeChecked()
-    await ownerPage
-      .getByRole('button', { name: 'Remove from Favorites', exact: true })
-      .click()
-    await expect(
-      ownerPage.getByRole('button', { name: 'Add to Favorites', exact: true }),
-    ).toBeVisible()
+    await removeFavorite.click()
+    await expect(addFavorite.locator('svg')).toHaveCSS('fill', 'none')
     await expect(ratingOption(ownerPage, '3.5')).toBeChecked()
     await readerPage
       .getByRole('button', { name: 'Add to Favorites', exact: true })

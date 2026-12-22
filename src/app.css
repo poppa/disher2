@@ -36,6 +36,8 @@
   --space-page: clamp(1rem, 4vw, 2rem);
   --space-section: clamp(1.5rem, 4vw, 3rem);
   --tap-target: 44px;
+  --icon-size: 1.25rem;
+  --icon-stroke: 1.8;
   --border-width: 1px;
   --focus-width: 2px;
   --focus-offset: 3px;
@@ -70,6 +72,20 @@
 body {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.lucide {
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  stroke-width: var(--icon-stroke);
+  flex-shrink: 0;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-small);
 }
 
 :focus-visible {

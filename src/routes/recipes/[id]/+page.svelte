@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Heart from '@lucide/svelte/icons/heart'
   import {
     recipeEngagementAnchor,
     recipeEngagementIntents,
@@ -164,11 +165,13 @@
         </form>
         <form class="action-row favorite-actions" method="POST">
           <button
+            class="with-icon"
             name="intent"
             value={choices.favorite
               ? recipeEngagementIntents.unfavorite
               : recipeEngagementIntents.favorite}
           >
+            <Heart fill={choices.favorite ? 'currentColor' : 'none'} />
             {choices.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
           </button>
           <a href={favoritesPath} data-sveltekit-preload-data="false">

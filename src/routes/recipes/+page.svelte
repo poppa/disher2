@@ -1,4 +1,5 @@
 <script lang="ts">
+  import X from '@lucide/svelte/icons/x'
   import CategoryTree from '#lib/categories/CategoryTree.svelte'
   import RecipePreviews from '#lib/recipes/RecipePreviews.svelte'
   import {
@@ -65,7 +66,7 @@
             href={browseRecipesHref({ ...filters, categoryId: undefined })}
             aria-label="Clear category filter"
           >
-            ×
+            <X />
           </a>
         </li>
       {/if}
@@ -79,7 +80,7 @@
             href={browseRecipesHref({ ...filters, tagKey: undefined })}
             aria-label="Clear tag filter"
           >
-            ×
+            <X />
           </a>
         </li>
       {/if}
@@ -164,12 +165,6 @@
 
   .filters a:only-child {
     padding-inline-end: var(--space-medium);
-  }
-
-  .filters span + a {
-    --filter-remove-size: 1.25rem;
-    font-size: var(--filter-remove-size);
-    text-decoration: none;
   }
 
   details {

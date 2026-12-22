@@ -107,7 +107,7 @@
   }
 
   .picker {
-    --star-size: var(--tap-target);
+    --icon-size: var(--tap-target);
     position: relative;
     display: flex;
     inline-size: fit-content;

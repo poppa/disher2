@@ -9,6 +9,7 @@ import {
   expectTapTarget,
   phoneWidth,
   resize,
+  tabletBreakpoint,
   tabletWidth,
   themeButton,
 } from './support/layout.ts'
@@ -93,24 +94,51 @@ test('the header keeps navigation visible and the theme button keyboard accessib
   page,
 }) => {
   const pageWidthLimit = 1200
+  const narrowPhoneWidth = 320
+  const headerTarget = 36
   const home = page.getByRole('link', { name: 'Disher', exact: true })
   const theme = themeButton(page)
   const browse = page.getByRole('link', { name: 'Browse recipes' })
   const signIn = page.getByRole('link', { name: 'Sign in', exact: true })
   await page.goto('/profile')
-  for (const width of [phoneWidth, tabletWidth, desktopWidth]) {
+  for (const width of [
+    narrowPhoneWidth,
+    phoneWidth,
+    tabletBreakpoint - 1,
+    tabletBreakpoint,
+    tabletWidth,
+    desktopWidth,
+  ]) {
     await resize(page, width)
-    for (const target of [home, theme, browse, signIn])
-      await expectTapTarget(target)
+    await expectTapTarget(home)
     const brand = await bounds(home)
     const button = await bounds(theme)
-    expect(button.width).toBe(button.height)
-    const navigation = await bounds(browse)
-    expect(Math.abs(brand.y - button.y)).toBeLessThan(brand.height)
-    expect((await bounds(signIn)).y).toBe(navigation.y)
-    if (width === phoneWidth)
-      expect(navigation.y).toBeGreaterThanOrEqual(brand.y + brand.height)
-    else expect(Math.abs(brand.y - navigation.y)).toBeLessThan(brand.height)
+    expect(button.width).toBe(headerTarget)
+    expect(brand.y + brand.height / 2).toBe(button.y + button.height / 2)
+    for (const control of [browse, signIn, theme]) {
+      const box = await bounds(control)
+      expect(box.height).toBe(headerTarget)
+      expect(box.y).toBe(button.y)
+      await expect(control.locator('svg')).toBeVisible()
+      await expect(control).toHaveCSS('border-top-style', 'solid')
+      await expect(control).toHaveCSS(
+        'border-top-left-radius',
+        `${headerTarget / 2}px`,
+      )
+    }
+    for (const [link, label] of [
+      [browse, 'Browse recipes'],
+      [signIn, 'Sign in'],
+    ] as const) {
+      const showLabel = width >= tabletBreakpoint
+      await expect(link).toHaveAttribute('title', label)
+      await expect(link).toHaveText(showLabel ? label : '', {
+        useInnerText: true,
+      })
+      if (showLabel)
+        expect((await bounds(link)).width).toBeGreaterThan(headerTarget)
+      else expect((await bounds(link)).width).toBe(headerTarget)
+    }
     expect((await bounds(page.getByRole('main'))).width).toBeLessThanOrEqual(
       pageWidthLimit,
     )
@@ -123,6 +151,7 @@ test('the header keeps navigation visible and the theme button keyboard accessib
     await expect(target).toBeFocused()
   }
   const submit = page.getByRole('button', { name: 'Send sign-in link' })
+  await expectTapTarget(submit)
   const textContrast = 4.5
   const controlContrast = 3
   for (const [choice, focus, button, label] of [
@@ -196,7 +225,11 @@ test('System follows the device and manual themes survive navigation and sign-in
   await expect(page).toHaveURL('/recipes/drafts')
   await expect(theme).toHaveAccessibleName('Light theme. Switch to Dark')
   await expect(canvas).toHaveCSS('background-color', lightPage)
-  await page.getByRole('link', { name: 'Profile' }).click()
+  await resize(page, phoneWidth)
+  const profile = page.getByRole('link', { name: 'Profile' })
+  await expect(profile).toHaveAttribute('title', 'Profile')
+  await expect(profile).toHaveText('', { useInnerText: true })
+  await profile.click()
   await chooseTheme(page, 'Dark')
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/')

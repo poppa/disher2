@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Heart from '@lucide/svelte/icons/heart'
   import { profilePath } from '#lib/navigation.ts'
   import { favoritesPath } from '#lib/recipes/links.ts'
   import { roleLabels } from '#lib/roles.ts'
@@ -21,7 +22,14 @@
     {/if}
     <div class="account-actions">
       <a href="/recipes/drafts">Recipe drafts</a>
-      <a href={favoritesPath} data-sveltekit-preload-data="false">Favorites</a>
+      <a
+        class="with-icon"
+        href={favoritesPath}
+        data-sveltekit-preload-data="false"
+      >
+        <Heart />
+        Favorites
+      </a>
       {#if data.isAdmin}
         <a href="/admin/accounts">Manage account roles</a>
         <a href="/admin/categories">Manage categories</a>

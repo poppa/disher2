@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import logo from '../../../graphics/logo-favicon.svg'
   import type { LandingPageHero } from '#lib/server/recipes/published.ts'
   import { imageVariants, recipeImageHref } from './images.ts'
@@ -39,9 +40,7 @@
       {/if}
       <span class="cue">
         View recipe
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 12h16m-7-7 7 7-7 7" />
-        </svg>
+        <ArrowRight />
       </span>
     </div>
   </a>
@@ -148,6 +147,7 @@
   }
 
   .cue {
+    --icon-stroke: 2;
     margin-block-start: var(--space-small);
     padding: var(--space-small) var(--space-large);
     min-block-size: var(--tap-target);
@@ -158,17 +158,6 @@
 
   a:is(:hover, :focus-visible) .cue {
     text-decoration: underline;
-  }
-
-  svg {
-    --arrow-size: 1.25rem;
-    --arrow-stroke: 2;
-    inline-size: var(--arrow-size);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--arrow-stroke);
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
   @media (min-width: 40rem) {

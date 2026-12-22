@@ -1,5 +1,10 @@
 <script lang="ts">
   import '../app.css'
+  import BookOpen from '@lucide/svelte/icons/book-open'
+  import Monitor from '@lucide/svelte/icons/monitor'
+  import Moon from '@lucide/svelte/icons/moon'
+  import Sun from '@lucide/svelte/icons/sun'
+  import UserRound from '@lucide/svelte/icons/user-round'
   import { onMount, untrack } from 'svelte'
   import { homePath, profilePath } from '#lib/navigation.ts'
   import { publicRecipesPath } from '#lib/recipes/links.ts'
@@ -8,6 +13,8 @@
   import type { LayoutProps } from './$types'
 
   let { data, children }: LayoutProps = $props()
+  const browseLabel = 'Browse recipes'
+  const accountLabel = $derived(data.signedIn ? 'Profile' : 'Sign in')
 
   // A preloaded page may carry an older preference than the live button.
   let theme = $state(untrack(() => data.theme))
@@ -42,18 +49,13 @@
       Disher
     </a>
     <nav aria-label="Main navigation">
-      <a href={publicRecipesPath}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
-        </svg>
-        Browse recipes
+      <a href={publicRecipesPath} aria-label={browseLabel} title={browseLabel}>
+        <BookOpen />
+        <span>{browseLabel}</span>
       </a>
-      <a href={profilePath}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21a8 7 0 0 1 16 0" />
-        </svg>
-        {data.signedIn ? 'Profile' : 'Sign in'}
+      <a href={profilePath} aria-label={accountLabel} title={accountLabel}>
+        <UserRound />
+        <span>{accountLabel}</span>
       </a>
     </nav>
     <button
@@ -64,19 +66,13 @@
       disabled={!interactive}
       onclick={() => (theme = current.next)}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        {#if theme === 'system'}
-          <rect x="2" y="4" width="20" height="14" rx="2" />
-          <path d="M12 18v3m-4 0h8" />
-        {:else if theme === 'light'}
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
-          />
-        {:else}
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        {/if}
-      </svg>
+      {#if theme === 'system'}
+        <Monitor />
+      {:else if theme === 'light'}
+        <Sun />
+      {:else}
+        <Moon />
+      {/if}
     </button>
   </header>
   <main>{@render children()}</main>
@@ -92,42 +88,22 @@
   }
 
   header {
-    --nav-gap: clamp(1rem, 3vw, 2rem);
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
     align-items: center;
-    gap: var(--space-small) var(--nav-gap);
-    padding-block: var(--space-medium) var(--space-small);
+    gap: var(--space-small);
+    padding-block: var(--space-medium);
   }
 
   nav {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    grid-row: 2;
-    grid-column: 1 / -1;
-    gap: var(--space-small) var(--nav-gap);
-  }
-
-  @media (min-width: 40rem) {
-    header {
-      grid-template-columns: 1fr auto auto;
-      padding-block: var(--space-large);
-    }
-
-    nav {
-      grid-area: auto;
-    }
+    gap: var(--space-small);
   }
 
   a {
     gap: var(--space-small);
     font-weight: var(--weight-emphasis);
     text-decoration: none;
-  }
-
-  nav a:hover {
-    text-decoration: underline;
   }
 
   .brand {
@@ -145,34 +121,41 @@
     block-size: var(--logo-size);
   }
 
-  svg {
-    --icon-size: 1.25rem;
-    --icon-stroke: 1.8;
-    inline-size: var(--icon-size);
-    block-size: var(--icon-size);
-    stroke: currentColor;
-    stroke-width: var(--icon-stroke);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    fill: none;
-  }
-
+  nav a,
   .theme {
-    --button-radius: 50%;
-    display: grid;
-    place-items: center;
+    --tap-target: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     inline-size: var(--tap-target);
     block-size: var(--tap-target);
     padding: 0;
-    border-radius: var(--button-radius);
-    border-color: var(--color-border);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: calc(var(--tap-target) / 2);
     background: var(--color-surface);
     color: var(--color-text);
   }
 
+  nav a:hover,
   .theme:hover {
     background: var(--color-background);
     color: var(--color-accent);
     border-color: currentColor;
+  }
+
+  nav span {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    nav a {
+      inline-size: auto;
+      padding-inline: var(--space-medium);
+      white-space: nowrap;
+    }
+
+    nav span {
+      display: inline;
+    }
   }
 </style>
