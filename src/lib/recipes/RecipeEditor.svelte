@@ -6,9 +6,10 @@
   import Plus from '@lucide/svelte/icons/plus'
   import FormFeedback from './FormFeedback.svelte'
   import ItemActions from './ItemActions.svelte'
-  import { tick, untrack } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import {
     measurementUnits,
+    neighborAfterRemoval,
     quantityKinds,
     quantityLabels,
     readRecipeForm,
@@ -17,6 +18,7 @@
     type RecipeForm,
     type RecipeState,
     type RecipeSection,
+    type RecipeIssue,
   } from './draft.ts'
   import { maxRecipeSlugLength, recipeSlugSuggestion } from './slugs.ts'
   import RecipeTagEditor from './RecipeTagEditor.svelte'
@@ -33,7 +35,7 @@
     slug,
   }: {
     values: RecipeForm
-    issue?: { section?: RecipeSection; message: string } | null
+    issue?: RecipeIssue | null
     notice?: string
     revision: number | null
     stale: boolean
@@ -46,6 +48,22 @@
   let editorForm: HTMLFormElement
   let changed = $state(false)
   let actionHeight = $state(0)
+  let viewportHeight = $state(0)
+  const maxStickyShare = 1 / 3
+  const scrollWithForm = $derived(
+    viewportHeight > 0 && actionHeight > viewportHeight * maxStickyShare,
+  )
+
+  onMount(() => {
+    // On phones the keyboard can shrink the visual viewport alone.
+    const viewport = window.visualViewport ?? window
+    function measureViewport() {
+      viewportHeight = window.visualViewport?.height ?? window.innerHeight
+    }
+    measureViewport()
+    viewport.addEventListener('resize', measureViewport)
+    return () => viewport.removeEventListener('resize', measureViewport)
+  })
 
   export function readValues() {
     return readRecipeForm(new FormData(editorForm))
@@ -69,6 +87,12 @@
       })),
     ),
   )
+  // Bind the submitted row to its stable key before any reordering.
+  const invalidIngredientKey = untrack(() =>
+    typeof issue?.section === 'object'
+      ? ingredients[issue.section.ingredientIndex]?.key
+      : undefined,
+  )
   let steps = $state(
     untrack(() =>
       values.steps.map((instruction) => ({ instruction, key: nextKey++ })),
@@ -80,7 +104,7 @@
   const addIngredientId = (groupKey: number | null) =>
     `add-ingredient-${groupKey ?? 'ungrouped'}`
 
-  async function focusEntry(id: string) {
+  async function markChangedAndFocus(id: string) {
     changed = true
     await tick()
     const field = document.getElementById(id)
@@ -90,7 +114,7 @@
 
   function addEntry<T extends Entry>(entries: T[], entry: T) {
     entries.push(entry)
-    void focusEntry(entryId(entry.key))
+    void markChangedAndFocus(entryId(entry.key))
   }
 
   function removeEntry(
@@ -99,9 +123,9 @@
     fallback: string,
     remove: () => void,
   ) {
-    const neighbor = rows[index + 1] ?? rows[index - 1]
+    const neighbor = neighborAfterRemoval(rows, index)
     remove()
-    void focusEntry(neighbor ? entryId(neighbor.key) : fallback)
+    void markChangedAndFocus(neighbor ? entryId(neighbor.key) : fallback)
   }
 
   function addIngredient(groupKey: number | null) {
@@ -128,7 +152,7 @@
     const to = entries.findIndex(({ key }) => key === neighbor.key)
     entries[from] = neighbor
     entries[to] = item
-    void focusEntry(entryId(item.key))
+    void markChangedAndFocus(entryId(item.key))
   }
 
   function assignIngredient(key: number, groupKey: number | null) {
@@ -138,7 +162,7 @@
     )
     ingredient.groupKey = groupKey
     ingredients.push(ingredient)
-    void focusEntry(entryId(key))
+    void markChangedAndFocus(entryId(key))
   }
 
   function removeGroup(index: number) {
@@ -175,6 +199,9 @@
             )}
         />
       </div>
+      {#if issue && ingredient.key === invalidIngredientKey}
+        <FormFeedback error message={issue.message} />
+      {/if}
       <input
         type="hidden"
         name="ingredientGroup"
@@ -287,7 +314,7 @@
 <form
   oninput={() => (changed = true)}
   bind:this={editorForm}
-  style:--action-height={`${actionHeight}px`}
+  style:--action-height={`${scrollWithForm ? 0 : actionHeight}px`}
   method="POST"
   class="recipe-editor"
 >
@@ -481,7 +508,7 @@
   </section>
 
   <div
-    class="draft-actions"
+    class={['draft-actions', { 'scroll-with-form': scrollWithForm }]}
     bind:offsetHeight={actionHeight}
     role="group"
     aria-label="Recipe actions"
@@ -636,8 +663,9 @@
   }
 
   h3 {
-    font: var(--weight-emphasis) var(--font-size-body) / var(--line-height-body)
-      var(--font-body);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-emphasis);
+    line-height: var(--line-height-body);
     margin: 0;
   }
 
@@ -674,13 +702,7 @@
     }
   }
 
-  @media (height < 26rem) {
-    .recipe-editor :global(:focus) {
-      scroll-margin-block: var(--space-medium);
-    }
-
-    .draft-actions {
-      position: static;
-    }
+  .draft-actions.scroll-with-form {
+    position: static;
   }
 </style>

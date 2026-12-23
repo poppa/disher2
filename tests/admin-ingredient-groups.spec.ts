@@ -39,6 +39,14 @@ test('ingredient groups publish in author order and removing a group keeps its i
       await row.getByLabel('Annotation (optional)').fill('at room temperature')
     await row.getByLabel('Ingredient group').selectOption({ label: group })
   }
+  const flour = page
+    .getByRole('region', { name: 'Dough' })
+    .getByRole('group', { name: 'Ingredient 1' })
+  await flour.getByLabel('Amount').fill('0')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(flour.getByRole('alert')).toContainText('positive amount')
+  await expect(flour.getByRole('alert')).toBeInViewport()
+  await flour.getByLabel('Amount').fill('1')
   await page
     .getByRole('region', { name: 'Dough' })
     .getByRole('group', { name: 'Ingredient 2' })

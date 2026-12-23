@@ -86,6 +86,7 @@
   {#each data.images as image, index (image.id)}
     <section
       class="gallery-entry"
+      tabindex="-1"
       id={`image-${image.id}`}
       aria-label={`Image ${index + 1}`}
     >

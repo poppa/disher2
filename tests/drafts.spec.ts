@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { signIn } from './support/sign-in.ts'
+import { openRecipeGallery, returnToRecipeEditor } from './support/recipes.ts'
 
 test('a recipe owner can save and resume a private draft', async ({
   page,
@@ -175,4 +176,30 @@ test('a stale draft editor preserves the latest save and offers a reload', async
   } finally {
     await olderContext.close()
   }
+})
+
+test('a gallery visit after a validation error cannot restore edits over a newer draft', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, request, `author-${randomUUID()}@example.test`)
+  await page.goto('/recipes/drafts/new')
+  const title = page.getByLabel('Recipe title')
+  await title.fill('Initial draft')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByRole('status')).toHaveText('Draft saved.')
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await other.getByLabel('Recipe title').fill('Newer draft')
+  await other.getByRole('button', { name: 'Save draft' }).click()
+  await expect(other.getByRole('status')).toHaveText('Draft saved.')
+  await title.fill('Older edit')
+  await page.getByRole('button', { name: 'Add ingredient' }).click()
+  await page.getByLabel('Amount').fill('0')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByRole('alert')).toContainText('positive amount')
+  await openRecipeGallery(page)
+  await returnToRecipeEditor(page)
+  await expect(title).toHaveValue('Newer draft')
+  await expect(page.getByLabel('Amount')).toHaveCount(0)
 })

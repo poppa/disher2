@@ -90,6 +90,14 @@ export const emptyRecipeForm: RecipeForm = {
   steps: [],
 }
 
+// Focus the next item when removing a row, or the preceding one at the end.
+export function neighborAfterRemoval<T>(
+  items: readonly T[],
+  index: number,
+): T | undefined {
+  return items[index + 1] ?? items[index - 1]
+}
+
 function text(value: FormDataEntryValue | null | undefined) {
   return typeof value === 'string' ? value : ''
 }
@@ -160,10 +168,11 @@ function isMeasurementUnit(unit: string): unit is MeasurementUnit {
   return measurementUnits.some((option) => option === unit)
 }
 
-export type RecipeSection = 'details' | 'tags' | 'ingredients' | 'steps'
+export type RecipeSection =
+  'details' | 'tags' | 'ingredients' | 'steps' | { ingredientIndex: number }
+export type RecipeIssue = { message: string; section?: RecipeSection }
 export type RecipeValidation =
-  | { ok: true; recipe: RecipeDetails }
-  | { ok: false; message: string; section: RecipeSection }
+  { ok: true; recipe: RecipeDetails } | ({ ok: false } & Required<RecipeIssue>)
 
 export function validateDraft(values: RecipeForm): RecipeValidation {
   const categoryId = values.categoryId || null
@@ -195,7 +204,7 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
     name.trim(),
   )
   for (const [index, entry] of values.ingredients.entries()) {
-    const label = `Ingredient ${index + 1}`
+    const section = { ingredientIndex: index }
     const { kind } = entry
     const amount = entry.amount.trim()
     const enteredUnit = kind === 'measured' ? entry.unit : ''
@@ -207,21 +216,22 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
     if (!isQuantityKind(kind))
       return {
         ok: false,
-        section: 'ingredients',
-        message: `${label} needs a quantity type.`,
+        section,
+        message: 'This ingredient needs a quantity type.',
       }
     if (kind !== 'qualitative' && amount && !positiveAmount(amount)) {
       return {
         ok: false,
-        section: 'ingredients',
-        message: `${label} needs a positive amount, such as 2, 1.5, or 1/2.`,
+        section,
+        message:
+          'This ingredient needs a positive amount, such as 2, 1.5, or 1/2.',
       }
     }
     if (enteredUnit && !unit)
       return {
         ok: false,
-        section: 'ingredients',
-        message: `${label} needs a unit from the list.`,
+        section,
+        message: 'This ingredient needs a unit from the list.',
       }
     if (
       groupPosition !== null &&
@@ -230,8 +240,8 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
     ) {
       return {
         ok: false,
-        section: 'ingredients',
-        message: `${label} needs an existing ingredient group.`,
+        section,
+        message: 'This ingredient needs an existing ingredient group.',
       }
     }
 

@@ -75,36 +75,6 @@
   color: var(--color-surface);
 }
 
-.recipe-workspace .item-actions {
-  display: flex;
-  align-items: center;
-}
-
-.recipe-workspace .icon-action {
-  --icon-size: 1.125rem;
-  display: grid;
-  place-items: center;
-  inline-size: var(--tap-target);
-  block-size: var(--tap-target);
-  padding: 0;
-  background: transparent;
-  border-color: transparent;
-  color: var(--color-text);
-}
-
-.recipe-workspace .icon-action.remove {
-  color: var(--color-error);
-}
-
-.recipe-workspace .icon-action:disabled {
-  --disabled-opacity: 0.35;
-}
-
-.recipe-workspace .icon-action:enabled:hover {
-  border-color: currentColor;
-  background: var(--field-surface);
-}
-
 .recipe-workspace .add-item {
   --add-tint: 19%;
   background: color-mix(

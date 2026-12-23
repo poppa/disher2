@@ -94,7 +94,11 @@ export const actions: Actions = {
           : undefined
     const query = new URLSearchParams({ notice: result.status })
     if (imageId) query.set('image', imageId)
-    const anchor = imageId ? `#image-${imageId}` : ''
+    const anchor = imageId
+      ? `#image-${imageId}`
+      : result.status === 'removed'
+        ? '#upload-image'
+        : ''
     redirect(303, `${recipeGalleryHref(recipeId)}?${query}${anchor}`)
   },
 }

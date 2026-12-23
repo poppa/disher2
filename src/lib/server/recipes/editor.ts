@@ -7,7 +7,7 @@ import {
   recipeEditorIntents,
   recipeStates,
   type RecipeForm,
-  type RecipeSection,
+  type RecipeIssue,
   type RecipeState,
 } from '#lib/recipes/draft.ts'
 import { publicRecipeHref, recipeEditorHref } from '#lib/recipes/links.ts'
@@ -55,10 +55,9 @@ export async function loadRecipeEditor(
 
 function editorFailure(
   status: number,
-  message: string,
+  { message, section }: RecipeIssue,
   values: RecipeForm,
   revision: number | null,
-  section?: RecipeSection,
 ) {
   return fail(status, {
     message,
@@ -79,16 +78,17 @@ function recipeWriteFailure(
   if (status === 'category-not-found') {
     return editorFailure(
       400,
-      invalidCategoryMessage,
+      { message: invalidCategoryMessage, section: 'details' },
       { ...values, categoryId: '' },
       revision,
-      'details',
     )
   }
   const subject = state === recipeStates.draft ? 'draft' : 'recipe'
   return editorFailure(
     409,
-    `This ${subject} has changed. Load the latest ${subject} to continue editing.`,
+    {
+      message: `This ${subject} has changed. Load the latest ${subject} to continue editing.`,
+    },
     values,
     revision,
   )
@@ -110,7 +110,7 @@ export async function submitRecipeEditor(
   ) {
     return editorFailure(
       409,
-      'Open the recipe again before saving.',
+      { message: 'Open the recipe again before saving.' },
       values,
       null,
     )
@@ -130,7 +130,7 @@ export async function submitRecipeEditor(
       const message = unpublish
         ? 'This recipe is not published.'
         : 'Only saved drafts can be deleted.'
-      return editorFailure(400, message, values, revision)
+      return editorFailure(400, { message }, values, revision)
     }
 
     const changed = unpublish
@@ -152,7 +152,7 @@ export async function submitRecipeEditor(
   ) {
     return editorFailure(
       400,
-      'This action is unavailable for this recipe.',
+      { message: 'This action is unavailable for this recipe.' },
       values,
       revision,
     )
@@ -162,24 +162,22 @@ export async function submitRecipeEditor(
   if (nextState === recipeStates.published && !version) {
     return editorFailure(
       400,
-      'Save this draft before publishing.',
+      { message: 'Save this draft before publishing.' },
       values,
       revision,
     )
   }
 
   const result = validateRecipeSave(values, nextState)
-  if (!result.ok)
-    return editorFailure(400, result.message, values, revision, result.section)
+  if (!result.ok) return editorFailure(400, result, values, revision)
 
   const customSlug = values.customSlug?.trim()
   if (customSlug && !isRecipeSlug(customSlug))
     return editorFailure(
       400,
-      invalidRecipeSlugMessage,
+      { message: invalidRecipeSlugMessage, section: 'details' },
       values,
       revision,
-      'details',
     )
   const saved = await saveRecipe(
     db,
@@ -193,10 +191,12 @@ export async function submitRecipeEditor(
   if (saved.status === 'slug-taken') {
     return editorFailure(
       400,
-      'This recipe slug is already reserved. Choose another slug.',
+      {
+        message: 'This recipe slug is already reserved. Choose another slug.',
+        section: 'details',
+      },
       values,
       revision,
-      'details',
     )
   }
   if (saved.status !== 'saved')

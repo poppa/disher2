@@ -1,7 +1,7 @@
 <script lang="ts">
   import './recipe-forms.css'
   import { afterNavigate, beforeNavigate } from '$app/navigation'
-  import { recipeStates, type RecipeForm, type RecipeSection } from './draft.ts'
+  import { recipeStates, type RecipeForm, type RecipeIssue } from './draft.ts'
   import { recipeGalleryHref } from './images.ts'
   import { publicRecipeHref, recipeEditorHref } from './links.ts'
   import FormFeedback from './FormFeedback.svelte'
@@ -14,13 +14,13 @@
     notice,
   }: {
     data: Awaited<ReturnType<typeof loadRecipeEditor>>
-    form?: {
-      message: string
-      section?: RecipeSection
-      values: RecipeForm
-      revision: number | null
-      stale: boolean
-    } | null
+    form?:
+      | (RecipeIssue & {
+          values: RecipeForm
+          revision: number | null
+          stale: boolean
+        })
+      | null
     notice?: string
   } = $props()
 
@@ -32,8 +32,9 @@
   // Gallery actions reload the page. Keep pending edits in this tab only.
   const galleryPath = $derived(data.id && recipeGalleryHref(data.id))
   const galleryEditsKey = 'disher:gallery-edits'
+  const revision = $derived(form ? form.revision : data.revision)
   const editorKey = $derived(
-    `${data.editorId}:${data.id}:${data.state}:${data.revision}`,
+    `${data.editorId}:${data.id}:${data.state}:${revision}`,
   )
   let editor = $state<ReturnType<typeof RecipeEditor>>()
   let values = $derived(form?.values ?? data.values)
@@ -111,7 +112,7 @@
       {values}
       issue={form}
       notice={form ? undefined : notice}
-      revision={form ? form.revision : data.revision}
+      {revision}
       stale={form?.stale ?? false}
       categories={data.categories}
       recipeState={data.state}

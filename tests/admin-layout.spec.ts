@@ -184,6 +184,13 @@ test('authors can edit and reorder ingredients, groups and steps without losing 
   const second = page.getByRole('group', { name: 'Ingredient 2', exact: true })
   const secondName = second.getByLabel('Name', { exact: true })
   await expect(secondName).toBeFocused()
+  const headingFont = await page
+    .getByRole('heading', { name: 'Ingredients', exact: true })
+    .evaluate((node) => getComputedStyle(node).fontFamily)
+  await expect(second.getByRole('heading')).toHaveCSS(
+    'font-family',
+    headingFont,
+  )
   const focused = await bounds(secondName)
   expect(focused.y + focused.height).toBeLessThan(
     (await bounds(page.getByRole('button', { name: 'Save draft' }))).y,
@@ -220,7 +227,7 @@ test('editor fields have contrast and stay clear of Save while tabbing and zoomi
 }) => {
   const minimumText = 4.5
   const minimumControl = 3
-  const shortViewport = { width: 320, height: 360 }
+  const shortViewport = { width: 320, height: 420 }
   await page.goto('/recipes/drafts/new')
   const details = page.getByRole('region', { name: 'Recipe details' })
   const title = page.getByLabel('Recipe title')
@@ -274,8 +281,14 @@ test('editor fields have contrast and stay clear of Save while tabbing and zoomi
     .toBe(true)
   await expect(annotation).toBeInViewport({ ratio: 1 })
   await page.setViewportSize(shortViewport)
+  await expect(actions).toBeInViewport()
   await page.addStyleTag({ content: ':root { font-size: 200% }' })
+  const description = page.getByLabel('Description')
+  await description.focus()
+  await description.evaluate((node) => node.scrollIntoView({ block: 'center' }))
+  await expect(description).toBeInViewport({ ratio: 1 })
   await expect(actions).not.toBeInViewport()
+  await expect(description).toBeFocused()
   await expectPageFits(page)
   const save = actions.getByRole('button', { name: 'Save draft' })
   const publish = actions.getByRole('button', { name: 'Publish recipe' })

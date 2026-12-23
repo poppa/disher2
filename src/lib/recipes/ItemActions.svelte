@@ -60,3 +60,35 @@
     </button>
   {/if}
 </div>
+
+<style>
+  .item-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  .icon-action {
+    --icon-size: 1.125rem;
+    display: grid;
+    place-items: center;
+    inline-size: var(--tap-target);
+    block-size: var(--tap-target);
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text);
+  }
+
+  .icon-action.remove {
+    color: var(--color-error);
+  }
+
+  .icon-action:disabled {
+    --disabled-opacity: 0.35;
+  }
+
+  .icon-action:enabled:hover {
+    border-color: currentColor;
+    background: var(--field-surface);
+  }
+</style>

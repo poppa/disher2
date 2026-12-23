@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, eq } from 'drizzle-orm'
-import { recipeStates } from '#lib/recipes/draft.ts'
+import { neighborAfterRemoval, recipeStates } from '#lib/recipes/draft.ts'
 import { galleryActions, maxRecipeImages } from '#lib/recipes/images.ts'
 import type { Database } from '../db/connect.ts'
 import { recipe, recipeImage } from '../db/schema.ts'
@@ -133,7 +133,7 @@ export async function changeRecipeGallery(
           await tx.delete(recipeImage).where(matchingImage)
           return {
             status: 'removed',
-            neighborId: (images[index + 1] ?? images[index - 1])?.id,
+            neighborId: neighborAfterRemoval(images, index)?.id,
             recipeId: target.id,
             imageId: image.id,
           } as const

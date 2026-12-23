@@ -48,6 +48,7 @@ test('authors can pin the automatic cover and confirm removal beside just one im
     first.getByRole('button', { name: 'Move image up' }),
   ).toBeDisabled()
   await first.getByRole('button', { name: 'Move image down' }).click()
+  await expect(second).toBeFocused()
   await expect(
     second.getByRole('img', { name: 'Pears with ginger' }),
   ).toBeVisible()
@@ -76,11 +77,13 @@ test('authors can pin the automatic cover and confirm removal beside just one im
   ).toBeVisible()
   await remove.click()
   await confirm.click()
+  await expect(first).toBeFocused()
   await expect(automatic).toBeVisible()
   await expect(first.getByRole('img', { name: 'Whole pears' })).toBeVisible()
   await removeFirst.click()
   await confirm.click()
   await expect(first).toHaveCount(0)
+  await expect(page.getByLabel('Upload image')).toBeFocused()
   await expect(page.getByRole('status')).toHaveText('Image removed.')
 })
 
