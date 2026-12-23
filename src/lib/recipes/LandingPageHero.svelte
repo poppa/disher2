@@ -72,6 +72,10 @@
       border-inline: var(--border-width) solid var(--color-divider);
       border-radius: var(--radius-panel);
     }
+
+    a:hover {
+      border-color: var(--color-accent);
+    }
   }
 
   .cover {

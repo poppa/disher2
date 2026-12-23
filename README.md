@@ -40,11 +40,11 @@ Both sections break ties in first publication time alphabetically by title. Each
 
 ### Landing page hero
 
-The hero sits directly below the header and spans the full content width, aligned with the recipe grid. It carries a small **Featured** label, the category, full recipe title, description preview and [public rating summary](#public-rating-summary). The entire hero is one link to the recipe, with a visible **View recipe** cue and a single keyboard focus stop.
+The hero sits directly below the header. It carries a small **Featured** label, the category, full recipe title, description preview and [public rating summary](#public-rating-summary). The entire hero is one link to the recipe, with a visible **View recipe** cue and a single keyboard focus stop.
 
 - Show up to three lines of the description, ending with an ellipsis if truncated. Omit an empty description. The recipe page shows the full text.
-- At `40rem` and wider, fill a wide banner with a centered crop of the web-sized cover image. Place the text on the left over a dark gradient that keeps the text and stars legible even on bright photos.
-- Below `40rem`, show a 4:3 crop above a separate text panel.
+- Below `40rem`, the hero spans the viewport edge to edge. Show a 4:3 crop above a separate text panel.
+- At `40rem` and wider, align the hero’s outer edges with the recipe grid. On hover, the hero border uses the same accent color as the recipe cards. A centered crop of the web-sized cover fills the area inside the border. Place the text on the left over a dark gradient that keeps the text and stars legible even on bright photos.
 - A recipe without a cover keeps its place. Use a full-width panel with the two-tone Disher symbol and the same recipe details.
 
 ### First publication
@@ -188,7 +188,7 @@ The theme button stays circular and icon-only. Each click, tap, Enter or Space p
 
 ### Responsive layout
 
-Center the page within a maximum width of `75rem`. The landing page hero spans the full content width. Use the same card grid for **More featured recipes**, **Latest recipes** and **Browse recipes**, keeping the existing order within each section.
+Center the page within a maximum width of `75rem`. Use the same card grid for **More featured recipes**, **Latest recipes** and **Browse recipes**, keeping the existing order within each section.
 
 | Viewport width | Cards per row | Recipe instructions |
 | --- | --- | --- |
@@ -199,7 +199,7 @@ Center the page within a maximum width of `75rem`. The landing page hero spans t
 - **Recipe cards** show a 4:3 crop of the cover above the linked title and category. When a recipe has no photo, use a subtle two-tone Disher symbol on a plain background in the same space.
 - **Browse recipes** keeps title search and active filters visible above the cards. The category tree expands and collapses there.
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
-- **Favorites**, draft and management lists stay compact. Keep sign-in and profile panels narrow. Give recipe editing and Admin forms more room, stacking fields and actions on phones.
+- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones. Keep Favorites, draft and management lists compact.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.
 

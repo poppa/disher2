@@ -3,6 +3,7 @@ import { addCategory } from './support/categories.ts'
 import {
   bounds,
   chooseTheme,
+  contentBounds,
   desktopWidth,
   expectPageFits,
   expectTapTarget,
@@ -16,7 +17,7 @@ import {
   uploadRecipeImage,
 } from './support/recipes.ts'
 
-test('editing and Admin forms have room on desktop and stack on phones without losing long content', async ({
+test('editing and Admin forms use the full profile width and stack on phones without losing long content', async ({
   page,
 }) => {
   const longWord = 'Lingonberry'.repeat(6)
@@ -24,15 +25,23 @@ test('editing and Admin forms have room on desktop and stack on phones without l
   const title = `Fresh ${longWord}`
   await resize(page, desktopWidth)
   await page.goto('/profile')
-  const account = await bounds(
-    page.getByRole('region', { name: 'Your account' }),
-  )
+  const { x, width } = await bounds(page.getByRole('main'))
+  const desktopPanel = { x, width }
+  const phonePanel = { x: 0, width: phoneWidth }
+  const account = page.getByRole('region', { name: 'Your account' })
+  expect(await bounds(account)).toMatchObject(desktopPanel)
+  await resize(page, phoneWidth)
+  expect(await bounds(account)).toMatchObject(phonePanel)
+  await resize(page, desktopWidth)
   await addCategory(page, category)
   const categoryPanel = page.getByRole('region', { name: 'Manage categories' })
-  expect((await bounds(categoryPanel)).width).toBeGreaterThan(account.width)
+  expect(await bounds(categoryPanel)).toMatchObject(desktopPanel)
   await resize(page, phoneWidth)
+  expect(await bounds(categoryPanel)).toMatchObject(phonePanel)
   await expectPageFits(page)
   await saveRecipeDraft(page, title, category)
+  const editor = page.getByRole('region', { name: 'Edit draft' })
+  expect(await bounds(editor)).toMatchObject(phonePanel)
   const prep = page.getByLabel('Prep time (minutes)')
   const cook = page.getByLabel('Cook time (minutes)')
   expect((await bounds(cook)).y).toBeGreaterThan((await bounds(prep)).y)
@@ -41,12 +50,15 @@ test('editing and Admin forms have room on desktop and stack on phones without l
   await expect(page.getByLabel('Annotation (optional)')).toHaveValue(longWord)
   await expectPageFits(page)
   await resize(page, desktopWidth)
-  expect((await bounds(page.getByLabel('Recipe title'))).width).toBeGreaterThan(
-    account.width,
+  expect(await bounds(editor)).toMatchObject(desktopPanel)
+  expect((await bounds(cook)).y).toBe((await bounds(prep)).y)
+  expect((await bounds(page.getByLabel('Recipe title'))).width).toBe(
+    (await contentBounds(editor)).width,
   )
-  expect(
-    (await bounds(page.getByLabel('Step 1 instructions'))).width,
-  ).toBeGreaterThan(account.width)
+  const step = page.getByRole('group', { name: 'Step 1', exact: true })
+  expect((await bounds(page.getByLabel('Step 1 instructions'))).width).toBe(
+    (await contentBounds(step)).width,
+  )
   await resize(page, phoneWidth)
   await openRecipeGallery(page)
   await uploadRecipeImage(page, 'Fresh berries', 'purple')

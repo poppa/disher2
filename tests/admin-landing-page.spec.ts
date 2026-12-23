@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { addCategory } from './support/categories.ts'
 import {
   bounds,
+  contentBounds,
   coverRatio,
   desktopBreakpoint,
   desktopWidth,
@@ -200,6 +201,8 @@ test('the hero previews the selected cover, description and public score in one 
     const hero = landingPageHero(visitor)
     const link = hero.getByRole('link', { name: title })
     const image = hero.getByRole('img', { name: 'Pear tart' })
+    const latest = visitor.getByRole('region', { name: 'Latest recipes' })
+    const card = latest.getByRole('listitem').first()
     await visitor.goto('/')
     await expect(hero.getByRole('link')).toHaveCount(1)
     await expect(link.getByText('View recipe')).toBeVisible()
@@ -227,19 +230,18 @@ test('the hero previews the selected cover, description and public score in one 
       await resize(visitor, width)
       await expectPageFits(visitor)
       const banner = await bounds(link)
-      const grid = await bounds(
-        visitor.getByRole('region', { name: 'Latest recipes' }),
-      )
-      expect(banner.x).toBe(grid.x)
-      expect(banner.width).toBe(grid.width)
+      const frame = await contentBounds(link)
       const crop = await bounds(image)
-      expect(crop.width).toBe(banner.width)
       const heading = await bounds(hero.getByRole('heading', { name: title }))
       if (width < tabletBreakpoint) {
+        expect(banner).toMatchObject({ x: 0, width })
+        expect(crop).toMatchObject({ x: 0, y: frame.y, width })
         expect(crop.width / crop.height).toBeCloseTo(coverRatio)
         expect(heading.y).toBeGreaterThan(crop.y + crop.height)
       } else {
-        expect(crop.height).toBe(banner.height)
+        const grid = await bounds(latest)
+        expect(banner).toMatchObject({ x: grid.x, width: grid.width })
+        expect(crop).toEqual(frame)
         expect(heading.x).toBeLessThan(crop.x + crop.width / 2)
       }
       const lines = await hero
@@ -250,6 +252,20 @@ test('the hero previews the selected cover, description and public score in one 
             parseFloat(getComputedStyle(element).lineHeight),
         )
       expect(lines).toBeCloseTo(3, 1)
+
+      await card.hover()
+      const cardBorder = await card.evaluate(
+        (el) => getComputedStyle(el).borderTopColor,
+      )
+      const restingBorder = await link.evaluate(
+        (el) => getComputedStyle(el).borderTopColor,
+      )
+      await link.hover()
+      if (width < tabletBreakpoint) {
+        await expect(link).toHaveCSS('border-top-color', restingBorder)
+      } else {
+        await expect(link).toHaveCSS('border-color', cardBorder)
+      }
     }
 
     await link.focus()
