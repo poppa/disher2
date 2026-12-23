@@ -1,8 +1,10 @@
 <script lang="ts">
+  import './recipe-forms.css'
   import { afterNavigate, beforeNavigate } from '$app/navigation'
-  import { recipeStates, type RecipeForm } from './draft.ts'
+  import { recipeStates, type RecipeForm, type RecipeSection } from './draft.ts'
   import { recipeGalleryHref } from './images.ts'
   import { publicRecipeHref, recipeEditorHref } from './links.ts'
+  import FormFeedback from './FormFeedback.svelte'
   import RecipeEditor from './RecipeEditor.svelte'
   import type { loadRecipeEditor } from '#lib/server/recipes/editor.ts'
 
@@ -14,6 +16,7 @@
     data: Awaited<ReturnType<typeof loadRecipeEditor>>
     form?: {
       message: string
+      section?: RecipeSection
       values: RecipeForm
       revision: number | null
       stale: boolean
@@ -69,7 +72,10 @@
   <title>{heading} · Disher</title>
 </svelte:head>
 
-<section class="form-panel management" aria-labelledby="editor-heading">
+<section
+  class="form-panel management recipe-workspace"
+  aria-labelledby="editor-heading"
+>
   <nav aria-label="Recipe navigation">
     {#if data.canManageRecipe}
       <a href="/recipes/drafts">
@@ -90,21 +96,21 @@
   </nav>
   <h1 id="editor-heading">{heading}</h1>
 
-  {#if form?.message}
-    <p class="error" role="alert">{form.message}</p>
+  {#if form?.message && !form.section}
+    <FormFeedback error message={form.message} />
     {#if form.stale && data.id}
       <a href={recipeEditorHref(data.id, data.state)} data-sveltekit-reload>
         {isDraft ? 'Load latest draft' : 'Load latest recipe'}
       </a>
     {/if}
-  {:else if notice}
-    <p role="status">{notice}</p>
   {/if}
 
   {#key values}
     <RecipeEditor
       bind:this={editor}
       {values}
+      issue={form}
+      notice={form ? undefined : notice}
       revision={form ? form.revision : data.revision}
       stale={form?.stale ?? false}
       categories={data.categories}

@@ -171,7 +171,9 @@ test('an Editor’s valid correction goes live at the original recipe link', asy
     .fill('Incomplete correction')
   await editor.getByRole('button', { name: 'Remove step' }).click()
   await editor.getByRole('button', { name: 'Save changes' }).click()
-  await expect(editor.getByRole('alert')).toHaveText(
+  const steps = editor.getByRole('region', { name: 'Preparation steps' })
+  await expect(steps.getByRole('alert')).toBeInViewport()
+  await expect(steps.getByRole('alert')).toHaveText(
     'Add at least one preparation step.',
   )
   await owner.reload()

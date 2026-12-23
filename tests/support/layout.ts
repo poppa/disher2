@@ -74,3 +74,18 @@ export async function chooseTheme(
   }
   await expect(button).toHaveAccessibleName(target)
 }
+
+// Relative luminance of the opaque sRGB colors rendered by the browser.
+function luminance(rgb: string) {
+  const [red, green, blue] = rgb.match(/\d+/g)!.map((channel) => {
+    const value = Number(channel) / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722
+}
+
+export function contrast(first: string, second: string) {
+  const a = luminance(first)
+  const b = luminance(second)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}

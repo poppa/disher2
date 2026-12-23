@@ -79,6 +79,7 @@ test('draft ingredients can refer only to a group in the same recipe form', () =
     }),
   ).toEqual({
     ok: false,
+    section: 'ingredients',
     message: 'Ingredient 1 needs an existing ingredient group.',
   })
   expect(

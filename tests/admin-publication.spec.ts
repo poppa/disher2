@@ -30,7 +30,9 @@ test('a User can categorize a draft and publish it for a Visitor', async ({
       .getByRole('textbox', { name: 'Recipe title' })
       .fill('Tomato soup')
     await editor.getByRole('button', { name: 'Save draft' }).click()
-    await expect(editor.getByRole('status')).toHaveText('Draft saved.')
+    await expect(
+      editor.getByRole('group', { name: 'Recipe actions' }).getByRole('status'),
+    ).toHaveText('Draft saved.')
 
     const draftUrl = new URL(editor.url())
     const publicUrl = new URL(
@@ -51,9 +53,11 @@ test('a User can categorize a draft and publish it for a Visitor', async ({
     )
 
     await editor.getByRole('button', { name: 'Publish recipe' }).click()
-    await expect(editor.getByRole('alert')).toHaveText(
-      'Add at least one ingredient.',
-    )
+    const error = editor
+      .getByRole('region', { name: 'Ingredients', exact: true })
+      .getByRole('alert')
+    await expect(error).toHaveText('Add at least one ingredient.')
+    await expect(error).toBeInViewport()
     expect((await publicPage.goto(publicUrl.href))?.status()).toBe(404)
 
     await editor

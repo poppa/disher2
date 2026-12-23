@@ -11,6 +11,12 @@
   --color-border: light-dark(#957a8a, #9f879a);
   --color-divider: light-dark(#eadce3, #49384b);
   --color-accent: light-dark(#216951, #9cdec0);
+  --accent-tint: 9%;
+  --color-accent-surface: color-mix(
+    in srgb,
+    var(--color-accent) var(--accent-tint),
+    var(--color-surface)
+  );
   --color-primary: light-dark(var(--brand-magenta), var(--brand-pink));
   --color-primary-hover: light-dark(#96317e, #f594c5);
   --color-on-primary: light-dark(var(--white), var(--ink));

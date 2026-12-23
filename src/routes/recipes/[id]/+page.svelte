@@ -399,13 +399,7 @@
   }
 
   dl {
-    --metadata-tint: 9%;
     --metadata-divider-tint: 22%;
-    --metadata-background: color-mix(
-      in srgb,
-      var(--color-accent) var(--metadata-tint),
-      var(--color-surface)
-    );
     --metadata-divider: color-mix(
       in srgb,
       var(--color-accent) var(--metadata-divider-tint),
@@ -419,7 +413,7 @@
     max-inline-size: 100%;
     padding-block: var(--space-medium);
     border-radius: var(--radius-control);
-    background: var(--metadata-background);
+    background: var(--color-accent-surface);
     text-align: center;
     overflow-wrap: anywhere;
   }

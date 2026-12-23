@@ -9,11 +9,80 @@ import {
 import {
   bounds,
   coverRatio,
+  desktopWidth,
   expectPageFits,
   expectTapTarget,
   phoneWidth,
   resize,
 } from './support/layout.ts'
+
+test('authors can pin the automatic cover and confirm removal beside just one image', async ({
+  page,
+}) => {
+  const category = 'Cover choices'
+  await addCategory(page, category)
+  await saveRecipeDraft(page, 'Ginger pear slices', category)
+  await openRecipeGallery(page)
+  await uploadRecipeImage(page, 'Sliced pears', 'gold')
+  const first = page.getByRole('region', { name: 'Image 1', exact: true })
+  const second = page.getByRole('region', { name: 'Image 2', exact: true })
+  const automatic = first.getByText('First image used automatically')
+  await expect(automatic).toBeVisible()
+  const thumbnail = first.getByRole('img', { name: 'Sliced pears' })
+  const altText = first.getByLabel('Alt text')
+  await resize(page, phoneWidth)
+  const stacked = await bounds(thumbnail)
+  expect((await bounds(altText)).y).toBeGreaterThan(stacked.y + stacked.height)
+  await resize(page, desktopWidth)
+  const beside = await bounds(thumbnail)
+  expect((await bounds(altText)).x).toBeGreaterThan(beside.x + beside.width)
+  await expect(first.getByRole('button', { name: /Move image/ })).toHaveCount(0)
+  await first.getByRole('button', { name: 'Set as cover' }).click()
+  await expect(first.getByRole('status')).toHaveText('Cover image selected.')
+  await expect(automatic).toHaveCount(0)
+  await uploadRecipeImage(page, 'Whole pears', 'green')
+  await first.getByLabel('Alt text').fill('Pears with ginger')
+  await first.getByRole('button', { name: 'Save alt text' }).click()
+  await expect(first.getByRole('status')).toHaveText('Alt text saved.')
+  await expect(
+    first.getByRole('button', { name: 'Move image up' }),
+  ).toBeDisabled()
+  await first.getByRole('button', { name: 'Move image down' }).click()
+  await expect(
+    second.getByRole('img', { name: 'Pears with ginger' }),
+  ).toBeVisible()
+  await expect(second.getByText('Cover image', { exact: true })).toBeVisible()
+  const remove = second.getByRole('button', { name: 'Remove image' })
+  const confirm = page.getByRole('button', { name: 'Confirm removal' })
+  await resize(page, phoneWidth)
+  await remove.click()
+  await expect(second.getByText(/permanent/i)).toBeVisible()
+  await expectTapTarget(confirm)
+  await expectPageFits(page)
+  await page.keyboard.press('Escape')
+  await expect(remove).toBeFocused()
+  await expect(confirm).toHaveCount(0)
+  const removeFirst = first.getByRole('button', { name: 'Remove image' })
+  await removeFirst.click()
+  await remove.click()
+  await expect(confirm).toHaveCount(1)
+  const cancel = second.getByRole('button', { name: 'Cancel' })
+  await expect(cancel).toBeFocused()
+  await cancel.click()
+  await expect(remove).toBeFocused()
+  await page.reload()
+  await expect(
+    second.getByRole('img', { name: 'Pears with ginger' }),
+  ).toBeVisible()
+  await remove.click()
+  await confirm.click()
+  await expect(automatic).toBeVisible()
+  await expect(first.getByRole('img', { name: 'Whole pears' })).toBeVisible()
+  await removeFirst.click()
+  await confirm.click()
+  await expect(first).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveText('Image removed.')
+})
 
 test('a saved recipe gallery supplies its cover and follows publication visibility', async ({
   page,
@@ -136,6 +205,7 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     const first = page.getByRole('region', { name: 'Image 1' })
     await expect(first.getByRole('img', { name: 'Green pears' })).toBeVisible()
     await first.getByRole('button', { name: 'Remove image' }).click()
+    await first.getByRole('button', { name: 'Confirm removal' }).click()
     await expect(first.getByRole('img', { name: 'Red pears' })).toBeVisible()
     await publicPage.reload()
     await expect(publicPage.getByText(unsavedDescription)).toHaveCount(0)

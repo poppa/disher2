@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Plus from '@lucide/svelte/icons/plus'
+  import X from '@lucide/svelte/icons/x'
+  import CircleAlert from '@lucide/svelte/icons/circle-alert'
+  import Info from '@lucide/svelte/icons/info'
   import { untrack } from 'svelte'
   import {
     maxRecipeTagLength,
@@ -8,7 +12,7 @@
     type RecipeTag,
   } from './tags.ts'
 
-  let { names }: { names: string[] } = $props()
+  let { names, onedit }: { names: string[]; onedit: () => void } = $props()
   let tags = $state(untrack(() => recipeTags(names)))
   let input = $state('')
   let inputField: HTMLInputElement
@@ -45,6 +49,12 @@
     return () => request.abort()
   })
 
+  function remove(index: number) {
+    tags.splice(index, 1)
+    onedit()
+    inputField.focus()
+  }
+
   function add(tag: RecipeTag) {
     if (!tags.some(({ key }) => key === tag.key)) tags.push(tag)
     input = ''
@@ -52,20 +62,22 @@
   }
 </script>
 
-<label for="recipe-tag">Tag name</label>
-<input
-  id="recipe-tag"
-  bind:this={inputField}
-  bind:value={input}
-  maxlength={maxRecipeTagLength}
-  autocomplete="off"
-  onkeydown={(event) => {
-    if (event.key === 'Enter' && !event.isComposing) event.preventDefault()
-  }}
-/>
+<div class="field">
+  <label for="recipe-tag">Tag name</label>
+  <input
+    id="recipe-tag"
+    bind:this={inputField}
+    bind:value={input}
+    maxlength={maxRecipeTagLength}
+    autocomplete="off"
+    onkeydown={(event) => {
+      if (event.key === 'Enter' && !event.isComposing) event.preventDefault()
+    }}
+  />
+</div>
 
 {#if key && alreadyAdded}
-  <p role="status">This tag is already added.</p>
+  <p role="status" class="with-icon"><Info />This tag is already added.</p>
 {:else if key && matches?.key === key}
   {#if suggestions.length}
     <ul class="tag-actions" aria-label="Suggested tags">
@@ -73,6 +85,7 @@
         <li>
           <button
             type="button"
+            class="secondary"
             disabled={tags.some(({ key }) => key === suggestion.key)}
             onclick={() => add(suggestion)}
           >
@@ -82,11 +95,17 @@
       {/each}
     </ul>
   {:else if matches.unavailable}
-    <p role="status">Tag suggestions are unavailable.</p>
+    <p role="status" class="with-icon error">
+      <CircleAlert />Tag suggestions are unavailable.
+    </p>
   {/if}
   {#if !hasExactMatch}
-    <button type="button" onclick={() => add({ key, name })}>
-      Add “{name}”
+    <button
+      type="button"
+      class="with-icon add-item"
+      onclick={() => add({ key, name })}
+    >
+      <Plus />Add “{name}”
     </button>
   {/if}
 {/if}
@@ -96,8 +115,14 @@
     {#each tags as tag, index (tag.key)}
       <li>
         <input type="hidden" name="tag" value={tag.name} />
-        <button type="button" onclick={() => tags.splice(index, 1)}>
-          Remove {tag.name}
+        <button
+          type="button"
+          class="with-icon tag"
+          aria-label={`Remove ${tag.name}`}
+          title={`Remove ${tag.name}`}
+          onclick={() => remove(index)}
+        >
+          <span>{tag.name}</span><X />
         </button>
       </li>
     {/each}
@@ -114,22 +139,24 @@
     list-style: none;
   }
 
-  button {
-    inline-size: fit-content;
-    border-color: var(--color-border);
-    background: var(--color-surface);
+  li {
+    min-inline-size: 0;
+  }
+  .tag {
+    --icon-size: 1rem;
+    --tag-radius: calc(var(--tap-target) / 2);
+    border-radius: var(--tag-radius);
+    border-color: var(--color-accent);
+    background: var(--field-surface);
     color: var(--color-accent);
-    overflow-wrap: anywhere;
   }
 
-  button:hover {
-    background: var(--color-background);
+  .tag:hover {
+    color: var(--color-error);
+    border-color: currentColor;
   }
-
-  @media (width < 40rem) {
-    li,
-    button {
-      inline-size: 100%;
-    }
+  p.with-icon {
+    margin: 0;
+    justify-content: flex-start;
   }
 </style>

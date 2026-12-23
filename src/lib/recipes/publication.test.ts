@@ -22,15 +22,31 @@ test('a complete recipe can be published without optional details', () => {
 })
 
 test.each([
-  ['a title', { title: '  ' }, 'Enter a recipe title.'],
-  ['an ingredient', { ingredients: [] }, 'Add at least one ingredient.'],
-  ['a preparation step', { steps: [] }, 'Add at least one preparation step.'],
-  ['a category', { categoryId: '' }, 'Choose a category before publishing.'],
-] satisfies [string, Partial<RecipeForm>, string][])(
+  ['a title', 'details', { title: '  ' }, 'Enter a recipe title.'],
+  [
+    'an ingredient',
+    'ingredients',
+    { ingredients: [] },
+    'Add at least one ingredient.',
+  ],
+  [
+    'a preparation step',
+    'steps',
+    { steps: [] },
+    'Add at least one preparation step.',
+  ],
+  [
+    'a category',
+    'details',
+    { categoryId: '' },
+    'Choose a category before publishing.',
+  ],
+] satisfies [string, string, Partial<RecipeForm>, string][])(
   'publication requires %s',
-  (_requirement, details, message) => {
+  (_requirement, section, details, message) => {
     expect(validatePublication({ ...ready, ...details })).toEqual({
       ok: false,
+      section,
       message,
     })
   },
@@ -50,6 +66,7 @@ test('publication rejects an incomplete ingredient row or preparation step', () 
     validatePublication({ ...ready, steps: [...ready.steps, '  '] }),
   ).toEqual({
     ok: false,
+    section: 'steps',
     message: 'Complete each preparation step.',
   })
 })
@@ -59,6 +76,7 @@ test('a saved edit must keep a published recipe complete', () => {
   expect(validateRecipeSave(removedCategory, recipeStates.draft).ok).toBe(true)
   expect(validateRecipeSave(removedCategory, recipeStates.published)).toEqual({
     ok: false,
+    section: 'details',
     message: 'Choose a category before publishing.',
   })
   expect(
@@ -81,6 +99,7 @@ test('publication requires a name for each populated group and allows empty grou
   expect(validateRecipeSave(grouped, recipeStates.draft).ok).toBe(true)
   expect(validatePublication(grouped)).toEqual({
     ok: false,
+    section: 'ingredients',
     message: 'Name each group that contains ingredients before publishing.',
   })
   expect(

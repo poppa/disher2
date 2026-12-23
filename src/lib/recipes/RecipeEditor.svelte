@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
+  import NotebookText from '@lucide/svelte/icons/notebook-text'
+  import Tags from '@lucide/svelte/icons/tags'
+  import Carrot from '@lucide/svelte/icons/carrot'
+  import ListOrdered from '@lucide/svelte/icons/list-ordered'
+  import Plus from '@lucide/svelte/icons/plus'
+  import FormFeedback from './FormFeedback.svelte'
+  import ItemActions from './ItemActions.svelte'
+  import { tick, untrack } from 'svelte'
   import {
     measurementUnits,
     quantityKinds,
@@ -9,12 +16,15 @@
     recipeStates,
     type RecipeForm,
     type RecipeState,
+    type RecipeSection,
   } from './draft.ts'
   import { maxRecipeSlugLength, recipeSlugSuggestion } from './slugs.ts'
   import RecipeTagEditor from './RecipeTagEditor.svelte'
 
   let {
     values,
+    issue,
+    notice,
     revision,
     stale,
     categories,
@@ -23,6 +33,8 @@
     slug,
   }: {
     values: RecipeForm
+    issue?: { section?: RecipeSection; message: string } | null
+    notice?: string
     revision: number | null
     stale: boolean
     categories: { id: string; label: string }[]
@@ -32,6 +44,8 @@
   } = $props()
   const isDraft = $derived(recipeState === recipeStates.draft)
   let editorForm: HTMLFormElement
+  let changed = $state(false)
+  let actionHeight = $state(0)
 
   export function readValues() {
     return readRecipeForm(new FormData(editorForm))
@@ -61,8 +75,37 @@
     ),
   )
 
+  type Entry = { key: number }
+  const entryId = (key: number) => `entry-${key}`
+  const addIngredientId = (groupKey: number | null) =>
+    `add-ingredient-${groupKey ?? 'ungrouped'}`
+
+  async function focusEntry(id: string) {
+    changed = true
+    await tick()
+    const field = document.getElementById(id)
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView({ block: 'nearest' })
+  }
+
+  function addEntry<T extends Entry>(entries: T[], entry: T) {
+    entries.push(entry)
+    void focusEntry(entryId(entry.key))
+  }
+
+  function removeEntry(
+    rows: Entry[],
+    index: number,
+    fallback: string,
+    remove: () => void,
+  ) {
+    const neighbor = rows[index + 1] ?? rows[index - 1]
+    remove()
+    void focusEntry(neighbor ? entryId(neighbor.key) : fallback)
+  }
+
   function addIngredient(groupKey: number | null) {
-    ingredients.push({
+    addEntry(ingredients, {
       key: nextKey++,
       name: '',
       kind: 'measured',
@@ -72,21 +115,20 @@
     })
   }
 
-  function moveItem<T>(items: T[], index: number, direction: -1 | 1) {
-    const [item] = items.splice(index, 1)
-    items.splice(index + direction, 0, item)
-  }
-
-  function moveIngredient(
-    rows: typeof ingredients,
+  // Ingredient rows are a section of the list. Only swap neighbors in that section.
+  function moveEntry<T extends Entry>(
+    entries: T[],
     index: number,
     direction: -1 | 1,
+    rows = entries,
   ) {
-    const from = ingredients.findIndex(({ key }) => key === rows[index].key)
-    const to = ingredients.findIndex(
-      ({ key }) => key === rows[index + direction].key,
-    )
-    ;[ingredients[from], ingredients[to]] = [ingredients[to], ingredients[from]]
+    const item = rows[index]
+    const neighbor = rows[index + direction]
+    const from = entries.findIndex(({ key }) => key === item.key)
+    const to = entries.findIndex(({ key }) => key === neighbor.key)
+    entries[from] = neighbor
+    entries[to] = item
+    void focusEntry(entryId(item.key))
   }
 
   function assignIngredient(key: number, groupKey: number | null) {
@@ -96,6 +138,7 @@
     )
     ingredient.groupKey = groupKey
     ingredients.push(ingredient)
+    void focusEntry(entryId(key))
   }
 
   function removeGroup(index: number) {
@@ -109,8 +152,29 @@
 
 {#snippet ingredientRows(rows: typeof ingredients)}
   {#each rows as ingredient, index (ingredient.key)}
-    <fieldset class="ingredient-fields">
-      <legend>Ingredient {index + 1}</legend>
+    <fieldset aria-labelledby={`ingredient-heading-${ingredient.key}`}>
+      <div class="item-heading">
+        <h3 id={`ingredient-heading-${ingredient.key}`}>
+          Ingredient {index + 1}
+        </h3>
+        <ItemActions
+          item="ingredient"
+          {index}
+          count={rows.length}
+          move={(direction) => moveEntry(ingredients, index, direction, rows)}
+          remove={() =>
+            removeEntry(
+              rows,
+              index,
+              addIngredientId(ingredient.groupKey),
+              () => {
+                ingredients = ingredients.filter(
+                  ({ key }) => key !== ingredient.key,
+                )
+              },
+            )}
+        />
+      </div>
       <input
         type="hidden"
         name="ingredientGroup"
@@ -118,168 +182,178 @@
           ? ''
           : groups.findIndex(({ key }) => key === ingredient.groupKey)}
       />
-
-      <label for={`ingredient-name-${ingredient.key}`}>Name</label>
-      <input
-        id={`ingredient-name-${ingredient.key}`}
-        name="ingredientName"
-        bind:value={ingredient.name}
-      />
-
-      {#if groups.length}
-        <label for={`ingredient-group-${ingredient.key}`}>
-          Ingredient group
-        </label>
-        <select
-          id={`ingredient-group-${ingredient.key}`}
-          onchange={({ currentTarget }) =>
-            assignIngredient(
-              ingredient.key,
-              currentTarget.value ? Number(currentTarget.value) : null,
-            )}
-        >
-          <option value="" selected={ingredient.groupKey === null}>
-            Ungrouped
-          </option>
-          {#each groups as group, groupIndex (group.key)}
-            <option
-              value={group.key}
-              selected={ingredient.groupKey === group.key}
-            >
-              {group.name || `Group ${groupIndex + 1}`}
-            </option>
-          {/each}
-        </select>
-      {/if}
-
-      <label for={`ingredient-kind-${ingredient.key}`}>Quantity type</label>
-      <select
-        id={`ingredient-kind-${ingredient.key}`}
-        name="ingredientKind"
-        bind:value={ingredient.kind}
-      >
-        {#each quantityKinds as kind (kind)}
-          <option value={kind}>{quantityLabels[kind]}</option>
-        {/each}
-      </select>
-
-      <label for={`ingredient-amount-${ingredient.key}`}>Amount</label>
-      <input
-        id={`ingredient-amount-${ingredient.key}`}
-        name="ingredientAmount"
-        bind:value={ingredient.amount}
-        placeholder={ingredient.kind === 'qualitative'
-          ? 'to taste'
-          : '½ or 1.5'}
-      />
-
-      <div class="unit" hidden={ingredient.kind !== 'measured'}>
-        <label for={`ingredient-unit-${ingredient.key}`}>Unit</label>
-        <select
-          id={`ingredient-unit-${ingredient.key}`}
-          name="ingredientUnit"
-          bind:value={ingredient.unit}
-        >
-          <option value="">Choose a unit</option>
-          {#each measurementUnits as unit (unit)}
-            <option value={unit}>{unit}</option>
-          {/each}
-        </select>
+      <div class="ingredient-fields">
+        <div class="field">
+          <label for={entryId(ingredient.key)}>Name</label>
+          <input
+            id={entryId(ingredient.key)}
+            name="ingredientName"
+            bind:value={ingredient.name}
+          />
+        </div>
+        <div class="field">
+          <label for={`ingredient-kind-${ingredient.key}`}>Quantity type</label>
+          <select
+            id={`ingredient-kind-${ingredient.key}`}
+            name="ingredientKind"
+            bind:value={ingredient.kind}
+          >
+            {#each quantityKinds as kind (kind)}
+              <option value={kind}>{quantityLabels[kind]}</option>
+            {/each}
+          </select>
+        </div>
+        <div class="quantity">
+          <div class="field">
+            <label for={`ingredient-amount-${ingredient.key}`}>Amount</label>
+            <input
+              id={`ingredient-amount-${ingredient.key}`}
+              name="ingredientAmount"
+              bind:value={ingredient.amount}
+              placeholder={ingredient.kind === 'qualitative'
+                ? 'to taste'
+                : '½ or 1.5'}
+            />
+          </div>
+          {#if ingredient.kind === 'measured'}
+            <div class="field">
+              <label for={`ingredient-unit-${ingredient.key}`}>Unit</label>
+              <select
+                id={`ingredient-unit-${ingredient.key}`}
+                name="ingredientUnit"
+                bind:value={ingredient.unit}
+              >
+                <option value="">Choose a unit</option>
+                {#each measurementUnits as unit (unit)}
+                  <option value={unit}>{unit}</option>
+                {/each}
+              </select>
+            </div>
+          {:else}
+            <input type="hidden" name="ingredientUnit" value="" />
+          {/if}
+        </div>
       </div>
-
-      <label for={`ingredient-annotation-${ingredient.key}`}>
-        Annotation (optional)
-      </label>
-      <input
-        id={`ingredient-annotation-${ingredient.key}`}
-        name="ingredientAnnotation"
-        bind:value={ingredient.annotation}
-      />
-
-      <div class="action-row">
-        <button
-          type="button"
-          class="secondary"
-          disabled={index === 0}
-          onclick={() => moveIngredient(rows, index, -1)}
-        >
-          Move ingredient up
-        </button>
-        <button
-          type="button"
-          class="secondary"
-          disabled={index === rows.length - 1}
-          onclick={() => moveIngredient(rows, index, 1)}
-        >
-          Move ingredient down
-        </button>
-        <button
-          type="button"
-          class="secondary"
-          onclick={() =>
-            ingredients.splice(
-              ingredients.findIndex(({ key }) => key === ingredient.key),
-              1,
-            )}
-        >
-          Remove ingredient
-        </button>
+      <div class="details-row">
+        {#if groups.length}
+          <div class="field">
+            <label for={`ingredient-group-${ingredient.key}`}>
+              Ingredient group
+            </label>
+            <select
+              id={`ingredient-group-${ingredient.key}`}
+              onchange={({ currentTarget }) =>
+                assignIngredient(
+                  ingredient.key,
+                  currentTarget.value ? Number(currentTarget.value) : null,
+                )}
+            >
+              <option value="" selected={ingredient.groupKey === null}>
+                Ungrouped
+              </option>
+              {#each groups as group, groupIndex (group.key)}
+                <option
+                  value={group.key}
+                  selected={ingredient.groupKey === group.key}
+                >
+                  {group.name || `Group ${groupIndex + 1}`}
+                </option>
+              {/each}
+            </select>
+          </div>
+        {/if}
+        <div class="field">
+          <label for={`ingredient-annotation-${ingredient.key}`}>
+            Annotation (optional)
+          </label>
+          <input
+            id={`ingredient-annotation-${ingredient.key}`}
+            name="ingredientAnnotation"
+            bind:value={ingredient.annotation}
+          />
+        </div>
       </div>
     </fieldset>
   {/each}
 {/snippet}
 
-<form bind:this={editorForm} method="POST" class="recipe-editor">
+{#snippet feedback(section: RecipeSection)}
+  {#if issue?.section === section}<FormFeedback
+      error
+      message={issue.message}
+    />{/if}
+{/snippet}
+
+<form
+  oninput={() => (changed = true)}
+  bind:this={editorForm}
+  style:--action-height={`${actionHeight}px`}
+  method="POST"
+  class="recipe-editor"
+>
   {#if revision !== null}
     <input type="hidden" name="revision" value={revision} />
   {/if}
 
-  <div class="draft-details">
-    <label for="recipe-title">Recipe title</label>
-    <input id="recipe-title" name="title" bind:value={title} />
-
-    {#if canManageRecipe}
-      <label for="recipe-slug">Recipe slug</label>
-      <input
-        id="recipe-slug"
-        name="customSlug"
-        value={values.customSlug ?? ''}
-        maxlength={maxRecipeSlugLength}
-        placeholder={slug ??
-          (title.trim() ? recipeSlugSuggestion(title) : undefined)}
+  <section class="recipe-part" aria-labelledby="details-heading">
+    <h2 id="details-heading"><NotebookText />Recipe details</h2>
+    {@render feedback('details')}
+    <div class="field">
+      <label for="recipe-title">Recipe title</label><input
+        id="recipe-title"
+        name="title"
+        bind:value={title}
       />
-    {/if}
-
-    <label for="recipe-category">Category</label>
-    <select id="recipe-category" name="categoryId">
-      <option value="" selected={!values.categoryId}>Choose a category</option>
-      {#each categories as category (category.id)}
-        <option
-          value={category.id}
-          selected={category.id === values.categoryId}
+    </div>
+    <div class="details-row">
+      {#if canManageRecipe}
+        <div class="field">
+          <label for="recipe-slug">Recipe slug</label><input
+            id="recipe-slug"
+            name="customSlug"
+            value={values.customSlug ?? ''}
+            maxlength={maxRecipeSlugLength}
+            placeholder={slug ??
+              (title.trim() ? recipeSlugSuggestion(title) : undefined)}
+          />
+        </div>
+      {/if}
+      <div class="field">
+        <label for="recipe-category">Category</label><select
+          id="recipe-category"
+          name="categoryId"
         >
-          {category.label}
-        </option>
-      {/each}
-    </select>
-
-    <label for="recipe-description">Description</label>
-    <textarea id="recipe-description" name="description"
-      >{values.description}</textarea
-    >
-
-    <label for="recipe-yield">Yield</label>
-    <input
-      id="recipe-yield"
-      name="yield"
-      value={values.yield}
-      placeholder="4 servings"
-    />
-
-    <div class="times">
-      <div>
-        <label for="recipe-prep">Prep time (minutes)</label>
-        <input
+          <option value="" selected={!values.categoryId}>
+            Choose a category
+          </option>
+          {#each categories as category (category.id)}
+            <option
+              value={category.id}
+              selected={category.id === values.categoryId}
+            >
+              {category.label}
+            </option>
+          {/each}
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="recipe-description">Description</label><textarea
+        id="recipe-description"
+        name="description">{values.description}</textarea
+      >
+    </div>
+    <div class="details-row">
+      <div class="field">
+        <label for="recipe-yield">Yield</label><input
+          id="recipe-yield"
+          name="yield"
+          value={values.yield}
+          placeholder="4 servings"
+        />
+      </div>
+      <div class="field">
+        <label for="recipe-prep">Prep time (minutes)</label><input
           id="recipe-prep"
           name="prepMinutes"
           type="number"
@@ -288,9 +362,8 @@
           value={values.prepMinutes}
         />
       </div>
-      <div>
-        <label for="recipe-cook">Cook time (minutes)</label>
-        <input
+      <div class="field">
+        <label for="recipe-cook">Cook time (minutes)</label><input
           id="recipe-cook"
           name="cookMinutes"
           type="number"
@@ -300,26 +373,32 @@
         />
       </div>
     </div>
-  </div>
+  </section>
 
   <section class="recipe-part" aria-labelledby="recipe-tags-heading">
-    <h2 id="recipe-tags-heading">Recipe tags</h2>
-    <RecipeTagEditor names={values.tags ?? []} />
+    <h2 id="recipe-tags-heading"><Tags />Recipe tags</h2>
+    {@render feedback('tags')}
+    <RecipeTagEditor
+      names={values.tags ?? []}
+      onedit={() => (changed = true)}
+    />
   </section>
 
   <section class="recipe-part" aria-labelledby="ingredients-heading">
-    <h2 id="ingredients-heading">Ingredients</h2>
+    <h2 id="ingredients-heading"><Carrot />Ingredients</h2>
+    {@render feedback('ingredients')}
     <section class="ingredient-section" aria-label="Ungrouped ingredients">
       {#if groups.length}<h3>Ungrouped ingredients</h3>{/if}
       {@render ingredientRows(
         ingredients.filter(({ groupKey }) => groupKey === null),
       )}
       <button
+        id={addIngredientId(null)}
         type="button"
-        class="secondary"
+        class="with-icon add-item"
         onclick={() => addIngredient(null)}
       >
-        Add ingredient
+        <Plus />Add ingredient
       </button>
     </section>
     {#each groups as group, index (group.key)}
@@ -327,117 +406,102 @@
         class="ingredient-section"
         aria-label={group.name || `Ingredient group ${index + 1}`}
       >
-        <label for={`group-name-${group.key}`}>Group name</label>
+        <div class="item-heading">
+          <label for={entryId(group.key)}>Group name</label>
+          <ItemActions
+            item="group"
+            {index}
+            count={groups.length}
+            move={(direction) => moveEntry(groups, index, direction)}
+            remove={() =>
+              removeEntry(groups, index, 'add-group', () => removeGroup(index))}
+          />
+        </div>
         <input
-          id={`group-name-${group.key}`}
+          id={entryId(group.key)}
           name="ingredientGroupName"
           bind:value={group.name}
         />
-        <div class="action-row">
-          <button
-            type="button"
-            class="secondary"
-            disabled={index === 0}
-            onclick={() => moveItem(groups, index, -1)}
-          >
-            Move group up
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            disabled={index === groups.length - 1}
-            onclick={() => moveItem(groups, index, 1)}
-          >
-            Move group down
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            onclick={() => removeGroup(index)}
-          >
-            Remove group
-          </button>
-        </div>
         {@render ingredientRows(
           ingredients.filter(({ groupKey }) => groupKey === group.key),
         )}
         <button
+          id={addIngredientId(group.key)}
           type="button"
-          class="secondary"
+          class="with-icon add-item"
           onclick={() => addIngredient(group.key)}
         >
-          Add to group
+          <Plus />Add to group
         </button>
       </section>
     {/each}
     <button
+      id="add-group"
       type="button"
-      class="secondary"
-      onclick={() => groups.push({ key: nextKey++, name: '' })}
+      class="with-icon add-item"
+      onclick={() => addEntry(groups, { key: nextKey++, name: '' })}
     >
-      Add group
+      <Plus />Add group
     </button>
   </section>
 
   <section class="recipe-part" aria-labelledby="steps-heading">
-    <h2 id="steps-heading">Preparation steps</h2>
+    <h2 id="steps-heading"><ListOrdered />Preparation steps</h2>
+    {@render feedback('steps')}
     {#each steps as step, index (step.key)}
-      <fieldset>
-        <legend>Step {index + 1}</legend>
+      <fieldset aria-labelledby={`step-heading-${step.key}`}>
+        <div class="item-heading">
+          <h3 id={`step-heading-${step.key}`}>Step {index + 1}</h3>
+          <ItemActions
+            item="step"
+            {index}
+            count={steps.length}
+            move={(direction) => moveEntry(steps, index, direction)}
+            remove={() =>
+              removeEntry(steps, index, 'add-step', () =>
+                steps.splice(index, 1),
+              )}
+          />
+        </div>
         <textarea
+          id={entryId(step.key)}
           name="step"
           aria-label={`Step ${index + 1} instructions`}
           bind:value={step.instruction}></textarea>
-        <div class="action-row">
-          <button
-            type="button"
-            class="secondary"
-            disabled={index === 0}
-            onclick={() => moveItem(steps, index, -1)}
-          >
-            Move up
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            disabled={index === steps.length - 1}
-            onclick={() => moveItem(steps, index, 1)}
-          >
-            Move down
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            onclick={() => steps.splice(index, 1)}
-          >
-            Remove step
-          </button>
-        </div>
       </fieldset>
     {/each}
     <button
+      id="add-step"
       type="button"
-      class="secondary"
-      onclick={() => steps.push({ key: nextKey++, instruction: '' })}
+      class="with-icon add-item"
+      onclick={() => addEntry(steps, { key: nextKey++, instruction: '' })}
     >
-      Add step
+      <Plus />Add step
     </button>
   </section>
 
-  <div class="draft-actions">
+  <div
+    class="draft-actions"
+    bind:offsetHeight={actionHeight}
+    role="group"
+    aria-label="Recipe actions"
+  >
+    {#if notice && !changed}<FormFeedback message={notice} />{/if}
     <button
-      class={{ secondary: isDraft && revision !== null }}
+      aria-label={isDraft ? 'Save draft' : 'Save changes'}
       disabled={stale}
     >
-      {isDraft ? 'Save draft' : 'Save changes'}
+      Save<span>{isDraft ? ' draft' : ' changes'}</span>
     </button>
     {#if isDraft && canManageRecipe && revision !== null}
       <button
+        class="secondary"
         name="intent"
         value={recipeEditorIntents.publish}
+        aria-label="Publish recipe"
         disabled={stale}
       >
-        Publish recipe
+        Publish <span>recipe</span>
       </button>
     {/if}
   </div>
@@ -449,7 +513,7 @@
           <summary>Delete draft</summary>
           <p>Deleting this draft is permanent.</p>
           <button
-            class="secondary"
+            class="danger"
             name="intent"
             value={recipeEditorIntents.deleteDraft}
             formnovalidate
@@ -460,7 +524,7 @@
         </details>
       {:else}
         <button
-          class="secondary"
+          class="danger"
           name="intent"
           value={recipeEditorIntents.unpublish}
           formnovalidate
@@ -474,19 +538,27 @@
 </form>
 
 <style>
-  .recipe-editor,
-  .recipe-part,
-  .ingredient-section,
-  .draft-details,
-  .times,
-  fieldset {
-    display: grid;
+  form.recipe-editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-large);
   }
 
-  .recipe-editor,
-  .recipe-part,
-  .publication-actions {
-    gap: var(--space-large);
+  .recipe-editor :global(:focus) {
+    scroll-margin-block: var(--space-medium)
+      calc(var(--action-height) + var(--space-medium));
+  }
+
+  .details-row {
+    display: grid;
+    gap: var(--space-medium);
+    align-items: end;
+  }
+
+  @media (min-width: 40rem) {
+    .details-row {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
   }
 
   .publication-actions summary {
@@ -499,33 +571,62 @@
     margin-block: var(--space-small);
   }
 
-  .recipe-part {
-    border-block-start: var(--border-width) solid var(--color-border);
-    padding-block-start: var(--space-medium);
+  .ingredient-section,
+  fieldset,
+  .ingredient-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-medium);
   }
 
-  .ingredient-section,
-  .draft-details,
-  .times,
   fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  fieldset + fieldset,
+  .ingredient-section + .ingredient-section {
+    padding-block-start: var(--space-medium);
+    border-block-start: var(--border-width) solid var(--section-line);
+  }
+
+  .item-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-small);
+    flex-wrap: wrap;
+  }
+
+  .quantity {
+    --quantity-width: 7rem;
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--quantity-width)), 1fr)
+    );
     gap: var(--space-small);
   }
 
-  h2 {
-    margin: 0;
-    font-size: var(--font-size-recipe-section);
+  @media (min-width: 40rem) {
+    .ingredient-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .quantity {
+      grid-column: 1 / -1;
+      gap: var(--space-medium);
+    }
   }
 
-  fieldset {
-    min-inline-size: 0;
-    margin: 0;
-    padding: var(--space-medium);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-control);
-  }
-
-  legend {
-    font-weight: var(--weight-emphasis);
+  @media (min-width: 64rem) {
+    .ingredient-fields {
+      --ingredient-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+      grid-template-columns: var(--ingredient-columns);
+    }
+    .quantity {
+      grid-column: auto;
+    }
   }
 
   textarea {
@@ -535,48 +636,51 @@
   }
 
   h3 {
+    font: var(--weight-emphasis) var(--font-size-body) / var(--line-height-body)
+      var(--font-body);
     margin: 0;
   }
 
   .draft-actions {
+    --bar-layer: 1;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--bar-layer);
     display: flex;
+    align-items: center;
+    justify-content: flex-end;
     flex-wrap: wrap;
     gap: var(--space-small);
-  }
-
-  button.secondary {
-    border-color: var(--color-border);
+    padding-block: var(--space-medium);
+    border-block-start: var(--border-width) solid var(--color-divider);
     background: var(--color-surface);
-    color: var(--color-accent);
   }
 
-  button.secondary:hover {
-    background: var(--color-background);
+  .draft-actions :global([role='status']) {
+    margin-inline-end: auto;
   }
 
-  @media (min-width: 40rem) {
-    .times {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--space-medium);
+  @media (width < 40rem) {
+    .draft-actions :global([role='status']) {
+      flex-basis: 100%;
+    }
+
+    .draft-actions span {
+      display: none;
     }
 
     .draft-actions button {
-      flex: 1;
-      inline-size: auto;
+      flex: 1 0 auto;
+    }
+  }
+
+  @media (height < 26rem) {
+    .recipe-editor :global(:focus) {
+      scroll-margin-block: var(--space-medium);
     }
 
-    .ingredient-fields {
-      --label-width: 12rem;
-      grid-template-columns: var(--label-width) minmax(0, 1fr);
-      align-items: center;
-    }
-
-    .unit:not([hidden]) {
-      display: contents;
-    }
-
-    fieldset .action-row {
-      grid-column: 1 / -1;
+    .draft-actions {
+      position: static;
     }
   }
 </style>

@@ -74,7 +74,7 @@ A promotion stays active until someone removes it or the recipe is unpublished. 
 
 - Images are optional. Disher accepts JPEG, PNG, and WebP uploads of up to 10 MiB per file, with up to 12 images per recipe.
 - **Manage images** opens in the same tab as the saved recipe’s editor. **Back to recipe editor** restores unsaved edits if the recipe is still at the same revision. Gallery actions save independently of the recipe text.
-- Recipe owners and Admins can manage images, and Editors can manage images on other people’s published recipes. Uploading, reordering, setting the cover, editing alt text, and removing images save on success.
+- Recipe owners and Admins can manage images, and Editors can manage images on other people’s published recipes. Uploads, reordering, cover selection and alt text changes save on success. Removing an image requires inline confirmation.
 - The cover image supplies the card thumbnail, the initial main photo on the recipe page and the landing page hero when the recipe leads **Featured recipes**. The first image in gallery order serves as the cover when no cover is set or the selected cover is removed.
 - The local image directory defaults to `.data/recipe-images`. Set `RECIPE_IMAGE_DIR` to configure another directory outside the public static assets. PostgreSQL holds each image’s recipe association, order, optional alt text, and cover selection. Disher serves generated thumbnail and web-sized images with embedded metadata removed. Image access follows the recipe’s permissions, including draft privacy after unpublishing.
 - The Node startup command sets a request body limit that accommodates a 10 MiB file and multipart form overhead. Set `BODY_SIZE_LIMIT` to override it. [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node#BODY_SIZE_LIMIT)
@@ -201,13 +201,13 @@ Center the page within a maximum width of `75rem`. Use the same card grid for **
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
 - **Recipe metadata** groups the available yield, prep time and cook time on a tinted background. Each accent-colored label starts with an icon. Below `24rem`, each detail gets its own row.
 - **Ratings and promotion controls** sit on a lightly tinted background that reaches both sides and the bottom of the recipe panel. The controls align with the recipe content.
-- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones, with the [planned recipe editor layout](#planned-recipe-editor-and-image-management) keeping related controls together where they fit. Keep draft and management lists compact.
+- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones, with the [recipe editor layout](#recipe-editor-and-image-management) keeping related controls together where they fit. Keep draft and management lists compact.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.
 
-### Planned recipe editor and image management
+### Recipe editor and image management
 
-This design applies to **New draft**, **Edit draft**, **Edit recipe** and **Manage images**. Permissions, validation rules and save destinations stay the same. Image removal currently takes effect immediately. The planned design adds a confirmation step.
+**New draft**, **Edit draft** and **Edit recipe** share one editor. **Manage images** uses the same styling and saves each gallery change independently.
 
 #### Sections and fields
 

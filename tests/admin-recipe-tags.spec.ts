@@ -34,9 +34,12 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     await addRecipeTag(other, 'cafe dinner')
     await other.getByRole('button', { name: 'Save draft' }).click()
     await expect(other.getByRole('status')).toHaveText('Draft saved.')
-    await expect(
-      other.getByRole('button', { name: 'Remove cafe dinner', exact: true }),
-    ).toBeVisible()
+    const assigned = other.getByRole('button', {
+      name: 'Remove cafe dinner',
+      exact: true,
+    })
+    await expect(assigned).toHaveText('cafe dinner')
+    await expectTapTarget(assigned)
 
     await saveRecipeDraft(page, 'Café pear cake', 'Cold pears')
     await page.getByLabel('Tag name').fill('Café Dinner')
@@ -57,9 +60,9 @@ test('recipe tags reuse published spelling, keep draft names private, and combin
     ).toBeVisible()
     const cakeUrl = page.url()
 
-    await other
-      .getByRole('button', { name: 'Remove cafe dinner', exact: true })
-      .click()
+    await assigned.click()
+    await expect(other.getByLabel('Tag name')).toBeFocused()
+    await expect(other.getByText('Draft saved.')).toHaveCount(0)
     await other.getByLabel('Tag name').fill(' CAFE   DINNER ')
     await other
       .getByRole('button', { name: 'Use Café Dinner', exact: true })

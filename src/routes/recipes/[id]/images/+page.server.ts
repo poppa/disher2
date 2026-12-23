@@ -56,6 +56,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   return {
     ...gallery,
     notice: notices.get(url.searchParams.get('notice') ?? ''),
+    noticeImageId: gallery.images.find(
+      ({ id }) => id === url.searchParams.get('image'),
+    )?.id,
   }
 }
 
@@ -83,6 +86,15 @@ export const actions: Actions = {
       return fail(409, {
         message: 'The image order changed. Review it before moving the image.',
       })
-    redirect(303, `${recipeGalleryHref(recipeId)}?notice=${result.status}`)
+    const imageId =
+      result.status === 'removed'
+        ? result.neighborId
+        : 'imageId' in change
+          ? change.imageId
+          : undefined
+    const query = new URLSearchParams({ notice: result.status })
+    if (imageId) query.set('image', imageId)
+    const anchor = imageId ? `#image-${imageId}` : ''
+    redirect(303, `${recipeGalleryHref(recipeId)}?${query}${anchor}`)
   },
 }

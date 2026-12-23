@@ -7,6 +7,7 @@ import {
   recipeEditorIntents,
   recipeStates,
   type RecipeForm,
+  type RecipeSection,
   type RecipeState,
 } from '#lib/recipes/draft.ts'
 import { publicRecipeHref, recipeEditorHref } from '#lib/recipes/links.ts'
@@ -57,8 +58,15 @@ function editorFailure(
   message: string,
   values: RecipeForm,
   revision: number | null,
+  section?: RecipeSection,
 ) {
-  return fail(status, { message, values, revision, stale: status === 409 })
+  return fail(status, {
+    message,
+    values,
+    revision,
+    section,
+    stale: status === 409,
+  })
 }
 
 function recipeWriteFailure(
@@ -74,6 +82,7 @@ function recipeWriteFailure(
       invalidCategoryMessage,
       { ...values, categoryId: '' },
       revision,
+      'details',
     )
   }
   const subject = state === recipeStates.draft ? 'draft' : 'recipe'
@@ -160,11 +169,18 @@ export async function submitRecipeEditor(
   }
 
   const result = validateRecipeSave(values, nextState)
-  if (!result.ok) return editorFailure(400, result.message, values, revision)
+  if (!result.ok)
+    return editorFailure(400, result.message, values, revision, result.section)
 
   const customSlug = values.customSlug?.trim()
   if (customSlug && !isRecipeSlug(customSlug))
-    return editorFailure(400, invalidRecipeSlugMessage, values, revision)
+    return editorFailure(
+      400,
+      invalidRecipeSlugMessage,
+      values,
+      revision,
+      'details',
+    )
   const saved = await saveRecipe(
     db,
     actor,
@@ -180,6 +196,7 @@ export async function submitRecipeEditor(
       'This recipe slug is already reserved. Choose another slug.',
       values,
       revision,
+      'details',
     )
   }
   if (saved.status !== 'saved')

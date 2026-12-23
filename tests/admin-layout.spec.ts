@@ -3,6 +3,7 @@ import { addCategory } from './support/categories.ts'
 import {
   bounds,
   chooseTheme,
+  contrast,
   contentBounds,
   coverRatio,
   desktopWidth,
@@ -10,6 +11,7 @@ import {
   expectTapTarget,
   phoneWidth,
   resize,
+  tabletWidth,
 } from './support/layout.ts'
 import {
   openRecipeGallery,
@@ -45,6 +47,12 @@ test('editing and Admin forms use the full profile width and stack on phones wit
   expect(await bounds(editor)).toMatchObject(phonePanel)
   const prep = page.getByLabel('Prep time (minutes)')
   const cook = page.getByLabel('Cook time (minutes)')
+  const save = page.getByRole('button', { name: 'Save draft' })
+  const publish = page.getByRole('button', { name: 'Publish recipe' })
+  await expect(save).toBeInViewport()
+  await expect(save).toHaveText('Save', { useInnerText: true })
+  await expect(publish).toHaveText('Publish', { useInnerText: true })
+  expect((await bounds(save)).y).toBe((await bounds(publish)).y)
   expect((await bounds(cook)).y).toBeGreaterThan((await bounds(prep)).y)
   await page.getByLabel('Annotation (optional)').fill(longWord)
   await chooseTheme(page, 'Dark')
@@ -52,9 +60,15 @@ test('editing and Admin forms use the full profile width and stack on phones wit
   await expectPageFits(page)
   await resize(page, desktopWidth)
   expect(await bounds(editor)).toMatchObject(desktopPanel)
+  await expect(save).toHaveText('Save draft')
+  await expect(publish).toHaveText('Publish recipe')
+  const details = editor.getByRole('region', { name: 'Recipe details' })
+  expect((await bounds(page.getByLabel('Yield'))).y).toBe(
+    (await bounds(prep)).y,
+  )
   expect((await bounds(cook)).y).toBe((await bounds(prep)).y)
   expect((await bounds(page.getByLabel('Recipe title'))).width).toBe(
-    (await contentBounds(editor)).width,
+    (await contentBounds(details)).width,
   )
   const step = page.getByRole('group', { name: 'Step 1', exact: true })
   expect((await bounds(page.getByLabel('Step 1 instructions'))).width).toBe(
@@ -142,4 +156,130 @@ test('recipe metadata stacks on narrow phones and keeps Favorite controls togeth
     await expectTapTarget(favorites)
     await expectPageFits(page)
   }
+})
+
+test('authors can edit and reorder ingredients, groups and steps without losing keyboard focus', async ({
+  page,
+}) => {
+  await resize(page, phoneWidth)
+  await page.goto('/recipes/drafts/new')
+  const add = page.getByRole('button', { name: 'Add ingredient' })
+  await add.press('Enter')
+  const first = page.getByRole('group', { name: 'Ingredient 1', exact: true })
+  const name = first.getByLabel('Name', { exact: true })
+  await expect(name).toBeFocused()
+  await expect(
+    first.getByRole('button', { name: /Move ingredient/ }),
+  ).toHaveCount(0)
+  const amount = first.getByLabel('Amount')
+  const unit = first.getByLabel('Unit')
+  expect((await bounds(amount)).y).toBe((await bounds(unit)).y)
+  await name.fill('Salt')
+  await resize(page, desktopWidth)
+  for (const field of [first.getByLabel('Quantity type'), amount, unit]) {
+    expect((await bounds(field)).y).toBe((await bounds(name)).y)
+  }
+  await resize(page, phoneWidth)
+  await add.press('Enter')
+  const second = page.getByRole('group', { name: 'Ingredient 2', exact: true })
+  const secondName = second.getByLabel('Name', { exact: true })
+  await expect(secondName).toBeFocused()
+  const focused = await bounds(secondName)
+  expect(focused.y + focused.height).toBeLessThan(
+    (await bounds(page.getByRole('button', { name: 'Save draft' }))).y,
+  )
+  await secondName.fill('Pepper')
+  const up = second.getByRole('button', { name: 'Move ingredient up' })
+  await expectTapTarget(up)
+  await expect(
+    first.getByRole('button', { name: 'Move ingredient up' }),
+  ).toBeDisabled()
+  await expect(
+    second.getByRole('button', { name: 'Move ingredient down' }),
+  ).toBeDisabled()
+  await up.press('Enter')
+  await expect(name).toHaveValue('Pepper')
+  await expect(name).toBeFocused()
+  const remove = first.getByRole('button', { name: 'Remove ingredient' })
+  await remove.click()
+  await expect(name).toHaveValue('Salt')
+  await expect(name).toBeFocused()
+  await remove.click()
+  await expect(add).toBeFocused()
+  await page.getByRole('button', { name: 'Add group' }).press('Enter')
+  await expect(page.getByLabel('Group name')).toBeFocused()
+  await page.getByRole('button', { name: 'Add to group' }).press('Enter')
+  await expect(name).toBeFocused()
+  await page.getByRole('button', { name: 'Add step' }).press('Enter')
+  await expect(page.getByLabel('Step 1 instructions')).toBeFocused()
+  await expectPageFits(page)
+})
+
+test('editor fields have contrast and stay clear of Save while tabbing and zooming', async ({
+  page,
+}) => {
+  const minimumText = 4.5
+  const minimumControl = 3
+  const shortViewport = { width: 320, height: 360 }
+  await page.goto('/recipes/drafts/new')
+  const details = page.getByRole('region', { name: 'Recipe details' })
+  const title = page.getByLabel('Recipe title')
+  const actions = page.getByRole('group', { name: 'Recipe actions' })
+  for (const theme of ['Light', 'Dark'] as const) {
+    await resize(page, tabletWidth)
+    await chooseTheme(page, theme)
+    const panel = await details.evaluate((node) => {
+      // Resolve the mixed tint into the same sRGB representation as the input.
+      const context = document.createElement('canvas').getContext('2d')!
+      context.fillStyle = getComputedStyle(node).backgroundColor
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+      return `rgb(${r}, ${g}, ${b})`
+    })
+    const field = await title.evaluate((node) => {
+      const { color, backgroundColor, borderColor } = getComputedStyle(node)
+      return { color, backgroundColor, borderColor }
+    })
+    expect(field.backgroundColor).not.toBe(panel)
+    expect(contrast(field.color, field.backgroundColor)).toBeGreaterThanOrEqual(
+      minimumText,
+    )
+    expect(contrast(field.borderColor, panel)).toBeGreaterThanOrEqual(
+      minimumControl,
+    )
+    await title.focus()
+    await expect(title).toHaveCSS('outline-style', 'solid')
+    const ring = await title.evaluate(
+      (node) => getComputedStyle(node).outlineColor,
+    )
+    expect(contrast(ring, panel)).toBeGreaterThanOrEqual(minimumControl)
+    await expectPageFits(page)
+  }
+
+  await resize(page, phoneWidth)
+  await page.getByRole('button', { name: 'Add ingredient' }).click()
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(actions.getByRole('status')).toHaveText('Draft saved.')
+  const unit = page.getByLabel('Unit', { exact: true })
+  const annotation = page.getByLabel('Annotation (optional)')
+  await unit.focus()
+  await annotation.evaluate((node) => node.scrollIntoView({ block: 'end' }))
+  await page.keyboard.press('Tab')
+  await expect(annotation).toBeFocused()
+  await expect
+    .poll(async () => {
+      const field = await bounds(annotation)
+      return field.y + field.height <= (await bounds(actions)).y
+    })
+    .toBe(true)
+  await expect(annotation).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize(shortViewport)
+  await page.addStyleTag({ content: ':root { font-size: 200% }' })
+  await expect(actions).not.toBeInViewport()
+  await expectPageFits(page)
+  const save = actions.getByRole('button', { name: 'Save draft' })
+  const publish = actions.getByRole('button', { name: 'Publish recipe' })
+  expect((await bounds(publish)).y).toBeGreaterThan((await bounds(save)).y)
+  await page.getByRole('button', { name: 'Add step' }).click()
+  await expect(page.getByLabel('Step 1 instructions')).toBeInViewport()
 })

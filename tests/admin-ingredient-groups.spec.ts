@@ -44,10 +44,21 @@ test('ingredient groups publish in author order and removing a group keeps its i
     .getByRole('group', { name: 'Ingredient 2' })
     .getByRole('button', { name: 'Move ingredient up' })
     .click()
-  await page
-    .getByRole('region', { name: 'Filling' })
-    .getByRole('button', { name: 'Move group up' })
-    .click()
+  const butterName = page
+    .getByRole('region', { name: 'Dough' })
+    .getByLabel('Name', { exact: true })
+    .first()
+  await expect(butterName).toHaveValue('Butter')
+  await expect(butterName).toBeFocused()
+  const filling = page.getByRole('region', { name: 'Filling' })
+  await expect(
+    filling.getByRole('button', { name: /Move ingredient/ }),
+  ).toHaveCount(0)
+  await filling.getByRole('button', { name: 'Move group up' }).click()
+  await expect(filling.getByLabel('Group name')).toBeFocused()
+  await expect(
+    filling.getByRole('button', { name: 'Move group up' }),
+  ).toBeDisabled()
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
   await page.getByRole('button', { name: 'Publish recipe' }).click()

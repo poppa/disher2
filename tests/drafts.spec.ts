@@ -60,8 +60,9 @@ test('a recipe owner can save and resume a private draft', async ({
     .fill('Fill the pot.')
   await page
     .getByRole('group', { name: 'Step 2', exact: true })
-    .getByRole('button', { name: 'Move up' })
+    .getByRole('button', { name: 'Move step up' })
     .click()
+  await expect(page.getByLabel('Step 1 instructions')).toBeFocused()
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
 
@@ -156,6 +157,8 @@ test('a stale draft editor preserves the latest save and offers a reload', async
     await expect(page.getByRole('status')).toHaveText('Draft saved.')
 
     await olderPage.getByRole('button', { name: 'Save draft' }).click()
+    await expect(olderPage.getByRole('alert')).toBeInViewport()
+    await expect(olderPage.getByRole('alert')).toBeFocused()
     await expect(olderPage.getByRole('alert')).toHaveText(
       'This draft has changed. Load the latest draft to continue editing.',
     )

@@ -160,18 +160,21 @@ function isMeasurementUnit(unit: string): unit is MeasurementUnit {
   return measurementUnits.some((option) => option === unit)
 }
 
+export type RecipeSection = 'details' | 'tags' | 'ingredients' | 'steps'
 export type RecipeValidation =
-  { ok: true; recipe: RecipeDetails } | { ok: false; message: string }
+  | { ok: true; recipe: RecipeDetails }
+  | { ok: false; message: string; section: RecipeSection }
 
 export function validateDraft(values: RecipeForm): RecipeValidation {
   const categoryId = values.categoryId || null
   if (categoryId && !isUuid(categoryId))
-    return { ok: false, message: invalidCategoryMessage }
+    return { ok: false, section: 'details', message: invalidCategoryMessage }
 
   const tags = recipeTags(values.tags ?? [])
   if (tags.some(({ name }) => name.length > maxRecipeTagLength)) {
     return {
       ok: false,
+      section: 'tags',
       message: `Enter tag names with at most ${maxRecipeTagLength} characters.`,
     }
   }
@@ -181,6 +184,7 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
   if (Number.isNaN(prepMinutes) || Number.isNaN(cookMinutes)) {
     return {
       ok: false,
+      section: 'details',
       message:
         'Enter prep and cook times as whole minutes or leave them blank.',
     }
@@ -201,15 +205,24 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
       : null
 
     if (!isQuantityKind(kind))
-      return { ok: false, message: `${label} needs a quantity type.` }
+      return {
+        ok: false,
+        section: 'ingredients',
+        message: `${label} needs a quantity type.`,
+      }
     if (kind !== 'qualitative' && amount && !positiveAmount(amount)) {
       return {
         ok: false,
+        section: 'ingredients',
         message: `${label} needs a positive amount, such as 2, 1.5, or 1/2.`,
       }
     }
     if (enteredUnit && !unit)
-      return { ok: false, message: `${label} needs a unit from the list.` }
+      return {
+        ok: false,
+        section: 'ingredients',
+        message: `${label} needs a unit from the list.`,
+      }
     if (
       groupPosition !== null &&
       (!/^\d+$/.test(entry.groupPosition ?? '') ||
@@ -217,6 +230,7 @@ export function validateDraft(values: RecipeForm): RecipeValidation {
     ) {
       return {
         ok: false,
+        section: 'ingredients',
         message: `${label} needs an existing ingredient group.`,
       }
     }

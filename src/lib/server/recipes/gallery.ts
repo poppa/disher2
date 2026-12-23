@@ -133,6 +133,7 @@ export async function changeRecipeGallery(
           await tx.delete(recipeImage).where(matchingImage)
           return {
             status: 'removed',
+            neighborId: (images[index + 1] ?? images[index - 1])?.id,
             recipeId: target.id,
             imageId: image.id,
           } as const

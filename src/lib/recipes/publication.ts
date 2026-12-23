@@ -20,9 +20,14 @@ export function validatePublication(values: RecipeForm): RecipeValidation {
   if (!result.ok) return result
 
   const { recipe } = result
-  if (!recipe.title) return { ok: false, message: 'Enter a recipe title.' }
+  if (!recipe.title)
+    return { ok: false, section: 'details', message: 'Enter a recipe title.' }
   if (!recipe.ingredients.length)
-    return { ok: false, message: 'Add at least one ingredient.' }
+    return {
+      ok: false,
+      section: 'ingredients',
+      message: 'Add at least one ingredient.',
+    }
   if (
     recipe.ingredients.some(
       ({ name, amount, kind, unit }) =>
@@ -31,6 +36,7 @@ export function validatePublication(values: RecipeForm): RecipeValidation {
   ) {
     return {
       ok: false,
+      section: 'ingredients',
       message:
         'Complete the name and quantity for each ingredient. Measured quantities need a unit.',
     }
@@ -43,14 +49,27 @@ export function validatePublication(values: RecipeForm): RecipeValidation {
   ) {
     return {
       ok: false,
+      section: 'ingredients',
       message: 'Name each group that contains ingredients before publishing.',
     }
   }
   if (!recipe.steps.length)
-    return { ok: false, message: 'Add at least one preparation step.' }
+    return {
+      ok: false,
+      section: 'steps',
+      message: 'Add at least one preparation step.',
+    }
   if (recipe.steps.some((step) => !step))
-    return { ok: false, message: 'Complete each preparation step.' }
+    return {
+      ok: false,
+      section: 'steps',
+      message: 'Complete each preparation step.',
+    }
   if (!recipe.categoryId)
-    return { ok: false, message: 'Choose a category before publishing.' }
+    return {
+      ok: false,
+      section: 'details',
+      message: 'Choose a category before publishing.',
+    }
   return result
 }

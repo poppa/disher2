@@ -1,0 +1,122 @@
+.recipe-workspace {
+  --field-surface: light-dark(var(--white), var(--color-background));
+  --section-padding: clamp(0.875rem, 3vw, 1.5rem);
+  --field-gap: 0.375rem;
+  --field-label-size: 0.9375rem;
+  --section-line: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+.recipe-workspace .recipe-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-medium);
+  padding: var(--section-padding);
+  border-radius: var(--radius-panel);
+  background: var(--color-accent-surface);
+}
+
+.recipe-workspace h2 {
+  --section-title-size: 1.375rem;
+  display: flex;
+  gap: var(--space-small);
+  align-items: center;
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--section-title-size);
+}
+
+.recipe-workspace .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--field-gap);
+}
+
+.recipe-workspace label {
+  font-size: var(--field-label-size);
+  min-inline-size: 0;
+}
+
+.recipe-workspace :is(input, select, textarea) {
+  --pad-block: 0.5625rem;
+  --pad-inline: 0.75rem;
+  background: var(--field-surface);
+  font: normal var(--font-size-body) / var(--line-height-body) var(--font-body);
+}
+
+.recipe-workspace :is(input, select, textarea):is(:hover, :focus) {
+  border-color: var(--color-accent);
+}
+
+.recipe-workspace button {
+  --pad-block: 0.5rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.recipe-workspace button.secondary {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.recipe-workspace button.secondary:enabled:hover {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.recipe-workspace button.danger {
+  background: transparent;
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.recipe-workspace button.danger:enabled:hover {
+  background: var(--color-error);
+  color: var(--color-surface);
+}
+
+.recipe-workspace .item-actions {
+  display: flex;
+  align-items: center;
+}
+
+.recipe-workspace .icon-action {
+  --icon-size: 1.125rem;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text);
+}
+
+.recipe-workspace .icon-action.remove {
+  color: var(--color-error);
+}
+
+.recipe-workspace .icon-action:disabled {
+  --disabled-opacity: 0.35;
+}
+
+.recipe-workspace .icon-action:enabled:hover {
+  border-color: currentColor;
+  background: var(--field-surface);
+}
+
+.recipe-workspace .add-item {
+  --add-tint: 19%;
+  background: color-mix(
+    in srgb,
+    var(--color-accent) var(--add-tint),
+    var(--color-surface)
+  );
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.recipe-workspace .add-item:enabled:hover {
+  color: var(--color-surface);
+  background: var(--color-accent);
+}
