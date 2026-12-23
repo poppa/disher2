@@ -1,3 +1,4 @@
+export const recipeFavoriteAnchor = 'favorite'
 export const recipeEngagementAnchor = 'favorites-and-ratings'
 
 export const recipeEngagementIntents = {

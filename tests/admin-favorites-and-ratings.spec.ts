@@ -122,16 +122,23 @@ test('favorites and individual ratings are private and follow publication change
     const publishedUrl = await publishRecipe(ownerPage, title, category)
 
     const addFavorite = ownerPage.getByRole('button', {
-      name: 'Add to Favorites',
+      name: 'Save',
+      pressed: false,
       exact: true,
     })
     const removeFavorite = ownerPage.getByRole('button', {
-      name: 'Remove from Favorites',
+      name: 'Saved',
+      pressed: true,
       exact: true,
     })
+    await expect(addFavorite).toHaveAccessibleDescription('Save to Favorites')
     await expect(addFavorite.locator('svg')).toHaveCSS('fill', 'none')
-    await addFavorite.click()
-    await expect(removeFavorite).toBeVisible()
+    await addFavorite.press('Enter')
+    await expect(removeFavorite).toHaveAccessibleDescription(
+      'Remove from Favorites',
+    )
+    await expect(removeFavorite).toBeInViewport()
+    await expect(removeFavorite).toBeFocused()
     const heartColor = await removeFavorite.evaluate(
       (button) => getComputedStyle(button).color,
     )
@@ -146,7 +153,9 @@ test('favorites and individual ratings are private and follow publication change
       ownerPage.getByRole('heading', { name: 'Ingredients', exact: true }),
     )
     expect(unrated.y).toBeGreaterThan(heading.y)
-    expect(unrated.y).toBeLessThan(ingredients.y)
+    const favorite = await bounds(removeFavorite)
+    expect(unrated.y).toBeLessThan(favorite.y)
+    expect(favorite.y).toBeLessThan(ingredients.y)
     await ownerPage
       .getByRole('link', { name: 'View Favorites', exact: true })
       .click()
@@ -174,7 +183,7 @@ test('favorites and individual ratings are private and follow publication change
       readerPage.getByText('2.8 out of 5 · 2 ratings', { exact: true }),
     ).toBeVisible()
     await expect(
-      readerPage.getByRole('button', { name: 'Add to Favorites', exact: true }),
+      readerPage.getByRole('button', { name: 'Save', exact: true }),
     ).toBeVisible()
     await saveRating(readerPage, '4.5')
     await expect(
@@ -201,7 +210,10 @@ test('favorites and individual ratings are private and follow publication change
       publicPage.getByRole('group', { name: 'Your rating' }),
     ).toHaveCount(0)
     await expect(
-      publicPage.getByRole('button', { name: 'Add to Favorites', exact: true }),
+      publicPage.getByRole('button', { name: 'Save', exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      publicPage.getByRole('link', { name: 'View Favorites' }),
     ).toHaveCount(0)
 
     await ownerPage.reload()
@@ -209,12 +221,10 @@ test('favorites and individual ratings are private and follow publication change
     await removeFavorite.click()
     await expect(addFavorite.locator('svg')).toHaveCSS('fill', 'none')
     await expect(ratingOption(ownerPage, '3.5')).toBeChecked()
-    await readerPage
-      .getByRole('button', { name: 'Add to Favorites', exact: true })
-      .click()
+    await readerPage.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(
       readerPage.getByRole('button', {
-        name: 'Remove from Favorites',
+        name: 'Saved',
         exact: true,
       }),
     ).toBeVisible()
@@ -244,7 +254,7 @@ test('favorites and individual ratings are private and follow publication change
     await expect(ratingOption(readerPage, '4.5')).toBeChecked()
     await expect(
       readerPage.getByRole('button', {
-        name: 'Remove from Favorites',
+        name: 'Saved',
         exact: true,
       }),
     ).toBeVisible()
@@ -256,7 +266,7 @@ test('favorites and individual ratings are private and follow publication change
     )
     await expect(
       readerPage.getByRole('button', {
-        name: 'Remove from Favorites',
+        name: 'Saved',
         exact: true,
       }),
     ).toBeVisible()

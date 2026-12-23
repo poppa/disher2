@@ -69,9 +69,9 @@ test('editing and Admin forms use the full profile width and stack on phones wit
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByText(`2 Pears (${longWord})`)).toBeVisible()
   await expectPageFits(page)
-  await page.getByRole('button', { name: 'Add to Favorites' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(
-    page.getByRole('button', { name: 'Remove from Favorites' }),
+    page.getByRole('button', { name: 'Saved', exact: true }),
   ).toBeVisible()
   for (const path of ['/favorites', '/recipes/drafts', '/recipes']) {
     await page.goto(path)
@@ -80,7 +80,7 @@ test('editing and Admin forms use the full profile width and stack on phones wit
   }
 })
 
-test('recipe metadata pairs icons with labels and stacks on narrow phones', async ({
+test('recipe metadata stacks on narrow phones and keeps Favorite controls together below it', async ({
   page,
 }) => {
   const narrowPhoneWidth = 320
@@ -104,11 +104,32 @@ test('recipe metadata pairs icons with labels and stacks on narrow phones', asyn
     await expect(label.locator('svg')).toBeVisible()
   }
 
-  await resize(page, desktopWidth)
-  expect((await bounds(labels.last())).y).toBe((await bounds(labels.first())).y)
-  await resize(page, narrowPhoneWidth)
-  expect((await bounds(labels.last())).y).toBeGreaterThan(
-    (await bounds(labels.first())).y,
-  )
-  await expectPageFits(page)
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  const favorites = page.getByRole('link', { name: 'View Favorites' })
+  const ingredients = page.getByRole('heading', {
+    name: 'Ingredients',
+    exact: true,
+  })
+  for (const width of [desktopWidth, narrowPhoneWidth]) {
+    await resize(page, width)
+    const first = await bounds(labels.first())
+    const last = await bounds(labels.last())
+    if (width === desktopWidth) expect(last.y).toBe(first.y)
+    else expect(last.y).toBeGreaterThan(first.y)
+
+    const header = await bounds(page.locator('article header'))
+    const details = await bounds(metadata)
+    const button = await bounds(save)
+    const link = await bounds(favorites)
+    expect(button.y).toBeGreaterThan(details.y + details.height)
+    const leftSpace = button.x - header.x
+    const rightSpace = header.x + header.width - (link.x + link.width)
+    expect(leftSpace).toBeCloseTo(rightSpace, 1)
+    expect(button.y + button.height).toBeLessThan((await bounds(ingredients)).y)
+    expect(link.y).toBe(button.y)
+    expect(link.x).toBeGreaterThan(button.x + button.width)
+    await expectTapTarget(save)
+    await expectTapTarget(favorites)
+    await expectPageFits(page)
+  }
 })

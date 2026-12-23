@@ -3,9 +3,12 @@
   import Heart from '@lucide/svelte/icons/heart'
   import Timer from '@lucide/svelte/icons/timer'
   import Utensils from '@lucide/svelte/icons/utensils'
+  import { enhance } from '$app/forms'
+  import { refreshAll } from '$app/navigation'
   import {
     recipeEngagementAnchor,
     recipeEngagementIntents,
+    recipeFavoriteAnchor,
   } from '#lib/recipes/engagement.ts'
   import { browseRecipesHref, favoritesPath } from '#lib/recipes/links.ts'
   import {
@@ -39,6 +42,19 @@
       }))
       .filter(({ name, ingredients }) => name && ingredients.length),
   )
+
+  // Keep the reader's place when saving, but follow redirects if the slug changed.
+  function toggleFavorite(element: HTMLFormElement) {
+    return enhance(element, () => ({ action, result, update }) => {
+      if (
+        result.type === 'redirect' &&
+        result.location === `${action.pathname}#${recipeFavoriteAnchor}`
+      ) {
+        return refreshAll()
+      }
+      return update()
+    }).destroy
+  }
 
   function ingredientText({
     name,
@@ -113,6 +129,28 @@
           {/if}
         </dl>
       {/if}
+      {#if choices}
+        <form class="favorite-actions" method="POST" {@attach toggleFavorite}>
+          <button
+            id={recipeFavoriteAnchor}
+            class="with-icon"
+            name="intent"
+            value={choices.favorite
+              ? recipeEngagementIntents.unfavorite
+              : recipeEngagementIntents.favorite}
+            title={choices.favorite
+              ? 'Remove from Favorites'
+              : 'Save to Favorites'}
+            aria-pressed={choices.favorite}
+          >
+            <Heart fill={choices.favorite ? 'currentColor' : 'none'} />
+            {choices.favorite ? 'Saved' : 'Save'}
+          </button>
+          <a href={favoritesPath} data-sveltekit-preload-data="false">
+            View Favorites
+          </a>
+        </form>
+      {/if}
     </div>
 
     {#if hasGallery}
@@ -165,21 +203,6 @@
               </button>
             {/if}
           </div>
-        </form>
-        <form class="action-row favorite-actions" method="POST">
-          <button
-            class="with-icon"
-            name="intent"
-            value={choices.favorite
-              ? recipeEngagementIntents.unfavorite
-              : recipeEngagementIntents.favorite}
-          >
-            <Heart fill={choices.favorite ? 'currentColor' : 'none'} />
-            {choices.favorite ? 'Remove from Favorites' : 'Add to Favorites'}
-          </button>
-          <a href={favoritesPath} data-sveltekit-preload-data="false">
-            View Favorites
-          </a>
         </form>
       </section>
 
@@ -318,8 +341,37 @@
     margin-block-end: var(--space-medium);
   }
 
-  .favorite-actions {
+  form.favorite-actions {
+    --favorite-text-size: 0.9375rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-medium);
     margin-block-start: var(--space-medium);
+    font-size: var(--favorite-text-size);
+  }
+
+  .favorite-actions button {
+    --favorite-button-width: 5em;
+    inline-size: fit-content;
+    min-inline-size: var(--favorite-button-width);
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+  }
+
+  .favorite-actions button:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+
+  .favorite-actions a::before {
+    content: '';
+    block-size: var(--icon-size);
+    margin-inline-end: var(--space-medium);
+    border-inline-start: var(--border-width) solid var(--color-divider);
   }
 
   h2 {

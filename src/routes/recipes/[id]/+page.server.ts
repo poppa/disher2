@@ -3,6 +3,7 @@ import { recipeStates } from '#lib/recipes/draft.ts'
 import {
   recipeEngagementAnchor,
   recipeEngagementIntents,
+  recipeFavoriteAnchor,
 } from '#lib/recipes/engagement.ts'
 import { publicRecipeHref, recipeEditorHref } from '#lib/recipes/links.ts'
 import {
@@ -109,9 +110,8 @@ export const actions: Actions = {
       change,
     )
     if (!updated) error(404, 'Recipe not found.')
-    redirect(
-      303,
-      `${publicRecipeHref(updated.slug ?? updated.id)}#${recipeEngagementAnchor}`,
-    )
+    const anchor =
+      'favorite' in change ? recipeFavoriteAnchor : recipeEngagementAnchor
+    redirect(303, `${publicRecipeHref(updated.slug ?? updated.id)}#${anchor}`)
   },
 }
