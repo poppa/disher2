@@ -1,15 +1,57 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Route } from '@playwright/test'
 import { addCategory } from './support/categories.ts'
 import { addRecipeTag, saveRecipeDraft } from './support/recipes.ts'
 import { signIn } from './support/sign-in.ts'
 import {
+  bounds,
   chooseTheme,
   expectPageFits,
   expectTapTarget,
   phoneWidth,
   resize,
 } from './support/layout.ts'
+
+test('assigned tags stay in place while typing a new tag', async ({ page }) => {
+  await page.goto('/recipes/drafts/new')
+  await addRecipeTag(page, 'Dessert')
+  const field = page.getByLabel('Tag name')
+  const assigned = page.getByRole('list', { name: 'Assigned tags' })
+  const offset = async () =>
+    (await bounds(assigned)).y - (await bounds(field)).y
+  const position = await offset()
+  await field.fill('Pea')
+  await expect(page.getByRole('button', { name: 'Add “Pea”' })).toBeEnabled()
+  expect(await offset()).toBe(position)
+
+  const pending = Promise.withResolvers<Route>()
+  await page.route(
+    '**/recipe-tags/suggestions?*',
+    (route) => pending.resolve(route),
+    { times: 1 },
+  )
+  await field.press('r')
+  const lookup = await pending.promise
+  const add = page.getByRole('button', { name: 'Add “Pear”' })
+  await expect(add).toBeVisible()
+  await expect(add).toBeDisabled()
+  expect(await offset()).toBe(position)
+
+  await lookup.fulfill({ json: [{ key: 'pears', name: 'Pears' }] })
+  await expect(page.getByRole('button', { name: 'Use Pears' })).toBeVisible()
+  await expect(add).toBeEnabled()
+  expect(await offset()).toBe(position)
+
+  await resize(page, phoneWidth)
+  const phonePosition = await offset()
+  const longName = 'A rather long tag to check button wrapping on phones'
+  await field.fill(longName)
+  await expect(
+    page.getByRole('button', { name: `Add “${longName}”` }),
+  ).toBeEnabled()
+  expect(await offset()).toBe(phonePosition)
+  await expectPageFits(page)
+})
 
 test('recipe tags reuse published spelling, keep draft names private, and combine with browse filters', async ({
   page,

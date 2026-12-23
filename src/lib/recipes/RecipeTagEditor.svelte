@@ -62,54 +62,6 @@
   }
 </script>
 
-<div class="field">
-  <label for="recipe-tag">Tag name</label>
-  <input
-    id="recipe-tag"
-    bind:this={inputField}
-    bind:value={input}
-    maxlength={maxRecipeTagLength}
-    autocomplete="off"
-    onkeydown={(event) => {
-      if (event.key === 'Enter' && !event.isComposing) event.preventDefault()
-    }}
-  />
-</div>
-
-{#if key && alreadyAdded}
-  <p role="status" class="with-icon"><Info />This tag is already added.</p>
-{:else if key && matches?.key === key}
-  {#if suggestions.length}
-    <ul class="tag-actions" aria-label="Suggested tags">
-      {#each suggestions as suggestion (suggestion.key)}
-        <li>
-          <button
-            type="button"
-            class="secondary"
-            disabled={tags.some(({ key }) => key === suggestion.key)}
-            onclick={() => add(suggestion)}
-          >
-            Use {suggestion.name}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {:else if matches.unavailable}
-    <p role="status" class="with-icon error">
-      <CircleAlert />Tag suggestions are unavailable.
-    </p>
-  {/if}
-  {#if !hasExactMatch}
-    <button
-      type="button"
-      class="with-icon add-item"
-      onclick={() => add({ key, name })}
-    >
-      <Plus />Add “{name}”
-    </button>
-  {/if}
-{/if}
-
 {#if tags.length}
   <ul class="tag-actions" aria-label="Assigned tags">
     {#each tags as tag, index (tag.key)}
@@ -129,7 +81,63 @@
   </ul>
 {/if}
 
+<div class="field">
+  <label for="recipe-tag">Tag name</label>
+  <input
+    id="recipe-tag"
+    bind:this={inputField}
+    bind:value={input}
+    maxlength={maxRecipeTagLength}
+    autocomplete="off"
+    onkeydown={(event) => {
+      if (event.key === 'Enter' && !event.isComposing) event.preventDefault()
+    }}
+  />
+</div>
+
+{#if key && alreadyAdded}
+  <p role="status" class="with-icon"><Info />This tag is already added.</p>
+{:else if key}
+  {#if !hasExactMatch}
+    <button
+      type="button"
+      class="with-icon add-item"
+      disabled={matches?.key !== key}
+      onclick={() => add({ key, name })}
+    >
+      <Plus />Add “{name}”
+    </button>
+  {/if}
+  {#if suggestions.length}
+    <ul class="tag-actions" aria-label="Suggested tags">
+      {#each suggestions as suggestion (suggestion.key)}
+        <li>
+          <button
+            type="button"
+            class="secondary"
+            disabled={tags.some(({ key }) => key === suggestion.key)}
+            onclick={() => add(suggestion)}
+          >
+            Use {suggestion.name}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {:else if matches?.key === key && matches.unavailable}
+    <p role="status" class="with-icon error">
+      <CircleAlert />Tag suggestions are unavailable.
+    </p>
+  {/if}
+{/if}
+
 <style>
+  /* Only dim Add if the lookup lasts long enough to notice. */
+  .add-item:disabled {
+    --lookup-delay: 150ms;
+    transition: opacity var(--lookup-delay) step-end;
+    cursor: progress;
+  }
+
   .tag-actions {
     display: flex;
     flex-wrap: wrap;
