@@ -242,15 +242,31 @@
 
   .instructions,
   .reader-actions {
-    padding-block-start: var(--reading-gap);
     border-block-start: var(--border-width) solid var(--color-divider);
   }
 
   .instructions {
     --reading-size: 1.125rem;
     --reading-leading: 1.65;
+    padding-block-start: var(--reading-gap);
     font-size: var(--reading-size);
     line-height: var(--reading-leading);
+  }
+
+  .reader-actions {
+    --actions-bleed: calc(-1 * var(--card-padding));
+    --actions-tint: 7%;
+    --actions-background: color-mix(
+      in srgb,
+      var(--color-primary) var(--actions-tint),
+      var(--color-surface)
+    );
+    margin-inline: var(--actions-bleed);
+    margin-block-end: var(--actions-bleed);
+    padding: var(--card-padding);
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+    background: var(--actions-background);
   }
 
   @media (min-width: 64rem) {
