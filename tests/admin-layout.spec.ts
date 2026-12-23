@@ -79,3 +79,36 @@ test('editing and Admin forms use the full profile width and stack on phones wit
     await expectPageFits(page)
   }
 })
+
+test('recipe metadata pairs icons with labels and stacks on narrow phones', async ({
+  page,
+}) => {
+  const narrowPhoneWidth = 320
+  const category = 'Spiced fruit'
+  await addCategory(page, category)
+  await saveRecipeDraft(page, 'Cardamom pears', category)
+  await page.getByLabel('Yield').fill('4 servings')
+  await page.getByLabel('Prep time (minutes)').fill('10')
+  await page.getByLabel('Cook time (minutes)').fill('25')
+  await page.getByRole('button', { name: 'Publish recipe' }).click()
+
+  const metadata = page.locator('article dl')
+  const labels = metadata.getByRole('term')
+  await expect(labels).toHaveText(['Yield', 'Prep time', 'Cook time'])
+  await expect(metadata.getByRole('definition')).toHaveText([
+    '4 servings',
+    '10 min',
+    '25 min',
+  ])
+  for (const label of await labels.all()) {
+    await expect(label.locator('svg')).toBeVisible()
+  }
+
+  await resize(page, desktopWidth)
+  expect((await bounds(labels.last())).y).toBe((await bounds(labels.first())).y)
+  await resize(page, narrowPhoneWidth)
+  expect((await bounds(labels.last())).y).toBeGreaterThan(
+    (await bounds(labels.first())).y,
+  )
+  await expectPageFits(page)
+})

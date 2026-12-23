@@ -199,6 +199,7 @@ Center the page within a maximum width of `75rem`. Use the same card grid for **
 - **Recipe cards** show a 4:3 crop of the cover above the linked title and category. When a recipe has no photo, use a subtle two-tone Disher symbol on a plain background in the same space.
 - **Browse recipes** keeps title search and active filters visible above the cards. The category tree expands and collapses there.
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
+- **Recipe metadata** groups the available yield, prep time and cook time on a tinted background. Each accent-colored label starts with an icon. Below `24rem`, each detail gets its own row.
 - **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones. Keep Favorites, draft and management lists compact.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.

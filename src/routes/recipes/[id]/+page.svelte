@@ -1,5 +1,8 @@
 <script lang="ts">
+  import CookingPot from '@lucide/svelte/icons/cooking-pot'
   import Heart from '@lucide/svelte/icons/heart'
+  import Timer from '@lucide/svelte/icons/timer'
+  import Utensils from '@lucide/svelte/icons/utensils'
   import {
     recipeEngagementAnchor,
     recipeEngagementIntents,
@@ -92,19 +95,19 @@
         <dl>
           {#if recipe.yield}
             <div>
-              <dt>Yield</dt>
+              <dt><Utensils /> Yield</dt>
               <dd>{recipe.yield}</dd>
             </div>
           {/if}
           {#if recipe.prepMinutes !== null}
             <div>
-              <dt>Prep time</dt>
+              <dt><Timer /> Prep time</dt>
               <dd>{recipe.prepMinutes} min</dd>
             </div>
           {/if}
           {#if recipe.cookMinutes !== null}
             <div>
-              <dt>Cook time</dt>
+              <dt><CookingPot /> Cook time</dt>
               <dd>{recipe.cookMinutes} min</dd>
             </div>
           {/if}
@@ -328,18 +331,87 @@
   }
 
   dl {
+    --metadata-tint: 9%;
+    --metadata-divider-tint: 22%;
+    --metadata-background: color-mix(
+      in srgb,
+      var(--color-accent) var(--metadata-tint),
+      var(--color-surface)
+    );
+    --metadata-divider: color-mix(
+      in srgb,
+      var(--color-accent) var(--metadata-divider-tint),
+      transparent
+    );
+    --metadata-column-width: 12rem;
+    --metadata-gap: 0.25rem;
     margin-block: var(--space-medium) 0;
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-medium);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding-block: var(--space-medium);
+    border-radius: var(--radius-control);
+    background: var(--metadata-background);
+    text-align: center;
     overflow-wrap: anywhere;
   }
 
+  dl > div {
+    inline-size: var(--metadata-column-width);
+    padding-inline: var(--space-small);
+  }
+
+  dl > div + div {
+    border-inline-start: var(--border-width) solid var(--metadata-divider);
+  }
+
   dt {
+    --label-size: 0.875rem;
+    --icon-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-small);
+    font-size: var(--label-size);
     font-weight: var(--weight-emphasis);
+    color: var(--color-accent);
   }
 
   dd {
-    margin: 0;
+    --value-size: 1.125rem;
+    margin: var(--metadata-gap) 0 0;
+    font-size: var(--value-size);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (width < 24rem) {
+    dl {
+      display: block;
+      inline-size: auto;
+      padding: var(--metadata-gap) var(--space-medium);
+    }
+
+    dl > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-medium);
+      inline-size: auto;
+      padding: var(--space-small) 0;
+    }
+
+    dl > div + div {
+      border-inline-start: none;
+      border-block-start: var(--border-width) solid var(--metadata-divider);
+    }
+
+    dt {
+      flex-shrink: 0;
+    }
+
+    dd {
+      margin: 0;
+      text-align: end;
+    }
   }
 </style>
