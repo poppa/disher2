@@ -201,9 +201,47 @@ Center the page within a maximum width of `75rem`. Use the same card grid for **
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
 - **Recipe metadata** groups the available yield, prep time and cook time on a tinted background. Each accent-colored label starts with an icon. Below `24rem`, each detail gets its own row.
 - **Ratings and promotion controls** sit on a lightly tinted background that reaches both sides and the bottom of the recipe panel. The controls align with the recipe content.
-- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones. Keep draft and management lists compact.
+- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones, with the [planned recipe editor layout](#planned-recipe-editor-and-image-management) keeping related controls together where they fit. Keep draft and management lists compact.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.
+
+### Planned recipe editor and image management
+
+This design applies to **New draft**, **Edit draft**, **Edit recipe** and **Manage images**. Permissions, validation rules and save destinations stay the same. Image removal currently takes effect immediately. The planned design adds a confirmation step.
+
+#### Sections and fields
+
+Keep the recipe on one scrolling page with clear headings for **Recipe details**, **Recipe tags**, **Ingredients** and **Preparation steps**. Give each section and the separate image upload form the same 9% herb-green or mint tint as the recipe metadata. Separate repeated items with space and thin dividers. Give inputs, selects and text areas strong borders, white backgrounds in light mode and deep plum backgrounds in dark mode. Keep labels visible above fields.
+
+- Group **Yield**, **Prep time** and **Cook time** on one row where space allows.
+- On wide screens, place **Name**, **Quantity type**, **Amount** and **Unit** on one row, with **Ingredient group** and **Annotation** below. Show Unit only for measured quantities and the group selector only when groups exist.
+- On phones, give Name and Annotation the full width. Keep Amount and Unit together when they fit. Stack other fields as needed.
+
+#### Adding, moving and removing items
+
+Changes to ingredients, groups, steps and tags take effect when the author saves or publishes the recipe.
+
+- Use compact, lightly tinted buttons with a plus icon and text for **Add ingredient**, **Add to group**, **Add group** and **Add step**. Let the buttons fit their labels.
+- Place neutral up and down arrows and a separate red trash icon beside each ingredient, group and step heading. Use Lucide icons, descriptive titles and accessible names. Keep 44 × 44 CSS pixel tap targets on phones too.
+- Hide both arrows for a single item in a list. For longer lists, show both and disable unavailable directions. Apply this to ingredients within each group or the ungrouped list, groups, steps and images.
+- Focus the first field of a new ingredient, group or step. Keep focus with the item after moving it. After removal, focus the nearest remaining item or the corresponding Add button. Removing a group still [preserves its ingredients](#ingredient-groups).
+- Show assigned tags as chips that wrap onto additional lines. Give each chip an × and an accessible name such as **Remove Weeknight dinner**. Tapping anywhere on a chip removes the tag. Distinguish suggestions from the action to create a new tag.
+
+#### Saving and feedback
+
+Keep a compact action bar at the bottom of the viewport while the recipe editor is in view. Use a solid brand-colored **Save draft** or **Save changes** button and an outlined **Publish recipe** button when publication is available. Keep **Unpublish recipe** and **Delete draft** separate at the end of the form.
+
+On phones, show **Save** and **Publish** on one row with their full accessible names. Allow wrapping at high zoom. Keep focused fields visible above the bar. If the bar would obscure a field, let it scroll with the form.
+
+Use a strong accent focus ring and distinct hover and disabled states. Pair feedback text with an icon. Show draft save confirmation beside Save and gallery feedback near the affected controls. Place errors beside the relevant field or section when identifiable. Bring form-wide warnings, including a newer saved version, into view at the top.
+
+#### Manage images
+
+Keep [gallery actions](#recipe-images) independent of the recipe Save bar. Make **Add image** the prominent upload action. Place each thumbnail beside its alt text and controls on wide screens and above them on phones. Use compact reorder arrows and labeled **Save alt text** and **Set as cover** buttons.
+
+Show a **Cover image** badge on the active cover. When the first image supplies the cover automatically, add “First image used automatically” and keep **Set as cover** available so the author can retain that cover after reordering.
+
+Keep **Remove image** separate from the arrows. Open one inline confirmation at a time beside the thumbnail, with a permanent-removal warning, **Confirm removal** and **Cancel**. Only **Confirm removal** deletes the image. Cancel or Escape closes the confirmation and returns focus to **Remove image**.
 
 ## Technical stack
 
