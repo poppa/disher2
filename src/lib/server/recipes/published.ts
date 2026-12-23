@@ -23,6 +23,7 @@ import type { Database } from '../db/connect.ts'
 import {
   category,
   recipe,
+  recipeFavorite,
   recipeImage,
   recipeTagAssignment,
 } from '../db/schema.ts'
@@ -65,6 +66,19 @@ function recipePreviews(db: Pick<Database, 'select'>, filter: SQL | undefined) {
 }
 
 export type RecipePreview = Awaited<ReturnType<typeof recipePreviews>>[number]
+
+export function listFavoriteRecipes(
+  db: Pick<Database, 'select'>,
+  userId: string,
+) {
+  const favoriteIds = db
+    .select({ recipeId: recipeFavorite.recipeId })
+    .from(recipeFavorite)
+    .where(eq(recipeFavorite.userId, userId))
+  return recipePreviews(db, inArray(recipe.id, favoriteIds)).orderBy(
+    ...titleOrder,
+  )
+}
 
 async function landingPageHero(
   db: Pick<Database, 'select'>,

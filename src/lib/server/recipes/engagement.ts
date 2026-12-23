@@ -1,4 +1,4 @@
-import { and, asc, count, eq, sql } from 'drizzle-orm'
+import { and, count, eq, sql } from 'drizzle-orm'
 import { recipeStates } from '#lib/recipes/draft.ts'
 import {
   halfPointsPerRatingPoint,
@@ -109,21 +109,4 @@ export async function readPersonalRecipeChoices(
     favorite: Boolean(favorite),
     rating: rating ? rating.halfPoints / halfPointsPerRatingPoint : null,
   }
-}
-
-export function listFavoriteRecipes(
-  db: Pick<Database, 'select'>,
-  userId: string,
-) {
-  return db
-    .select({ id: recipe.id, slug: recipe.slug, title: recipe.title })
-    .from(recipeFavorite)
-    .innerJoin(recipe, eq(recipeFavorite.recipeId, recipe.id))
-    .where(
-      and(
-        eq(recipeFavorite.userId, userId),
-        eq(recipe.state, recipeStates.published),
-      ),
-    )
-    .orderBy(sql`lower(${recipe.title})`, asc(recipe.id))
 }

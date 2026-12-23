@@ -162,7 +162,12 @@ test('favorites and individual ratings are private and follow publication change
     await expect(
       ownerPage.getByRole('heading', { name: 'Favorites', exact: true }),
     ).toBeVisible()
-    await ownerPage.getByRole('link', { name: title, exact: true }).click()
+    const card = ownerPage
+      .getByRole('region', { name: 'Favorites' })
+      .getByRole('listitem')
+    await expect(card.getByText(category, { exact: true })).toBeVisible()
+    await expect(card.getByAltText('', { exact: true })).toBeVisible()
+    await card.getByRole('link', { name: title, exact: true }).click()
     await saveRating(ownerPage, '3.5')
     await expect(
       ownerPage.getByText('3.5 out of 5 · 1 rating', { exact: true }),

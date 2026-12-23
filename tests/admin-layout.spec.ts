@@ -4,6 +4,7 @@ import {
   bounds,
   chooseTheme,
   contentBounds,
+  coverRatio,
   desktopWidth,
   expectPageFits,
   expectTapTarget,
@@ -73,9 +74,18 @@ test('editing and Admin forms use the full profile width and stack on phones wit
   await expect(
     page.getByRole('button', { name: 'Saved', exact: true }),
   ).toBeVisible()
-  for (const path of ['/favorites', '/recipes/drafts', '/recipes']) {
+  await page.goto('/recipes/drafts')
+  const recipeLink = page.getByRole('link', { name: title })
+  await expect(recipeLink).toBeVisible()
+  await expectPageFits(page)
+
+  for (const path of ['/favorites', '/recipes']) {
     await page.goto(path)
-    await expect(page.getByRole('link', { name: title })).toBeVisible()
+    const card = page.getByRole('listitem').filter({ has: recipeLink })
+    await expect(recipeLink).toBeVisible()
+    await expect(card.getByText(category, { exact: true })).toBeVisible()
+    const photo = await bounds(card.getByRole('img', { name: 'Fresh berries' }))
+    expect(photo.width / photo.height).toBeCloseTo(coverRatio)
     await expectPageFits(page)
   }
 })

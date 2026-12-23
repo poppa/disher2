@@ -108,7 +108,7 @@ Each ingredient entry can have an optional plain-text annotation, such as “at 
 
 ### Favorites and ratings
 
-- Signed-in accounts can favorite and unfavorite published recipes, including their own. Each account has a private **Favorites** list. Favoriting and rating are separate actions.
+- Signed-in accounts can favorite and unfavorite published recipes, including their own. Each account’s private **Favorites** page shows saved recipes alphabetically by title. Favoriting and rating are separate actions.
 - A compact **Save** button and **View Favorites** link share a centered row below the recipe metadata, separated by a vertical divider. When the recipe is saved, the outlined heart fills and the label changes to **Saved**. Press it again to remove the recipe from Favorites. The controls stay in the recipe header even when there’s no metadata.
 - A signed-in account can give a published recipe one current rating from 1 to 5 in half-point increments, including its own recipes. The person can change or remove their rating and see their own score.
 - Individual ratings are private to the accounts that submitted them. Everyone can see the rating summary for a published recipe.
@@ -188,7 +188,7 @@ The theme button stays circular and icon-only. Each click, tap, Enter or Space p
 
 ### Responsive layout
 
-Center the page within a maximum width of `75rem`. Use the same card grid for **More featured recipes**, **Latest recipes** and **Browse recipes**, keeping the existing order within each section.
+Center the page within a maximum width of `75rem`. Use the same card grid for **More featured recipes**, **Latest recipes**, **Browse recipes** and **Favorites**, keeping the existing order within each section.
 
 | Viewport width | Cards per row | Recipe instructions |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Center the page within a maximum width of `75rem`. Use the same card grid for **
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
 - **Recipe metadata** groups the available yield, prep time and cook time on a tinted background. Each accent-colored label starts with an icon. Below `24rem`, each detail gets its own row.
 - **Ratings and promotion controls** sit on a lightly tinted background that reaches both sides and the bottom of the recipe panel. The controls align with the recipe content.
-- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones. Keep Favorites, draft and management lists compact.
+- **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones. Keep draft and management lists compact.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.
 

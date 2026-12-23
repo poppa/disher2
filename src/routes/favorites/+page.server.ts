@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit'
 import { profilePath } from '#lib/navigation.ts'
 import { db } from '#lib/server/db/index.ts'
-import { listFavoriteRecipes } from '#lib/server/recipes/engagement.ts'
+import { listFavoriteRecipes } from '#lib/server/recipes/published.ts'
 import type { PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
