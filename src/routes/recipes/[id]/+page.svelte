@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Check from '@lucide/svelte/icons/check'
+  import Pin from '@lucide/svelte/icons/pin'
+  import PinOff from '@lucide/svelte/icons/pin-off'
   import CookingPot from '@lucide/svelte/icons/cooking-pot'
   import Heart from '@lucide/svelte/icons/heart'
   import Timer from '@lucide/svelte/icons/timer'
@@ -28,8 +31,6 @@
   const recipe = $derived(data.recipe)
   const hasGallery = $derived(recipe.images.length > 0)
   const choices = $derived(data.personalChoices)
-  // Only reset a pending star selection when the saved score changes.
-  const savedRating = $derived(choices?.rating ?? null)
   const featured = $derived(data.promotion?.priority != null)
   const ungrouped = $derived(
     recipe.ingredients.filter(({ groupPosition }) => groupPosition === null),
@@ -190,28 +191,11 @@
 
   {#if choices}
     <div class="reader-actions">
-      <section id={recipeEngagementAnchor} aria-labelledby="ratings-heading">
-        <h2 id="ratings-heading">Ratings</h2>
+      <section id={recipeEngagementAnchor} aria-label="Ratings">
+        {#key data.recipeId}
+          <RatingPicker saved={choices.rating} />
+        {/key}
         {#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
-        <form method="POST" {@attach enhanceReaderAction}>
-          {#key data.recipeId}
-            <RatingPicker saved={savedRating} />
-          {/key}
-          <div class="action-row">
-            <button name="intent" value={recipeEngagementIntents.saveRating}>
-              Save rating
-            </button>
-            {#if choices.rating !== null}
-              <button
-                name="intent"
-                value={recipeEngagementIntents.removeRating}
-                formnovalidate
-              >
-                Remove rating
-              </button>
-            {/if}
-          </div>
-        </form>
       </section>
 
       {#if data.promotion}
@@ -221,16 +205,11 @@
               ? 'Featured on the landing page'
               : 'Feature on the landing page'}
           </h2>
-          {#if form?.promotionError}<p class="error" role="alert">
-              {form.promotionError}
-            </p>{/if}
-          {#if prioritySavedFor === data.recipeId && featured}<p role="status">
-              Priority updated.
-            </p>{/if}
-          <form method="POST" {@attach enhanceReaderAction}>
-            <label for="promotion-priority">Promotion priority</label>
+          <form class="promotion" method="POST" {@attach enhanceReaderAction}>
+            <label for="promotion-priority">Priority</label>
             <input
               id="promotion-priority"
+              aria-label="Promotion priority"
               oninput={() => (prioritySavedFor = undefined)}
               name="priority"
               type="number"
@@ -239,21 +218,33 @@
               max={maximumPromotionPriority}
               value={data.promotion.priority ?? defaultPromotionPriority}
             />
-            <div class="action-row">
-              <button name="intent" value={promotionIntents.save}>
-                {featured ? 'Update priority' : 'Promote recipe'}
+            <button
+              class="with-icon"
+              name="intent"
+              value={promotionIntents.save}
+              aria-label={featured ? 'Update priority' : 'Promote recipe'}
+            >
+              {#if featured}<Check /> Update{:else}<Pin /> Promote{/if}
+            </button>
+            {#if featured}
+              <button
+                class="remove"
+                name="intent"
+                value={promotionIntents.remove}
+                title="Remove promotion"
+                aria-label="Remove promotion"
+                formnovalidate
+              >
+                <PinOff /> <span>Remove</span>
               </button>
-              {#if featured}
-                <button
-                  name="intent"
-                  value={promotionIntents.remove}
-                  formnovalidate
-                >
-                  Remove promotion
-                </button>
+              {#if prioritySavedFor === data.recipeId}
+                <span role="status">Priority updated.</span>
               {/if}
-            </div>
+            {/if}
           </form>
+          {#if form?.promotionError}<p class="error" role="alert">
+              {form.promotionError}
+            </p>{/if}
         </section>
       {/if}
     </div>
@@ -268,8 +259,7 @@
 
   article,
   .with-cover,
-  .instructions,
-  .reader-actions {
+  .instructions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--reading-gap);
@@ -289,6 +279,9 @@
   }
 
   .reader-actions {
+    --action-size: 0.9375rem;
+    --action-icon: 1.125rem;
+    --action-column: 22rem;
     --actions-bleed: calc(-1 * var(--card-padding));
     --actions-tint: 7%;
     --actions-background: color-mix(
@@ -296,22 +289,26 @@
       var(--color-primary) var(--actions-tint),
       var(--color-surface)
     );
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-large) var(--reading-gap);
     margin-inline: var(--actions-bleed);
     margin-block-end: var(--actions-bleed);
-    padding: var(--card-padding);
+    padding: var(--space-large) var(--card-padding);
     border-end-start-radius: inherit;
     border-end-end-radius: inherit;
     background: var(--actions-background);
   }
 
   @media (min-width: 64rem) {
-    .instructions {
+    .instructions,
+    .reader-actions {
       --ingredient-column: minmax(0, 2fr);
       --steps-column: minmax(0, 3fr);
+      display: grid;
       grid-template-columns: var(--ingredient-column) var(--steps-column);
     }
 
-    .reader-actions,
     .with-cover {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -349,8 +346,71 @@
     margin: 0;
   }
 
-  .reader-actions h2 {
-    margin-block-end: var(--space-medium);
+  .reader-actions section {
+    flex: 1 1 var(--action-column);
+  }
+
+  form.promotion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-small);
+    font-size: var(--action-size);
+    margin-block-start: var(--space-small);
+  }
+
+  .promotion [role='status'] {
+    color: var(--color-accent);
+  }
+
+  .promotion input {
+    --priority-width: 4.75rem;
+    padding: var(--space-small);
+    inline-size: var(--priority-width);
+    font-size: var(--font-size-body);
+  }
+
+  .promotion .with-icon {
+    --icon-size: var(--action-icon);
+    inline-size: fit-content;
+    padding: var(--space-small);
+    color: var(--color-primary-hover);
+    background: var(--color-surface);
+  }
+
+  .promotion .with-icon:hover {
+    color: var(--color-on-primary);
+    background: var(--color-primary-hover);
+  }
+
+  .reader-actions :global(button.remove:not([hidden])) {
+    --icon-size: var(--action-icon);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-small);
+    inline-size: fit-content;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: var(--action-size);
+  }
+
+  .reader-actions :global(button.remove:hover) {
+    color: var(--color-error);
+    text-decoration: underline;
+  }
+
+  @media (width < 24rem) {
+    .reader-actions {
+      --font-size-recipe-section: 1.125rem;
+    }
+
+    .promotion .with-icon :global(svg),
+    .reader-actions :global(button.remove span) {
+      display: none;
+    }
   }
 
   form.favorite-actions {

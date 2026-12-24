@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Route } from '@playwright/test'
 import { documentStart } from './support/navigation.ts'
 import { addCategory } from './support/categories.ts'
 import {
@@ -15,7 +15,7 @@ import { signIn } from './support/sign-in.ts'
 test.describe('Your rating', () => {
   test.use({ hasTouch: true })
 
-  test('hover previews the score and touch and keyboard choices only take effect on save', async ({
+  test('hover previews a rating and taps, clicks and arrow keys save it immediately', async ({
     page,
   }) => {
     const category = 'Star choices'
@@ -23,6 +23,9 @@ test.describe('Your rating', () => {
     await publishRecipe(page, 'Pear clafoutis', category)
     await resize(page, phoneWidth)
     const picker = page.getByRole('group', { name: 'Your rating' })
+    await expect(page.getByRole('button', { name: 'Save rating' })).toHaveCount(
+      0,
+    )
     const first = ratingOption(page, '1')
     await expectTapTarget(first)
     await first.scrollIntoViewIfNeeded()
@@ -36,10 +39,13 @@ test.describe('Your rating', () => {
     await expect(first).toBeChecked()
     await page.keyboard.press('ArrowRight')
     await expect(ratingOption(page, '1.5')).toBeChecked()
+    await expect(page.getByText('1.5 out of 5 · 1 rating')).toBeVisible()
+    await expect(ratingOption(page, '1.5')).toBeFocused()
     await page.touchscreen.tap(star.x + (3 * star.width) / 4, center)
     await expect(first).toBeChecked()
     await page.touchscreen.tap(fourthStar + star.width / 4, center)
     await expect(ratingOption(page, '3.5')).toBeChecked()
+    await expect(page.getByText('3.5 out of 5 · 1 rating')).toBeVisible()
     // The half fill must share the fourth star's outline and tap area.
     const fourth = picker.locator('.star').nth(fourthStarIndex)
     const outline = await bounds(fourth.locator('svg[fill="none"]'))
@@ -50,45 +56,88 @@ test.describe('Your rating', () => {
     expect(outline.width).toBe(star.width)
     await page.touchscreen.tap(fourthStar + (3 * star.width) / 4, center)
     await expect(ratingOption(page, '4')).toBeChecked()
-    await ratingOption(page, '2.5').hover()
+    const summary = page.getByText('4.0 out of 5 · 1 rating')
+    await expect(summary).toBeVisible()
+    const half = ratingOption(page, '2.5')
+    await half.hover()
     await expect(picker.getByText('Preview 2.5 / 5')).toBeVisible()
-    await expect(picker.getByText('4 / 5', { exact: true })).toBeVisible()
     await expect(ratingOption(page, '4')).toBeChecked()
-    const save = page.getByRole('button', { name: 'Save rating' })
-    await save.hover()
-    await expect(picker.getByText(/Preview/)).toHaveCount(0)
-    await expect(picker.getByText('Unsaved')).toBeVisible()
+    await expect(summary).toBeVisible()
+    await picker.getByText('Your rating').hover()
     await expect(picker.getByText('4 / 5', { exact: true })).toBeVisible()
     await ratingOption(page, '4').press('ArrowRight')
     await expect(ratingOption(page, '4.5')).toBeChecked()
+    await expect(page.getByText('4.5 out of 5 · 1 rating')).toBeVisible()
     await page.keyboard.press('ArrowLeft')
-    await expect(ratingOption(page, '4')).toBeChecked()
-    await expect(page.getByText('No ratings yet')).toBeVisible()
+    await expect(summary).toBeVisible()
     await expectPageFits(page)
-    await save.click()
-    await expect(page.getByText('4.0 out of 5 · 1 rating')).toBeVisible()
-    await first.click()
-    const half = ratingOption(page, '2.5')
     await half.dispatchEvent('pointermove', { pointerType: 'pen', buttons: 0 })
     await expect(picker.getByText('Preview 2.5 / 5')).toBeVisible()
-    await expect(picker.getByText('1 / 5', { exact: true })).toBeVisible()
-    await expect(picker.getByText('Saved 4 / 5')).toBeVisible()
     await half.dispatchEvent('pointerleave', { pointerType: 'pen' })
     await expect(picker.getByText(/Preview/)).toHaveCount(0)
-    await expect(first).toBeChecked()
+    await expect(summary).toBeVisible()
     await page.reload()
     await expect(ratingOption(page, '4')).toBeChecked()
     const ratingStart = await documentStart(page)
     await ratingOption(page, '5').click()
     await page.keyboard.press('ArrowRight')
     await expect(ratingOption(page, '5')).toBeChecked()
-    await save.click()
     await expect(page.getByText('5.0 out of 5 · 1 rating')).toBeVisible()
     await page.getByRole('button', { name: 'Remove rating' }).click()
     await expect(page.getByText('No ratings yet')).toBeVisible()
     await expect(picker.getByRole('radio', { checked: true })).toHaveCount(0)
     expect(await documentStart(page)).toBe(ratingStart)
   })
+})
+
+test('rapid rating changes save the last choice and a failed save can be retried', async ({
+  page,
+}) => {
+  const category = 'Quick ratings'
+  await addCategory(page, category)
+  const recipe = await publishRecipe(page, 'Spiced pears', category)
+  const firstSave = Promise.withResolvers<Route>()
+  await page.route(recipe, (route) => firstSave.resolve(route), { times: 1 })
+  await ratingOption(page, '2').click()
+  const request = await firstSave.promise
+  await ratingOption(page, '3').click()
+  await page.keyboard.press('ArrowRight')
+  await expect(ratingOption(page, '3.5')).toBeChecked()
+  await request.continue()
+  await expect(page.getByText('3.5 out of 5 · 1 rating')).toBeVisible()
+  await page.reload()
+  await expect(ratingOption(page, '3.5')).toBeChecked()
+
+  await page.route(recipe, (route) => route.abort(), { times: 1 })
+  await ratingOption(page, '4').click()
+  await expect(page.getByRole('alert')).toContainText(
+    'Couldn’t save your rating',
+  )
+  await expect(ratingOption(page, '3.5')).toBeChecked()
+  await saveRating(page, '4')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('4.0 out of 5 · 1 rating')).toBeVisible()
+})
+
+test('readers without JavaScript can still submit a rating', async ({
+  page,
+  browser,
+}) => {
+  const category = 'Native ratings'
+  await addCategory(page, category)
+  const recipe = await publishRecipe(page, 'Pear and ginger jam', category)
+  const reader = await browser.newPage({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  })
+  try {
+    await reader.goto(recipe)
+    await ratingOption(reader, '3.5').check()
+    await reader.getByRole('button', { name: 'Save rating' }).click()
+    await expect(reader.getByText('3.5 out of 5 · 1 rating')).toBeVisible()
+  } finally {
+    await reader.close()
+  }
 })
 
 test('favorites and individual ratings are private and follow publication changes', async ({
@@ -136,21 +185,20 @@ test('favorites and individual ratings are private and follow publication change
     })
     await expect(addFavorite).toHaveAccessibleDescription('Save to Favorites')
     await expect(addFavorite.locator('svg')).toHaveCSS('fill', 'none')
-    const unsavedRating = ratingOption(ownerPage, '2.5')
-    await unsavedRating.check()
+    await saveRating(ownerPage, '2.5')
     await addFavorite.press('Enter')
     await expect(removeFavorite).toHaveAccessibleDescription(
       'Remove from Favorites',
     )
     await expect(removeFavorite).toBeInViewport()
     await expect(removeFavorite).toBeFocused()
-    await expect(unsavedRating).toBeChecked()
+    await expect(ratingOption(ownerPage, '2.5')).toBeChecked()
     const heartColor = await removeFavorite.evaluate(
       (button) => getComputedStyle(button).color,
     )
     await expect(removeFavorite.locator('svg')).toHaveCSS('fill', heartColor)
-    const unrated = await bounds(
-      ownerPage.getByText('No ratings yet', { exact: true }),
+    const rating = await bounds(
+      ownerPage.getByText('2.5 out of 5 · 1 rating', { exact: true }),
     )
     const heading = await bounds(
       ownerPage.getByRole('heading', { name: title }),
@@ -158,9 +206,9 @@ test('favorites and individual ratings are private and follow publication change
     const ingredients = await bounds(
       ownerPage.getByRole('heading', { name: 'Ingredients', exact: true }),
     )
-    expect(unrated.y).toBeGreaterThan(heading.y)
+    expect(rating.y).toBeGreaterThan(heading.y)
     const favorite = await bounds(removeFavorite)
-    expect(unrated.y).toBeLessThan(favorite.y)
+    expect(rating.y).toBeLessThan(favorite.y)
     expect(favorite.y).toBeLessThan(ingredients.y)
     await ownerPage
       .getByRole('link', { name: 'View Favorites', exact: true })
@@ -272,6 +320,9 @@ test('favorites and individual ratings are private and follow publication change
     await readerPage
       .getByRole('button', { name: 'Remove rating', exact: true })
       .click()
+    await expect(
+      readerPage.getByText('3.5 out of 5 · 1 rating', { exact: true }),
+    ).toBeVisible()
     await expect(readerPage.getByRole('radio', { checked: true })).toHaveCount(
       0,
     )

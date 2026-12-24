@@ -15,7 +15,11 @@ import {
 } from './support/layout.ts'
 import {
   openRecipeGallery,
+  promoteRecipe,
+  publishRecipe,
+  ratingOption,
   returnToRecipeEditor,
+  saveRating,
   saveRecipeDraft,
   uploadRecipeImage,
 } from './support/recipes.ts'
@@ -156,6 +160,46 @@ test('recipe metadata stacks on narrow phones and keeps Favorite controls togeth
     await expectTapTarget(favorites)
     await expectPageFits(page)
   }
+})
+
+test('recipe footer keeps the stars and the promotion controls in compact rows', async ({
+  page,
+}) => {
+  const narrowPhoneWidth = 320
+  const category = 'Recipe footer'
+  await addCategory(page, category)
+  await publishRecipe(page, 'Cinnamon porridge', category)
+  await saveRating(page, '4.5')
+  await promoteRecipe(page)
+  const priority = page.getByLabel('Promotion priority')
+  // Measure the widest value without changing the hero in the shared catalog.
+  await priority.fill('100')
+  const update = page.getByRole('button', { name: 'Update priority' })
+  const remove = page.getByRole('button', { name: 'Remove promotion' })
+  const clear = page.getByRole('button', { name: 'Remove rating' })
+  for (const width of [
+    narrowPhoneWidth,
+    phoneWidth,
+    tabletWidth,
+    desktopWidth,
+  ]) {
+    await resize(page, width)
+    const stars = await bounds(ratingOption(page, '1'))
+    const input = await bounds(priority)
+    expect((await bounds(clear)).y).toBeCloseTo(stars.y)
+    expect((await bounds(update)).y).toBeCloseTo(input.y)
+    expect((await bounds(remove)).y).toBeCloseTo(input.y)
+    if (width === desktopWidth) expect(input.y).toBeCloseTo(stars.y)
+    if (width === narrowPhoneWidth)
+      expect(input.y).toBeGreaterThan(stars.y + stars.height)
+    for (const control of [clear, priority, update, remove])
+      await expectTapTarget(control)
+    await expectPageFits(page)
+  }
+  await remove.click()
+  await expect(
+    page.getByRole('button', { name: 'Promote recipe' }),
+  ).toBeVisible()
 })
 
 test('authors can edit and reorder ingredients, groups and steps without losing keyboard focus', async ({

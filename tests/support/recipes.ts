@@ -92,7 +92,9 @@ export function ratingOption(page: Page, rating: string) {
 
 export async function saveRating(page: Page, rating: string) {
   await ratingOption(page, rating).check()
-  await page.getByRole('button', { name: 'Save rating', exact: true }).click()
+  await expect(
+    page.getByRole('group', { name: 'Your rating' }),
+  ).toHaveAttribute('aria-busy', 'false')
   await expect(
     page.getByRole('button', { name: 'Remove rating', exact: true }),
   ).toBeVisible()

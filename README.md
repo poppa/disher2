@@ -122,11 +122,11 @@ Display five gold stars alongside the one-decimal average and rating count. Roun
 
 #### Your rating
 
-Signed-in readers choose their own score with five interactive stars in the **Ratings** section below the instructions. Start with their saved rating or five outlines if they have none. Show the selected number beside **Your rating**.
+Signed-in readers rate a recipe with five interactive stars below the instructions. Start with their saved rating or five outlines if they have none. Show the score beside **Your rating**.
 
 - Clicking or tapping the left half of the fourth star selects 3.5 and the right half selects 4. Apply this pattern across the row, with the entire first star selecting the minimum score of 1. Arrow keys move in half-point steps between 1 and 5.
-- Hovering previews a score. When the pointer leaves, restore the current selection, including any unsaved change.
-- **Save rating** commits the selection. **Remove rating** clears a saved rating and returns the control to five outlines. Only saving or removing a rating updates the public summary.
+- Clicking, tapping or choosing a score with the keyboard saves it immediately. If the reader changes their choice quickly, the last choice wins. Hovering only previews a score.
+- **Remove rating** clears the saved rating and returns the control to five outlines. The public summary updates after a successful change. Without JavaScript, use **Save rating** to submit a selection.
 
 ## Access
 
@@ -200,7 +200,7 @@ Center the page within a maximum width of `75rem`. Use the same card grid for **
 - **Browse recipes** keeps title search and active filters visible above the cards. The category tree expands and collapses there.
 - **Recipe pages** limit the height of the main photo. See [Viewing the recipe gallery](#viewing-the-recipe-gallery) for cropping, thumbnail layout and selection.
 - **Recipe metadata** groups the available yield, prep time and cook time on a tinted background. Each accent-colored label starts with an icon. Below `24rem`, each detail gets its own row.
-- **Ratings and promotion controls** sit on a lightly tinted background that reaches both sides and the bottom of the recipe panel. The controls align with the recipe content.
+- **Ratings and promotion controls** share a lightly tinted footer that reaches both sides and the bottom of the recipe panel. Keep the priority label, number field and promotion actions in one compact row. Place the two groups side by side when space allows and stack them on smaller screens.
 - **Sign-in, profile, recipe editor and Admin panels** span the full content width from `40rem` and run edge to edge on phones. Stack fields and actions on phones, with the [recipe editor layout](#recipe-editor-and-image-management) keeping related controls together where they fit. Keep draft and management lists compact.
 
 Long content wraps without horizontal page scrolling. Body text needs at least 4.5:1 contrast against its background. Focus rings and essential control edges need at least 3:1 contrast against their surroundings. Standalone tap targets measure at least 44 × 44 CSS pixels, except for the two header navigation links and theme button, which use a 36 × 36 CSS pixel minimum.
