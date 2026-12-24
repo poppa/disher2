@@ -21,6 +21,7 @@
     promotionAnchor,
     promotionIntents,
   } from '#lib/recipes/promotions.ts'
+  import PreparationSteps from '#lib/recipes/PreparationSteps.svelte'
   import RecipeGallery from '#lib/recipes/RecipeGallery.svelte'
   import RatingSummary from '#lib/recipes/RatingSummary.svelte'
   import RatingPicker from '#lib/recipes/RatingPicker.svelte'
@@ -181,11 +182,9 @@
 
     <section aria-labelledby="steps-heading">
       <h2 id="steps-heading">Preparation steps</h2>
-      <ol>
-        {#each recipe.steps as step, position (position)}
-          <li class="recipe-text">{step}</li>
-        {/each}
-      </ol>
+      {#key data.recipeId}
+        <PreparationSteps steps={recipe.steps} />
+      {/key}
     </section>
   </div>
 
@@ -460,8 +459,7 @@
     margin-block: var(--space-medium) 0;
   }
 
-  ul,
-  ol {
+  ul {
     margin-block: var(--space-small) 0;
     padding-inline-start: var(--space-large);
   }

@@ -162,6 +162,42 @@ test('recipe metadata stacks on narrow phones and keeps Favorite controls togeth
   }
 })
 
+test('checking preparation steps keeps the instructions in place during cooking', async ({
+  page,
+}) => {
+  const category = 'Poached fruit'
+  await addCategory(page, category)
+  await saveRecipeDraft(page, 'Vanilla poached pears', category)
+  const simmer =
+    'Simmer the pears with the vanilla until tender, turning them occasionally so they cook evenly.\nLeave to cool in the syrup.'
+  const finish = 'Serve with a spoonful of whipped cream.'
+  for (const [index, text] of [simmer, finish].entries()) {
+    await page.getByRole('button', { name: 'Add step' }).click()
+    await page.getByLabel(`Step ${index + 2} instructions`).fill(text)
+  }
+  await page.getByRole('button', { name: 'Publish recipe' }).click()
+  const steps = page
+    .getByRole('article')
+    .getByRole('region', { name: 'Preparation steps' })
+  const second = steps.getByRole('checkbox', { name: 'Step 2' })
+  const last = steps.getByRole('checkbox', { name: 'Step 3' })
+  const check = steps.getByRole('listitem').nth(1).locator('svg')
+  for (const width of [phoneWidth, tabletWidth, desktopWidth]) {
+    await resize(page, width)
+    await expectTapTarget(second)
+    const before = await bounds(last)
+    await second.check()
+    await expect(check).toBeVisible()
+    expect(await bounds(last)).toEqual(before)
+    await expectPageFits(page)
+    await second.uncheck()
+    await expect(check).toBeHidden()
+  }
+  await second.check()
+  await saveRating(page, '4')
+  await expect(second).toBeChecked()
+})
+
 test('recipe footer keeps the stars and the promotion controls in compact rows', async ({
   page,
 }) => {

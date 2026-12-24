@@ -112,11 +112,25 @@ test('a User can categorize a draft and publish it for a Visitor', async ({
         .getByRole('region', { name: 'Ingredients' })
         .getByRole('listitem'),
     ).toHaveText(['1½ dl Veal stock', 'Salt to taste'])
-    await expect(
-      publicPage
-        .getByRole('region', { name: 'Preparation steps' })
-        .getByRole('listitem'),
-    ).toHaveText(['Heat the stock.', 'Add salt to taste.'])
+    const steps = publicPage.getByRole('region', { name: 'Preparation steps' })
+    await expect(steps.getByRole('listitem')).toHaveText([
+      'Heat the stock.',
+      'Add salt to taste.',
+    ])
+    const first = steps.getByRole('checkbox', { name: 'Step 1' })
+    const second = steps.getByRole('checkbox', { name: 'Step 2' })
+    await expect(first).toHaveAccessibleDescription('Heat the stock.')
+    await steps.getByText('Heat the stock.').click()
+    await expect(first).toBeChecked()
+    await first.press('Tab')
+    await expect(second).toBeFocused()
+    await publicPage.keyboard.press('Space')
+    await expect(second).toBeChecked()
+    await first.click()
+    await expect(first).not.toBeChecked()
+    await expect(second).toBeChecked()
+    await publicPage.reload()
+    await expect(second).not.toBeChecked()
 
     await editor.goto('/recipes/drafts')
     await expect(
