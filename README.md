@@ -248,6 +248,7 @@ Keep **Remove image** separate from the arrows. Open one inline confirmation at 
 | Area | Choice |
 | --- | --- |
 | Application | One full-stack SvelteKit app in TypeScript, using SvelteKit’s Node adapter. |
+| Forms | SvelteKit’s `enhance` handles POST forms through Svelte attachments. The same server actions accept native form submissions. Recipe search uses GET so filtered results have shareable URLs. |
 | Interface icons | [Lucide for Svelte](#icons) with individual icon imports. |
 | Runtime and dependencies | Node.js LTS and npm with a checked-in lockfile. |
 | Formatting and linting | Prettier with the Svelte plugin formats the code. ESLint checks JavaScript, TypeScript, and Svelte. |

@@ -19,6 +19,8 @@ export async function uploadRecipeImage(
   background: string,
   size = { width: 40, height: 30 },
 ) {
+  const images = page.getByRole('region', { name: /^Image \d+$/ })
+  const previousCount = await images.count()
   const buffer = await sharp({ create: { ...size, channels: 3, background } })
     .png()
     .toBuffer()
@@ -27,6 +29,7 @@ export async function uploadRecipeImage(
     .setInputFiles({ name: 'recipe.png', mimeType: 'image/png', buffer })
   await page.getByLabel('Alt text (optional)').fill(description)
   await page.getByRole('button', { name: 'Add image', exact: true }).click()
+  await expect(images).toHaveCount(previousCount + 1)
   await expect(page.getByRole('status')).toHaveText('Image added.')
 }
 

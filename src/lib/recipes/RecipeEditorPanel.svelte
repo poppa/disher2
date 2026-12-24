@@ -29,7 +29,7 @@
     isDraft ? (data.id ? 'Edit draft' : 'New draft') : 'Edit recipe',
   )
 
-  // Gallery actions reload the page. Keep pending edits in this tab only.
+  // Visiting the gallery leaves the editor. Keep pending edits in this tab only.
   const galleryPath = $derived(data.id && recipeGalleryHref(data.id))
   const galleryEditsKey = 'disher:gallery-edits'
   const revision = $derived(form ? form.revision : data.revision)

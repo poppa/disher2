@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Route } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { signIn } from './support/sign-in.ts'
 import { openRecipeGallery, returnToRecipeEditor } from './support/recipes.ts'
 
@@ -13,6 +14,7 @@ test('a recipe owner can save and resume a private draft', async ({
   await expect(draftsLink).toBeVisible()
   await draftsLink.click()
   await page.getByRole('link', { name: 'New draft' }).click()
+  const draftStart = await documentStart(page)
 
   await page
     .getByRole('textbox', { name: 'Recipe title' })
@@ -21,6 +23,7 @@ test('a recipe owner can save and resume a private draft', async ({
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
   const draftUrl = page.url()
 
+  expect(await documentStart(page)).toBe(draftStart)
   await page.getByRole('link', { name: 'Back to drafts' }).click()
   await page.getByRole('link', { name: 'Weekend pasta' }).click()
   await expect(page.getByRole('textbox', { name: 'Recipe title' })).toHaveValue(
@@ -66,6 +69,8 @@ test('a recipe owner can save and resume a private draft', async ({
   await expect(page.getByLabel('Step 1 instructions')).toBeFocused()
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
+  await expect(page.getByLabel('Step 1 instructions')).toBeInViewport()
+  expect(await documentStart(page)).toBe(draftStart)
 
   await page.getByRole('link', { name: 'Back to drafts' }).click()
   await page.getByRole('link', { name: 'Weekend pasta' }).click()
@@ -128,6 +133,30 @@ test('a recipe owner can save and resume a private draft', async ({
   await expect(
     page.getByRole('textbox', { name: 'Step 1 instructions' }),
   ).toHaveValue('Fill the pot.')
+})
+
+test('a second click while saving creates only one draft', async ({
+  page,
+  request,
+}) => {
+  await signIn(page, request, `author-${randomUUID()}@example.test`)
+  await page.goto('/recipes/drafts/new')
+  await page.getByLabel('Recipe title').fill('Lemon marmalade')
+
+  const pending = Promise.withResolvers<Route>()
+  await page.route('**/recipes/drafts/new', (route) => pending.resolve(route), {
+    times: 1,
+  })
+  const save = page.getByRole('button', { name: 'Save draft' })
+  await save.click()
+  const submission = await pending.promise
+  await save.click()
+  await submission.continue()
+  await expect(page.getByRole('status')).toHaveText('Draft saved.')
+  await page.getByRole('link', { name: 'Back to drafts' }).click()
+  await expect(page.getByRole('link', { name: 'Lemon marmalade' })).toHaveCount(
+    1,
+  )
 })
 
 test('a stale draft editor preserves the latest save and offers a reload', async ({

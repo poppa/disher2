@@ -122,11 +122,17 @@ test('Latest preserves publication order across the upgrade, edits and republica
     await expect(more.getByRole('link')).toHaveAttribute('href', barleyPath)
     await renameBarley(unpublishedBarley.title)
     await admin.getByRole('button', { name: 'Remove promotion' }).click()
+    await expect(
+      admin.getByRole('button', { name: 'Promote recipe' }),
+    ).toBeVisible()
     await page.reload()
     await expect(hero.getByRole('heading')).toHaveText(unpublishedBroth.title)
     await expect(more).toHaveCount(0)
     await admin.goto(`/recipes/${unpublishedBroth.id}`)
     await admin.getByRole('button', { name: 'Remove promotion' }).click()
+    await expect(
+      admin.getByRole('button', { name: 'Promote recipe' }),
+    ).toBeVisible()
     await page.reload()
     await expect(hero).toHaveCount(0)
     await expect(latest.getByRole('link')).toHaveText(expectedOrder)

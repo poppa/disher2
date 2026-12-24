@@ -1,7 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { addCategory } from './support/categories.ts'
 import { signIn } from './support/sign-in.ts'
+
+test.describe('native form submission', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('an author can still save a draft without JavaScript', async ({
+    page,
+  }) => {
+    await page.goto('/recipes/drafts/new')
+    const title = page.getByLabel('Recipe title')
+    await title.fill('Rye crispbread')
+    await page.getByRole('button', { name: 'Save draft' }).click()
+    await expect(page.getByRole('status')).toHaveText('Draft saved.')
+    await expect(title).toHaveValue('Rye crispbread')
+  })
+})
 
 test('a User can categorize a draft and publish it for a Visitor', async ({
   page,
@@ -150,10 +166,15 @@ test('publication keeps the draft private when its selected category has been de
       page.getByRole('link', { name: 'Broths', exact: true }),
     ).toHaveCount(0)
 
+    const beforeValidation = await documentStart(editor)
     await editor.getByRole('button', { name: 'Publish recipe' }).click()
     await expect(editor.getByRole('alert')).toHaveText(
       'Choose an existing category from the list.',
     )
+    expect(await documentStart(editor)).toBe(beforeValidation)
+    await expect(
+      editor.getByRole('option', { name: 'Broths', exact: true }),
+    ).toHaveCount(0)
     await expect(
       editor.getByRole('textbox', { name: 'Step 1 instructions' }),
     ).toHaveValue('Simmer the garlic.')

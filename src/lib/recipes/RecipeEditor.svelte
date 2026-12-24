@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhanceForm, followWithoutReset } from '#lib/forms.ts'
   import NotebookText from '@lucide/svelte/icons/notebook-text'
   import Tags from '@lucide/svelte/icons/tags'
   import Carrot from '@lucide/svelte/icons/carrot'
@@ -64,6 +65,14 @@
     viewport.addEventListener('resize', measureViewport)
     return () => viewport.removeEventListener('resize', measureViewport)
   })
+
+  function enhanceEditor(form: HTMLFormElement) {
+    return enhanceForm(form, (destination, data) => {
+      if (isDraft && !data.has('intent')) {
+        return followWithoutReset(destination)
+      }
+    })
+  }
 
   export function readValues() {
     return readRecipeForm(new FormData(editorForm))
@@ -314,6 +323,7 @@
 <form
   oninput={() => (changed = true)}
   bind:this={editorForm}
+  {@attach enhanceEditor}
   style:--action-height={`${scrollWithForm ? 0 : actionHeight}px`}
   method="POST"
   class="recipe-editor"

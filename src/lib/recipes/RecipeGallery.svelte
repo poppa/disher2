@@ -4,7 +4,10 @@
 
   let { recipeId, images }: { recipeId: string; images: RecipeImage[] } =
     $props()
-  let mainPhoto = $derived(selectCoverImage(images))
+  let selectedId = $state<string | null>(null)
+  const mainPhoto = $derived(
+    images.find((image) => image.id === selectedId) ?? selectCoverImage(images),
+  )
   let pendingId = $state<string | null>(null)
   let loadFailed = $state(false)
   const hasThumbnails = $derived(images.length > 1)
@@ -22,7 +25,7 @@
     if (pendingId !== image.id || !event.currentTarget.isConnected) return
     pendingId = null
     loadFailed = event.type === 'error'
-    if (!loadFailed) mainPhoto = image
+    if (!loadFailed) selectedId = image.id
   }
 </script>
 

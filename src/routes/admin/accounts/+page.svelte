@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhanceForm } from '#lib/forms.ts'
   import { assignableRoles, isAssignableRole, roleLabels } from '#lib/roles.ts'
   import type { PageProps } from './$types'
 
@@ -18,7 +19,7 @@
     <p class="error" role="alert">{form.message}</p>
   {/if}
 
-  <form method="POST" action="?/findAccount">
+  <form method="POST" {@attach enhanceForm} action="?/findAccount">
     <label for="account-email">Account email</label>
     <input
       id="account-email"
@@ -40,7 +41,7 @@
       {/if}
 
       {#if form?.canAssign}
-        <form method="POST" action="?/assignRole">
+        <form method="POST" {@attach enhanceForm} action="?/assignRole">
           <input type="hidden" name="accountId" value={account.id} />
           <label for="role">Role</label>
           <select id="role" name="role" required>

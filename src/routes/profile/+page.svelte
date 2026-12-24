@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhanceForm } from '#lib/forms.ts'
   import Heart from '@lucide/svelte/icons/heart'
   import { profilePath } from '#lib/navigation.ts'
   import { favoritesPath } from '#lib/recipes/links.ts'
@@ -34,7 +35,7 @@
         <a href="/admin/accounts">Manage account roles</a>
         <a href="/admin/categories">Manage categories</a>
       {/if}
-      <form method="POST" action="?/signOut">
+      <form method="POST" {@attach enhanceForm} action="?/signOut">
         <button>Sign out</button>
       </form>
     </div>
@@ -65,7 +66,7 @@
           'This link is no longer available. Request a new one below.'}
       </p>
     {/if}
-    <form method="POST" action="?/signIn">
+    <form method="POST" {@attach enhanceForm} action="?/signIn">
       <label for="email">Email address</label>
       <input
         id="email"

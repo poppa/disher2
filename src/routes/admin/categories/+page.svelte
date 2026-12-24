@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhanceForm } from '#lib/forms.ts'
   import CategoryTree from '#lib/categories/CategoryTree.svelte'
   import type { PageProps } from './$types'
 
@@ -59,6 +60,7 @@
 
     <form
       method="POST"
+      {@attach enhanceForm}
       action={selected ? `?/update&category=${selected.id}` : '?/create'}
     >
       {#if selected}
@@ -82,6 +84,7 @@
       <form
         class="delete-category"
         method="POST"
+        {@attach enhanceForm}
         action={`?/delete&category=${selected.id}`}
       >
         {@render categorySnapshot(selected)}

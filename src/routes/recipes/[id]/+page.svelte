@@ -3,7 +3,7 @@
   import Heart from '@lucide/svelte/icons/heart'
   import Timer from '@lucide/svelte/icons/timer'
   import Utensils from '@lucide/svelte/icons/utensils'
-  import { enhance } from '$app/forms'
+  import { enhanceForm } from '#lib/forms.ts'
   import { refreshAll } from '$app/navigation'
   import {
     recipeEngagementAnchor,
@@ -24,9 +24,12 @@
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
+  let prioritySavedFor = $state<string>()
   const recipe = $derived(data.recipe)
   const hasGallery = $derived(recipe.images.length > 0)
   const choices = $derived(data.personalChoices)
+  // Only reset a pending star selection when the saved score changes.
+  const savedRating = $derived(choices?.rating ?? null)
   const featured = $derived(data.promotion?.priority != null)
   const ungrouped = $derived(
     recipe.ingredients.filter(({ groupPosition }) => groupPosition === null),
@@ -44,16 +47,17 @@
   )
 
   // Keep the reader's place when saving, but follow redirects if the slug changed.
-  function toggleFavorite(element: HTMLFormElement) {
-    return enhance(element, () => ({ action, result, update }) => {
-      if (
-        result.type === 'redirect' &&
-        result.location === `${action.pathname}#${recipeFavoriteAnchor}`
-      ) {
-        return refreshAll()
-      }
-      return update()
-    }).destroy
+  function enhanceReaderAction(form: HTMLFormElement) {
+    return enhanceForm(form, (destination, submitted) => {
+      if (destination.pathname !== window.location.pathname) return
+      if (destination.hash !== `#${promotionAnchor}`) return refreshAll()
+
+      const updating =
+        featured && submitted.get('intent') === promotionIntents.save
+      return refreshAll().then(() => {
+        prioritySavedFor = updating ? data.recipeId : undefined
+      })
+    })
   }
 
   function ingredientText({
@@ -130,7 +134,11 @@
         </dl>
       {/if}
       {#if choices}
-        <form class="favorite-actions" method="POST" {@attach toggleFavorite}>
+        <form
+          class="favorite-actions"
+          method="POST"
+          {@attach enhanceReaderAction}
+        >
           <button
             id={recipeFavoriteAnchor}
             class="with-icon"
@@ -185,9 +193,9 @@
       <section id={recipeEngagementAnchor} aria-labelledby="ratings-heading">
         <h2 id="ratings-heading">Ratings</h2>
         {#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
-        <form method="POST">
+        <form method="POST" {@attach enhanceReaderAction}>
           {#key data.recipeId}
-            <RatingPicker saved={choices.rating} />
+            <RatingPicker saved={savedRating} />
           {/key}
           <div class="action-row">
             <button name="intent" value={recipeEngagementIntents.saveRating}>
@@ -216,10 +224,14 @@
           {#if form?.promotionError}<p class="error" role="alert">
               {form.promotionError}
             </p>{/if}
-          <form method="POST">
+          {#if prioritySavedFor === data.recipeId && featured}<p role="status">
+              Priority updated.
+            </p>{/if}
+          <form method="POST" {@attach enhanceReaderAction}>
             <label for="promotion-priority">Promotion priority</label>
             <input
               id="promotion-priority"
+              oninput={() => (prioritySavedFor = undefined)}
               name="priority"
               type="number"
               required

@@ -71,12 +71,14 @@ test('ingredient groups publish in author order and removing a group keeps its i
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
   await page.getByRole('button', { name: 'Publish recipe' }).click()
 
-  const ingredients = page.getByRole('region', {
+  const article = page.getByRole('article')
+  await expect(article).toBeVisible()
+  const ingredients = article.getByRole('region', {
     name: 'Ingredients',
     exact: true,
   })
-  const steps = page.getByRole('region', { name: 'Preparation steps' })
-  await expect(page.getByRole('article').getByRole('img')).toHaveCount(0)
+  const steps = article.getByRole('region', { name: 'Preparation steps' })
+  await expect(article.getByRole('img')).toHaveCount(0)
   await expect(
     page.getByRole('region', { name: 'Recipe gallery' }),
   ).toHaveCount(0)

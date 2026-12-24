@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import {
   requestSignInLink,
   signedInAccount,
@@ -13,14 +14,18 @@ test('the header follows sign-in and sign-out in another tab when navigating', a
 }) => {
   const email = `tabs-${randomUUID()}@example.test`
   await page.goto('/profile')
+  const signInStart = await documentStart(page)
   const link = await requestSignInLink(page, request, email)
+  expect(await documentStart(page)).toBe(signInStart)
   const otherTab = await context.newPage()
   await otherTab.goto(link.url)
   await expect(otherTab.getByText(email)).toBeVisible()
   await page.getByRole('link', { name: 'Browse recipes' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  const signOutStart = await documentStart(otherTab)
   await otherTab.getByRole('button', { name: 'Sign out' }).click()
   await expect(otherTab).toHaveURL('/')
+  expect(await documentStart(otherTab)).toBe(signOutStart)
   await page.getByRole('link', { name: 'Disher', exact: true }).click()
   await expect(
     page.getByRole('link', { name: 'Sign in', exact: true }),

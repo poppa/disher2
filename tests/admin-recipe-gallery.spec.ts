@@ -1,8 +1,10 @@
 import { expect, test, type Route } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { addCategory } from './support/categories.ts'
 import {
   openRecipeGallery,
   returnToRecipeEditor,
+  saveRating,
   saveRecipeDraft,
   uploadRecipeImage,
 } from './support/recipes.ts'
@@ -23,7 +25,10 @@ test('authors can pin the automatic cover and confirm removal beside just one im
   await addCategory(page, category)
   await saveRecipeDraft(page, 'Ginger pear slices', category)
   await openRecipeGallery(page)
+  const galleryStart = await documentStart(page)
   await uploadRecipeImage(page, 'Sliced pears', 'gold')
+  await expect(page.getByLabel('Upload image')).toHaveValue('')
+  await expect(page.getByLabel('Alt text (optional)')).toHaveValue('')
   const first = page.getByRole('region', { name: 'Image 1', exact: true })
   const second = page.getByRole('region', { name: 'Image 2', exact: true })
   const automatic = first.getByText('First image used automatically')
@@ -41,6 +46,7 @@ test('authors can pin the automatic cover and confirm removal beside just one im
   await expect(first.getByRole('status')).toHaveText('Cover image selected.')
   await expect(automatic).toHaveCount(0)
   await uploadRecipeImage(page, 'Whole pears', 'green')
+  await second.getByLabel('Alt text').fill('Whole pears on a board')
   await first.getByLabel('Alt text').fill('Pears with ginger')
   await first.getByRole('button', { name: 'Save alt text' }).click()
   await expect(first.getByRole('status')).toHaveText('Alt text saved.')
@@ -49,6 +55,9 @@ test('authors can pin the automatic cover and confirm removal beside just one im
   ).toBeDisabled()
   await first.getByRole('button', { name: 'Move image down' }).click()
   await expect(second).toBeFocused()
+  await expect(first.getByLabel('Alt text')).toHaveValue(
+    'Whole pears on a board',
+  )
   await expect(
     second.getByRole('img', { name: 'Pears with ginger' }),
   ).toBeVisible()
@@ -71,7 +80,9 @@ test('authors can pin the automatic cover and confirm removal beside just one im
   await expect(cancel).toBeFocused()
   await cancel.click()
   await expect(remove).toBeFocused()
+  expect(await documentStart(page)).toBe(galleryStart)
   await page.reload()
+  const removalStart = await documentStart(page)
   await expect(
     second.getByRole('img', { name: 'Pears with ginger' }),
   ).toBeVisible()
@@ -85,6 +96,7 @@ test('authors can pin the automatic cover and confirm removal beside just one im
   await expect(first).toHaveCount(0)
   await expect(page.getByLabel('Upload image')).toBeFocused()
   await expect(page.getByRole('status')).toHaveText('Image removed.')
+  expect(await documentStart(page)).toBe(removalStart)
 })
 
 test('a saved recipe gallery supplies its cover and follows publication visibility', async ({
@@ -133,6 +145,11 @@ test('a saved recipe gallery supplies its cover and follows publication visibili
     await page.getByRole('button', { name: 'Publish recipe' }).click()
     await expect(page).toHaveURL(/\/recipes\/gallery-pears$/)
     const publicUrl = page.url()
+    const redPhoto = page.getByRole('button', { name: 'View Red pears' })
+    await redPhoto.click()
+    await expect(redPhoto).toHaveAttribute('aria-pressed', 'true')
+    await saveRating(page, '4')
+    await expect(redPhoto).toHaveAttribute('aria-pressed', 'true')
 
     await publicPage.goto('/recipes')
     const card = publicPage

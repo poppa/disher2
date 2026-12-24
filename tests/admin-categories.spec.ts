@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { addCategory } from './support/categories.ts'
 import { signIn } from './support/sign-in.ts'
 
@@ -35,6 +36,7 @@ test('an Admin can move and rename nested categories and delete empty ones', asy
   await addCategory(page, 'Side dishes', 'Top level')
 
   await editCategory(page, 'Pasta')
+  const editingStart = await documentStart(page)
   await expect(
     page
       .getByLabel('Parent category')
@@ -58,6 +60,7 @@ test('an Admin can move and rename nested categories and delete empty ones', asy
     .selectOption({ label: 'Side dishes' })
   await page.getByRole('button', { name: 'Save category' }).click()
   await expect(page.getByRole('status')).toHaveText('Category saved.')
+  expect(await documentStart(page)).toBe(editingStart)
 
   const rejectedEdit = await page.request.post('/admin/categories?/update', {
     headers: { origin: new URL(page.url()).origin },
@@ -68,6 +71,7 @@ test('an Admin can move and rename nested categories and delete empty ones', asy
     'This category changed. Review the current values before trying again.',
   )
   await page.reload()
+  const deleteStart = await documentStart(page)
 
   const sideDishes = page.getByRole('listitem').filter({
     has: page.getByRole('link', { name: 'Side dishes', exact: true }),
@@ -92,6 +96,7 @@ test('an Admin can move and rename nested categories and delete empty ones', asy
   await expect(
     page.getByRole('link', { name: 'Filled pasta', exact: true }),
   ).toHaveCount(0)
+  expect(await documentStart(page)).toBe(deleteStart)
 })
 
 test('category management is restricted to Admins', async ({

@@ -138,6 +138,7 @@ test('Featured orders promotions by priority and leaves ten other places in Late
 
     await page.getByLabel('Promotion priority').fill('1')
     await page.getByRole('button', { name: 'Update priority' }).click()
+    await expect(page.getByRole('status')).toHaveText('Priority updated.')
     await expect(page.getByLabel('Promotion priority')).toHaveValue('1')
     await visitor.goto('/')
     await expect(hero.getByRole('heading')).toHaveText('Autumn plum cake')

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enhanceForm, followWithoutReset } from '#lib/forms.ts'
   import ImagePlus from '@lucide/svelte/icons/image-plus'
   import Trash from '@lucide/svelte/icons/trash-2'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
@@ -19,6 +20,16 @@
   let { data, form }: PageProps = $props()
   const cover = $derived(selectCoverImage(data.images))
   let removal = $state<{ id: string; trigger: HTMLButtonElement } | null>(null)
+
+  function enhanceGallery(form: HTMLFormElement) {
+    return enhanceForm(form, (destination, data) => {
+      removal = null
+      if (data.get('intent') === galleryActions.upload) {
+        form.reset()
+        return followWithoutReset(destination)
+      }
+    })
+  }
 
   function focusCancel(button: HTMLButtonElement) {
     button.focus()
@@ -61,6 +72,7 @@
     <form
       class="recipe-part upload"
       method="POST"
+      {@attach enhanceGallery}
       enctype="multipart/form-data"
     >
       <div class="field">
@@ -104,7 +116,7 @@
         {#if !form && data.notice && data.noticeImageId === image.id}
           <FormFeedback message={data.notice} />
         {/if}
-        <form class="image-form" method="POST">
+        <form class="image-form" method="POST" {@attach enhanceGallery}>
           <input type="hidden" name="imageId" value={image.id} />
           <input type="hidden" name="position" value={image.position} />
           <div class="field">
@@ -148,6 +160,7 @@
         {#if removal?.id === image.id}
           <form
             method="POST"
+            {@attach enhanceGallery}
             class="confirmation"
             aria-label="Confirm image removal"
           >

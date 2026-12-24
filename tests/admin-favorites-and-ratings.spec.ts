@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { addCategory } from './support/categories.ts'
 import {
   bounds,
@@ -77,6 +78,7 @@ test.describe('Your rating', () => {
     await expect(first).toBeChecked()
     await page.reload()
     await expect(ratingOption(page, '4')).toBeChecked()
+    const ratingStart = await documentStart(page)
     await ratingOption(page, '5').click()
     await page.keyboard.press('ArrowRight')
     await expect(ratingOption(page, '5')).toBeChecked()
@@ -85,6 +87,7 @@ test.describe('Your rating', () => {
     await page.getByRole('button', { name: 'Remove rating' }).click()
     await expect(page.getByText('No ratings yet')).toBeVisible()
     await expect(picker.getByRole('radio', { checked: true })).toHaveCount(0)
+    expect(await documentStart(page)).toBe(ratingStart)
   })
 })
 
@@ -133,12 +136,15 @@ test('favorites and individual ratings are private and follow publication change
     })
     await expect(addFavorite).toHaveAccessibleDescription('Save to Favorites')
     await expect(addFavorite.locator('svg')).toHaveCSS('fill', 'none')
+    const unsavedRating = ratingOption(ownerPage, '2.5')
+    await unsavedRating.check()
     await addFavorite.press('Enter')
     await expect(removeFavorite).toHaveAccessibleDescription(
       'Remove from Favorites',
     )
     await expect(removeFavorite).toBeInViewport()
     await expect(removeFavorite).toBeFocused()
+    await expect(unsavedRating).toBeChecked()
     const heartColor = await removeFavorite.evaluate(
       (button) => getComputedStyle(button).color,
     )

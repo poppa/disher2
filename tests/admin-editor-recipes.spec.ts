@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test as base, type Page } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { addCategory } from './support/categories.ts'
 import {
   addRecipeTag,
@@ -76,7 +77,9 @@ test('Editors and Admins share promotions while owners control publication', asy
   await owner.getByLabel('Description').fill('A revised soup.')
 
   await editor.goto(url)
+  const promotionStart = await documentStart(editor)
   await promoteRecipe(editor, '25')
+  expect(await documentStart(editor)).toBe(promotionStart)
   await owner.getByRole('button', { name: 'Save changes' }).click()
   await expect(owner.getByText('A revised soup.')).toBeVisible()
   await expect(owner.getByLabel('Promotion priority')).toHaveCount(0)
@@ -94,6 +97,7 @@ test('Editors and Admins share promotions while owners control publication', asy
   await expect(page.getByLabel('Promotion priority')).toHaveValue('25')
   await page.getByLabel('Promotion priority').fill('60')
   await page.getByRole('button', { name: 'Update priority' }).click()
+  await expect(page.getByRole('status')).toHaveText('Priority updated.')
   await editor.reload()
   await expect(editor.getByLabel('Promotion priority')).toHaveValue('60')
   await editor.getByRole('button', { name: 'Remove promotion' }).click()

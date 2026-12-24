@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
 import { expect, test } from '@playwright/test'
+import { documentStart } from './support/navigation.ts'
 import { signIn, signedInAccount } from './support/sign-in.ts'
 
 const runCommand = promisify(execFile)
@@ -51,6 +52,7 @@ test('an Admin can assign roles that persist across sign-ins', async ({
       page.getByRole('heading', { name: 'Manage account roles' }),
     ).toBeVisible()
 
+    const accountStart = await documentStart(page)
     await page.getByRole('textbox', { name: 'Account email' }).fill(memberEmail)
     await page.getByRole('button', { name: 'Find account' }).click()
     await expect(page.getByText(memberEmail, { exact: true })).toBeVisible()
@@ -58,6 +60,8 @@ test('an Admin can assign roles that persist across sign-ins', async ({
     await page.getByLabel('Role', { exact: true }).selectOption('editor')
     await page.getByRole('button', { name: 'Assign role' }).click()
     await expect(page.getByRole('status')).toContainText('Editor')
+    expect(await documentStart(page)).toBe(accountStart)
+    await expect(page.getByLabel('Role', { exact: true })).toHaveValue('editor')
 
     await memberPage.goto('/profile')
     await memberPage.getByRole('button', { name: 'Sign out' }).click()
