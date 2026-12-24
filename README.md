@@ -222,7 +222,8 @@ Keep the recipe on one scrolling page with clear headings for **Recipe details**
 
 Changes to ingredients, groups, steps and tags take effect when the author saves or publishes the recipe.
 
-- Use compact, lightly tinted buttons with a plus icon and text for **Add ingredient**, **Add to group**, **Add group** and **Add step**. Let the buttons fit their labels.
+- Use compact, lightly tinted buttons with a plus icon and text for **Add ingredient**, **Add ingredient to group**, **Add group** and **Add step**. Let the buttons fit their labels.
+- Place **Add group** beside the **Ingredients** heading. Center **Add ingredient** and **Add ingredient to group** between divider lines at the end of their respective lists.
 - Place neutral up and down arrows and a separate red trash icon beside each ingredient, group and step heading. Use Lucide icons, descriptive titles and accessible names. Keep 44 × 44 CSS pixel tap targets on phones too.
 - Hide both arrows for a single item in a list. For longer lists, show both and disable unavailable directions. Apply this to ingredients within each group or the ungrouped list, groups, steps and images.
 - Focus the first field of a new ingredient, group or step. Keep focus with the item after moving it. After removal, focus the nearest remaining item or the corresponding Add button. Removing a group still [preserves its ingredients](#ingredient-groups).

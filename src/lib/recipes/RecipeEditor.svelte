@@ -183,7 +183,10 @@
   }
 </script>
 
-{#snippet ingredientRows(rows: typeof ingredients)}
+{#snippet ingredientRows(groupKey: number | null)}
+  {const rows = $derived(
+    ingredients.filter((ingredient) => ingredient.groupKey === groupKey),
+  )}
   {#each rows as ingredient, index (ingredient.key)}
     <fieldset aria-labelledby={`ingredient-heading-${ingredient.key}`}>
       <div class="item-heading">
@@ -311,6 +314,16 @@
       </div>
     </fieldset>
   {/each}
+  <div class="ingredient-actions">
+    <button
+      id={addIngredientId(groupKey)}
+      type="button"
+      class="with-icon add-item"
+      onclick={() => addIngredient(groupKey)}
+    >
+      <Plus />{groupKey === null ? 'Add ingredient' : 'Add ingredient to group'}
+    </button>
+  </div>
 {/snippet}
 
 {#snippet feedback(section: RecipeSection)}
@@ -422,21 +435,21 @@
   </section>
 
   <section class="recipe-part" aria-labelledby="ingredients-heading">
-    <h2 id="ingredients-heading"><Carrot />Ingredients</h2>
+    <div class="item-heading">
+      <h2 id="ingredients-heading"><Carrot />Ingredients</h2>
+      <button
+        id="add-group"
+        type="button"
+        class="with-icon add-item"
+        onclick={() => addEntry(groups, { key: nextKey++, name: '' })}
+      >
+        <Plus />Add group
+      </button>
+    </div>
     {@render feedback('ingredients')}
     <section class="ingredient-section" aria-label="Ungrouped ingredients">
       {#if groups.length}<h3>Ungrouped ingredients</h3>{/if}
-      {@render ingredientRows(
-        ingredients.filter(({ groupKey }) => groupKey === null),
-      )}
-      <button
-        id={addIngredientId(null)}
-        type="button"
-        class="with-icon add-item"
-        onclick={() => addIngredient(null)}
-      >
-        <Plus />Add ingredient
-      </button>
+      {@render ingredientRows(null)}
     </section>
     {#each groups as group, index (group.key)}
       <section
@@ -459,27 +472,9 @@
           name="ingredientGroupName"
           bind:value={group.name}
         />
-        {@render ingredientRows(
-          ingredients.filter(({ groupKey }) => groupKey === group.key),
-        )}
-        <button
-          id={addIngredientId(group.key)}
-          type="button"
-          class="with-icon add-item"
-          onclick={() => addIngredient(group.key)}
-        >
-          <Plus />Add to group
-        </button>
+        {@render ingredientRows(group.key)}
       </section>
     {/each}
-    <button
-      id="add-group"
-      type="button"
-      class="with-icon add-item"
-      onclick={() => addEntry(groups, { key: nextKey++, name: '' })}
-    >
-      <Plus />Add group
-    </button>
   </section>
 
   <section class="recipe-part" aria-labelledby="steps-heading">
@@ -622,10 +617,13 @@
     border: 0;
   }
 
-  fieldset + fieldset,
-  .ingredient-section + .ingredient-section {
+  fieldset + fieldset {
     padding-block-start: var(--space-medium);
     border-block-start: var(--border-width) solid var(--section-line);
+  }
+
+  .ingredient-section + .ingredient-section {
+    padding-block-start: var(--space-medium);
   }
 
   .item-heading {
@@ -634,6 +632,35 @@
     justify-content: space-between;
     gap: var(--space-small);
     flex-wrap: wrap;
+  }
+
+  .ingredient-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+  }
+
+  .ingredient-actions::before,
+  .ingredient-actions::after {
+    content: '';
+    flex: 1;
+    border-block-start: var(--border-width) solid var(--section-line);
+  }
+
+  @media (width < 24rem) {
+    .item-heading h2 {
+      --section-title-size: 1.125rem;
+      --icon-size: var(--font-size-body);
+      gap: var(--field-gap);
+    }
+
+    .item-heading .add-item,
+    .ingredient-actions .add-item {
+      --pad-inline: var(--space-small);
+      --icon-size: var(--font-size-body);
+      font-size: var(--field-label-size);
+      gap: var(--field-gap);
+    }
   }
 
   .quantity {
